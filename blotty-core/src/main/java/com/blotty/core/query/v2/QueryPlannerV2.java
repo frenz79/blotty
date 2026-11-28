@@ -56,9 +56,15 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 			if (lSource instanceof EmptySource) {
 				return EmptySource.build();
 			}
-			QuerySource rSource =buildPlan( and.getRight(), model );
+			QuerySource rSource = buildPlan( and.getRight(), model );
 			if (rSource instanceof EmptySource) {
 				return EmptySource.build();
+			}
+			if (lSource instanceof FullSource) {
+				return rSource;
+			}
+			if (rSource instanceof FullSource) {
+				return lSource;
 			}
 			return new IntersectionSource(lSource,rSource);			
 		}
@@ -70,6 +76,9 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 			}
 			if (rSource instanceof EmptySource) {
 				return lSource;
+			}
+			if (lSource instanceof FullSource || rSource instanceof FullSource) {
+				return new FullSource(model); 
 			}
 			return new UnionSource( lSource, rSource );		
 		}

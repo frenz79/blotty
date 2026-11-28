@@ -38,8 +38,14 @@ import com.blotty.core.modifiers.filters.conditions.unary.operators.IsNull;
 import com.blotty.core.modifiers.sorters.SorterConditionChain;
 import com.blotty.core.modifiers.sorters.SorterExpressionBuilder;
 import com.blotty.core.parsers.SQLQueryParser;
+import com.blotty.core.query.models.FullScanSource;
+import com.blotty.core.query.models.IndexSource;
 import com.blotty.core.query.v1.QueryPlannerV1;
 import com.blotty.core.query.v2.QueryPlannerV2;
+import com.blotty.core.query.v2.models.EmptySource;
+import com.blotty.core.query.v2.models.FullSource;
+import com.blotty.core.query.v2.models.IntersectionSource;
+import com.blotty.core.query.v2.models.UnionSource;
 import com.blotty.core.rows.Row;
 import com.blotty.core.storage.InMemoryRowsModel;
 import com.blotty.core.types.FieldType;
@@ -297,5 +303,135 @@ class ComplexQueryTest {
 		DataModelView v2IdxComplex = new DataModelView("v2IdxComplex", complexQuery, idxModel, v2);
 		assertEquals(Set.of("1", "3", "8"), extractKeys(v2NoIdxComplex));
 		assertEquals(extractKeys(v2NoIdxComplex), extractKeys(v2IdxComplex));
+	}
+
+	@Test
+	void testQueryPlannerV2PlanStructureAndPreCheckShortCircuit() throws Exception {
+		ColumnsModel statsCols = ColumnsModel.newBuilder()
+			.add(Column.newBuilder("PK", true).type(FieldType.STRING_TYPE))
+			.add(Column.newBuilder("DEPT").type(FieldType.STRING_TYPE).enableStats())
+			.add(Column.newBuilder("ROLE").type(FieldType.STRING_TYPE).enableStats())
+			.add(Column.newBuilder("AGE").type(FieldType.INTEGER_TYPE).enableStats())
+			.add(Column.newBuilder("NOTES").type(FieldType.STRING_TYPE).enableStats())
+			.build();
+
+		QueryPlannerV2 v2 = new QueryPlannerV2();
+		DataModel model = new DataModel(new InMemoryRowsModel(statsCols), v2);
+		model.addRow(Row.newBuilder(statsCols).set("PK", "1").set("DEPT", "ENG").set("ROLE", "DEV").set("AGE", "25").set("NOTES", "ok").build());
+		model.addRow(Row.newBuilder(statsCols).set("PK", "2").set("DEPT", "SALES").set("ROLE", "REP").set("AGE", "40").set("NOTES", "ok").build());
+		model.addIndex(new HashIndex(statsCols.getColumn("DEPT")));
+		model.addIndex(new HashIndex(statsCols.getColumn("ROLE")));
+
+		// 1. AND + OR with indexes -> IntersectionSource / UnionSource / IndexSource
+		FilterExpression andOrFilter = FilterExpression.newBuilder()
+			.begin(BinaryCondition.Equal(Operand.of(statsCols.getColumn("DEPT")), Operand.of("ENG")))
+			.and(new OrCondition(
+				BinaryCondition.Equal(Operand.of(statsCols.getColumn("ROLE")), Operand.of("DEV")),
+				BinaryCondition.Equal(Operand.of(statsCols.getColumn("ROLE")), Operand.of("REP"))
+			))
+			.build();
+		QueryPlan andOrPlan = v2.plan(new QueryDefinition(andOrFilter, null), model);
+		assertTrue(andOrPlan.getSource() instanceof IntersectionSource);
+		IntersectionSource inter = (IntersectionSource) andOrPlan.getSource();
+		assertTrue(inter.getLeft() instanceof IndexSource);
+		assertTrue(inter.getRight() instanceof UnionSource);
+
+		// 2. preCheck ALWAYS_FALSE short-circuits AND to EmptySource
+		FilterExpression impossibleAnd = FilterExpression.newBuilder()
+			.begin(BinaryCondition.Equal(Operand.of(statsCols.getColumn("DEPT")), Operand.of("ENG")))
+			.and(BinaryCondition.GreaterThan(Operand.of(statsCols.getColumn("AGE")), Operand.of(100)))
+			.build();
+		QueryPlan emptyPlan = v2.plan(new QueryDefinition(impossibleAnd, null), model);
+		assertTrue(emptyPlan.getSource() instanceof EmptySource);
+
+		// 3. preCheck ALWAYS_FALSE in OR drops the empty branch
+		FilterExpression orWithEmpty = new FilterExpression(
+			new OrCondition(
+				BinaryCondition.GreaterThan(Operand.of(statsCols.getColumn("AGE")), Operand.of(100)),
+				BinaryCondition.Equal(Operand.of(statsCols.getColumn("DEPT")), Operand.of("ENG"))
+			)
+		);
+		QueryPlan prunedOrPlan = v2.plan(new QueryDefinition(orWithEmpty, null), model);
+		assertTrue(prunedOrPlan.getSource() instanceof IndexSource);
+
+		// 4. preCheck ALWAYS_TRUE on IS NOT NULL (no nulls) produces FullSource
+		FilterExpression notNullFilter = new FilterExpression(
+			new UnaryCondition(Operand.of(statsCols.getColumn("NOTES")), new IsNotNull())
+		);
+		QueryPlan fullPlan = v2.plan(new QueryDefinition(notNullFilter, null), model);
+		assertTrue(fullPlan.getSource() instanceof FullSource);
+
+		// 5. NOT condition produces FullScanSource
+		FilterExpression notFilter = FilterExpression.newBuilder()
+			.beginNot(BinaryCondition.Equal(Operand.of(statsCols.getColumn("DEPT")), Operand.of("ENG")))
+			.build();
+		QueryPlan notPlan = v2.plan(new QueryDefinition(notFilter, null), model);
+		assertTrue(notPlan.getSource() instanceof FullScanSource);
+	}
+
+	@Test
+	void testQueryPlannerV2ComplexQueryFasterWithIndexesThanWithout() throws Exception {
+		QueryPlannerV2 v2 = new QueryPlannerV2();
+		int totalRows = 100_000;
+		DataModel noIdxModel = new DataModel(new InMemoryRowsModel(colModel), v2);
+		DataModel idxModel = new DataModel(new InMemoryRowsModel(colModel), v2);
+
+		String[] depts = { "ENG", "SALES", "MARKETING", "HR", "FINANCE" };
+		String[] roles = { "DEV", "QA", "REP", "MANAGER", "ANALYST" };
+
+		for (int i = 0; i < totalRows; i++) {
+			String dept = (i % 2000 == 0) ? "RND" : depts[i % depts.length];
+			String role = (i % 4000 == 0) ? "PRINCIPAL" : ((i % 4000 == 2000) ? "ARCHITECT" : roles[i % roles.length]);
+			int age = 20 + (i % 45);
+			double salary = 40000.0 + (i % 10) * 10000.0;
+			boolean active = (i % 3 != 0);
+			String notes = (i % 5 == 0) ? null : "Note_" + (i % 100);
+
+			Row r1 = buildRow("K_" + i, dept, role, age, salary, active, notes);
+			Row r2 = buildRow("K_" + i, dept, role, age, salary, active, notes);
+			noIdxModel.addRow(r1);
+			idxModel.addRow(r2);
+		}
+
+		idxModel.addIndex(new HashIndex(deptCol));
+		idxModel.addIndex(new HashIndex(roleCol));
+
+		// Complex query: DEPT='RND' AND (ROLE='PRINCIPAL' OR ROLE='ARCHITECT') AND AGE >= 30 AND NOT ACTIVE=false
+		FilterExpression complexFilter = FilterExpression.newBuilder()
+			.begin(BinaryCondition.Equal(Operand.of(deptCol), Operand.of("RND")))
+			.and(new OrCondition(
+				BinaryCondition.Equal(Operand.of(roleCol), Operand.of("PRINCIPAL")),
+				BinaryCondition.Equal(Operand.of(roleCol), Operand.of("ARCHITECT"))
+			))
+			.and(BinaryCondition.GreaterThanEqual(Operand.of(ageCol), Operand.of(30)))
+			.andNot(BinaryCondition.Equal(Operand.of(activeCol), Operand.of(false)))
+			.build();
+		QueryDefinition query = new QueryDefinition(complexFilter, null);
+
+		// Warmup
+		DataModelView warmNoIdx = noIdxModel.createView("warmNoIdx", query);
+		DataModelView warmIdx = idxModel.createView("warmIdx", query);
+		assertEquals(extractKeys(warmNoIdx), extractKeys(warmIdx));
+		assertTrue(warmIdx.getRowsCount() > 0);
+
+		int runs = 5;
+		long noIdxStart = System.nanoTime();
+		for (int i = 0; i < runs; i++) {
+			DataModelView v = noIdxModel.createView("noIdx_" + i, query);
+			assertEquals(warmNoIdx.getRowsCount(), v.getRowsCount());
+		}
+		long noIdxDurationNs = System.nanoTime() - noIdxStart;
+
+		long idxStart = System.nanoTime();
+		for (int i = 0; i < runs; i++) {
+			DataModelView v = idxModel.createView("idx_" + i, query);
+			assertEquals(warmIdx.getRowsCount(), v.getRowsCount());
+		}
+		long idxDurationNs = System.nanoTime() - idxStart;
+
+		assertTrue(
+			idxDurationNs < noIdxDurationNs,
+			"Expected indexed QueryPlannerV2 (" + idxDurationNs + " ns) to be faster than full-scan (" + noIdxDurationNs + " ns)"
+		);
 	}
 }

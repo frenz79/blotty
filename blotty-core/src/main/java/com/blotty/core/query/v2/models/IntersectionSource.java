@@ -6,7 +6,9 @@ import java.util.Set;
 import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
+import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.query.QuerySource;
+import com.blotty.core.query.models.FullScanSource;
 import com.blotty.core.rows.Row;
 
 public final class IntersectionSource extends BinarySource {
@@ -30,6 +32,7 @@ public final class IntersectionSource extends BinarySource {
 			return;
 		}
 		
+		// Choose as first the smaller one
 		QuerySource first = getLeft();
 		QuerySource second = getRight();
 		int firstCardinality = lCardinality;
@@ -40,6 +43,20 @@ public final class IntersectionSource extends BinarySource {
 			firstCardinality = rCardinality;
 		}
 		
+		// If the second one is a FullScan, just check the second condition
+		// on the first source
+		if (second instanceof FullScanSource fss) {
+			IFilterCondition cond = fss.getCondition();
+			first.apply(item -> {
+				if (cond == null || cond.apply(item)) {
+					return consumer.stream(item);
+				}
+				return true;
+			});
+			return;
+		}
+		
+		// Calculate real intersection
 		int initCap = Math.min(Math.max(16, firstCardinality), 1024);
 		Set<Row> firstRows = new HashSet<>(initCap);
 		

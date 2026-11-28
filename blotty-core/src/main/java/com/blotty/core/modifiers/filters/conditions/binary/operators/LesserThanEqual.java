@@ -22,7 +22,7 @@ public class LesserThanEqual extends IBinaryOperator {
 	@Override
 	public PreCheckResult preCheck(IGenericField<?> v, ColumnStatistics stats) {
 		if (stats==null || v.isNull()) return PreCheckResult.CANNOT_EVALUATE;
-		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())>0) {
+		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<0) {
 			return PreCheckResult.ALWAYS_FALSE;
 		}
 		if (!stats.isDirtyMax() && v.compareGeneric(stats.getMaxValue())>=0) {
