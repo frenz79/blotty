@@ -67,7 +67,7 @@ public class QueryPlannerV1 extends AbstractQueryPlanner {
 
 		AbstractIndex<?> bestIndex = null;
 		IFilterCondition bestCond = null;
-		long bestCardinality = Long.MAX_VALUE;
+		int bestCardinality = Integer.MAX_VALUE;
 
 		/**
 		 * Evaluate all indexable conditions and
@@ -78,7 +78,7 @@ public class QueryPlannerV1 extends AbstractQueryPlanner {
 				if (!index.supports(cond)) {
 					continue;
 				}
-				long cardinality = index.estimatedCardinality(cond);
+				int cardinality = index.estimatedCardinality(cond);
 				if (cardinality < bestCardinality) {
 					bestCardinality = cardinality;
 					bestCond = cond;

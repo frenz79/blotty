@@ -262,7 +262,7 @@ public class ColumnStatistics {
 		return nullValues;
 	}
 
-	public long getTotalValues() {
+	public int getTotalValues() {
 	    return totValues;
 	}
 

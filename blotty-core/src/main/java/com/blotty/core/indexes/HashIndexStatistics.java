@@ -10,14 +10,14 @@ package com.blotty.core.indexes;
 
 public class HashIndexStatistics implements IndexStatistics {
 
-    private long distinctValues = 0;
-	private long largestBucket = 0;
+    private int distinctValues = 0;
+	private int largestBucket = 0;
 	
-	public long getDistinctValues() {
+	public int getDistinctValues() {
 		return distinctValues;
 	}
 
-	public void setDistinctValues(long distinctValues) {
+	public void setDistinctValues(int distinctValues) {
 		this.distinctValues = distinctValues;
 	}
 
