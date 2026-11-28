@@ -23,10 +23,10 @@ public class Equal extends IBinaryOperator {
 	public PreCheckResult preCheck(IGenericField<?> v, ColumnStatistics stats) {
 		if (stats==null || v.isNull()) return PreCheckResult.CANNOT_EVALUATE;
 		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<0) {
-			return PreCheckResult.FAILED;
+			return PreCheckResult.ALWAYS_FALSE;
 		}
 		if (!stats.isDirtyMax() && v.compareGeneric(stats.getMaxValue())>0) {
-			return PreCheckResult.FAILED;
+			return PreCheckResult.ALWAYS_FALSE;
 		}
 		return PreCheckResult.PASSED;
 	}

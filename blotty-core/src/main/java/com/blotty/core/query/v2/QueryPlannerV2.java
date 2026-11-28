@@ -41,7 +41,7 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 				IGenericField<?> value =
 						((bin.getLeft().isConst())?bin.getLeft().getConst():bin.getRight().getConst());
 
-				if ( bin.getOperator().preCheck(value, stats)==PreCheckResult.FAILED ) {
+				if ( bin.getOperator().preCheck(value, stats)==PreCheckResult.ALWAYS_FALSE ) {
 					return EmptySource.build();
 				}
 			}
@@ -74,7 +74,7 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 		if (condition instanceof UnaryCondition un) {
 			ColumnStatistics stats = un.getLeft().getColumn().getStatistics();
 			if (stats!=null) {
-				if ( un.getOperator().preCheck(null, stats)==PreCheckResult.FAILED ) {
+				if ( un.getOperator().preCheck(null, stats)==PreCheckResult.ALWAYS_FALSE ) {
 					return EmptySource.build();
 				}
 			}

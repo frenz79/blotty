@@ -14,7 +14,7 @@ import com.blotty.core.types.IGenericField;
 public interface IFilterOperator {
 
 	public static enum PreCheckResult {
-		PASSED, FAILED, CANNOT_EVALUATE
+		PASSED, ALWAYS_FALSE, CANNOT_EVALUATE
 	}
 	
 	public PreCheckResult preCheck( IGenericField<?> v, ColumnStatistics stats );
