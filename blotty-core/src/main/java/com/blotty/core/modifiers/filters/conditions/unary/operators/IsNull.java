@@ -22,6 +22,7 @@ public class IsNull extends IUnaryOperator {
 	@Override
 	public PreCheckResult preCheck(IGenericField<?> v, ColumnStatistics stats) {
 		if (stats==null) return PreCheckResult.CANNOT_EVALUATE;
-		return (stats.getNullValues()>0)?PreCheckResult.PASSED:PreCheckResult.ALWAYS_FALSE;
+		if (stats.getNullValues()==stats.getTotalValues()) return PreCheckResult.ALWAYS_TRUE;
+		return(stats.getNullValues()>0)?PreCheckResult.PASSED:PreCheckResult.ALWAYS_FALSE;
 	}
 }

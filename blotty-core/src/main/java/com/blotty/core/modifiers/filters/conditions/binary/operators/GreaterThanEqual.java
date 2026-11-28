@@ -25,6 +25,9 @@ public class GreaterThanEqual  extends IBinaryOperator {
 		if (!stats.isDirtyMax() && v.compareGeneric(stats.getMaxValue())>0) {
 			return PreCheckResult.ALWAYS_FALSE;
 		}
+		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<=0) {
+			return PreCheckResult.ALWAYS_TRUE;
+		}
 		return PreCheckResult.PASSED;
 	}
 }

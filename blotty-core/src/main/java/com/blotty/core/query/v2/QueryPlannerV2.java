@@ -7,7 +7,6 @@ import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.indexes.AbstractIndex;
 import com.blotty.core.modifiers.filters.conditions.AndCondition;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
-import com.blotty.core.modifiers.filters.conditions.IFilterOperator.PreCheckResult;
 import com.blotty.core.modifiers.filters.conditions.NotCondition;
 import com.blotty.core.modifiers.filters.conditions.OrCondition;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
@@ -19,6 +18,7 @@ import com.blotty.core.query.QuerySource;
 import com.blotty.core.query.models.FullScanSource;
 import com.blotty.core.query.models.IndexSource;
 import com.blotty.core.query.v2.models.EmptySource;
+import com.blotty.core.query.v2.models.FullSource;
 import com.blotty.core.query.v2.models.IntersectionSource;
 import com.blotty.core.query.v2.models.UnionSource;
 import com.blotty.core.types.IGenericField;
@@ -41,8 +41,12 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 				IGenericField<?> value =
 						((bin.getLeft().isConst())?bin.getLeft().getConst():bin.getRight().getConst());
 
-				if ( bin.getOperator().preCheck(value, stats)==PreCheckResult.ALWAYS_FALSE ) {
-					return EmptySource.build();
+				switch(bin.getOperator().preCheck(value, stats)) {
+				case ALWAYS_FALSE: return EmptySource.build();
+				case ALWAYS_TRUE: return new FullSource(model);
+				case CANNOT_EVALUATE:
+				case PASSED:
+					break;				
 				}
 			}
 		}
@@ -74,8 +78,12 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 		if (condition instanceof UnaryCondition un) {
 			ColumnStatistics stats = un.getLeft().getColumn().getStatistics();
 			if (stats!=null) {
-				if ( un.getOperator().preCheck(null, stats)==PreCheckResult.ALWAYS_FALSE ) {
-					return EmptySource.build();
+				switch(un.getOperator().preCheck(null, stats)) {
+				case ALWAYS_FALSE: return EmptySource.build();
+				case ALWAYS_TRUE: return new FullSource(model);
+				case CANNOT_EVALUATE:
+				case PASSED:
+					break;				
 				}
 			}
 			return new FullScanSource(condition, model);		
