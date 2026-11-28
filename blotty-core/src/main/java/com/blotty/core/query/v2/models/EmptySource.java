@@ -8,6 +8,12 @@ import com.blotty.core.rows.Row;
 
 public class EmptySource extends QuerySource  {
 
+	private static final EmptySource SINGLETON_INSTANCE = new EmptySource();
+	
+	public static EmptySource build() {
+		return SINGLETON_INSTANCE;
+	}
+	
 	public EmptySource() {
 		super(0);
 	}

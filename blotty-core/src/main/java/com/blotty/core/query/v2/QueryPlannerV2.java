@@ -7,16 +7,11 @@ import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.indexes.AbstractIndex;
 import com.blotty.core.modifiers.filters.conditions.AndCondition;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
+import com.blotty.core.modifiers.filters.conditions.IFilterOperator.PreCheckResult;
 import com.blotty.core.modifiers.filters.conditions.NotCondition;
 import com.blotty.core.modifiers.filters.conditions.OrCondition;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
-import com.blotty.core.modifiers.filters.conditions.binary.operators.GreaterThan;
-import com.blotty.core.modifiers.filters.conditions.binary.operators.GreaterThanEqual;
-import com.blotty.core.modifiers.filters.conditions.binary.operators.LesserThan;
-import com.blotty.core.modifiers.filters.conditions.binary.operators.LesserThanEqual;
 import com.blotty.core.modifiers.filters.conditions.unary.UnaryCondition;
-import com.blotty.core.modifiers.filters.conditions.unary.operators.IsNotNull;
-import com.blotty.core.modifiers.filters.conditions.unary.operators.IsNull;
 import com.blotty.core.query.AbstractQueryPlanner;
 import com.blotty.core.query.QueryDefinition;
 import com.blotty.core.query.QueryPlan;
@@ -46,55 +41,41 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 				IGenericField<?> value =
 						((bin.getLeft().isConst())?bin.getLeft().getConst():bin.getRight().getConst());
 
-				if (!stats.isDirtyMax()) {
-					if ( bin.getOperator() instanceof GreaterThan gt ) {	
-						if (value.compareGeneric(stats.getMaxValue())>=0) {
-							return new EmptySource();
-						}
-					} else if ( bin.getOperator() instanceof GreaterThanEqual gte ) {
-						if (value.compareGeneric(stats.getMaxValue())>0) {
-							return new EmptySource();
-						}
-					}
-				}
-				if (!stats.isDirtyMin()) {
-					if ( bin.getOperator() instanceof LesserThan lt ) {
-						if (value.compareGeneric(stats.getMinValue())<=0) {
-							return new EmptySource();
-						}
-					} else if ( bin.getOperator() instanceof LesserThanEqual lte ) {
-						if (value.compareGeneric(stats.getMinValue())<0) {
-							return new EmptySource();
-						}
-					}
+				if ( bin.getOperator().preCheck(value, stats)==PreCheckResult.FAILED ) {
+					return EmptySource.build();
 				}
 			}
-
-			if (condition instanceof AndCondition and) {
-				return new IntersectionSource(
-						buildPlan( and.getLeft(), model ),
-						buildPlan( and.getRight(), model ));			
+		}
+		
+		if (condition instanceof AndCondition and) {
+			QuerySource lSource = buildPlan( and.getLeft(), model );
+			if (lSource instanceof EmptySource) {
+				return EmptySource.build();
 			}
-			if (condition instanceof OrCondition or) {
-				return new UnionSource(
-						buildPlan( or.getLeft(), model ),
-						buildPlan( or.getRight(), model ));			
+			QuerySource rSource =buildPlan( and.getRight(), model );
+			if (rSource instanceof EmptySource) {
+				return EmptySource.build();
 			}
+			return new IntersectionSource(lSource,rSource);			
+		}
+		if (condition instanceof OrCondition or) {
+			QuerySource lSource = buildPlan( or.getLeft(), model );
+			QuerySource rSource = buildPlan( or.getRight(), model );
+			if (lSource instanceof EmptySource) {
+				return rSource;
+			}
+			if (rSource instanceof EmptySource) {
+				return lSource;
+			}
+			return new UnionSource( lSource, rSource );		
 		}
 
 		// IS NULL, IS NOT NULL
 		if (condition instanceof UnaryCondition un) {
 			ColumnStatistics stats = un.getLeft().getColumn().getStatistics();
 			if (stats!=null) {
-				if ( un.getOperator() instanceof IsNull isn) {
-					if ( stats.getNullValues()==0 ) {
-						return new EmptySource();
-					}
-				}
-				if ( un.getOperator() instanceof IsNotNull isn) {
-					if ( stats.getNotNullValues()==0 ) {
-						return new EmptySource();
-					}
+				if ( un.getOperator().preCheck(null, stats)==PreCheckResult.FAILED ) {
+					return EmptySource.build();
 				}
 			}
 			return new FullScanSource(condition, model);		
@@ -107,6 +88,10 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 	}
 
 	private QuerySource buildLeaf(IFilterCondition condition, AbstractDataModel model) {
+		if (!model.hasIndexes()) {
+			return new FullScanSource(condition, model);
+		}
+		
 		AbstractIndex<?> bestIndex = null;
 		int bestCardinality = Integer.MAX_VALUE;
 

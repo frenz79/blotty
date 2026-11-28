@@ -8,6 +8,7 @@
  */
 package com.blotty.core.modifiers.filters.conditions.binary.operators;
 
+import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
 import com.blotty.core.types.IGenericField;
 
@@ -18,4 +19,8 @@ public class NotEqual extends IBinaryOperator {
 		return !f1.equals(f2);
 	}
 
+	@Override
+	public PreCheckResult preCheck(IGenericField<?> v, ColumnStatistics stats) {
+		return PreCheckResult.PASSED;
+	}
 }

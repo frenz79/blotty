@@ -8,6 +8,7 @@
  */
 package com.blotty.core.modifiers.filters.conditions.binary.operators;
 
+import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
 import com.blotty.core.types.IGenericField;
 
@@ -16,5 +17,17 @@ public class Equal extends IBinaryOperator {
 	@Override
 	public boolean apply(IGenericField<?> f1, IGenericField<?> f2) {
 		return f1.equals(f2);
+	}
+	
+	@Override
+	public PreCheckResult preCheck(IGenericField<?> v, ColumnStatistics stats) {
+		if (stats==null || v.isNull()) return PreCheckResult.CANNOT_EVALUATE;
+		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<0) {
+			return PreCheckResult.FAILED;
+		}
+		if (!stats.isDirtyMax() && v.compareGeneric(stats.getMaxValue())>0) {
+			return PreCheckResult.FAILED;
+		}
+		return PreCheckResult.PASSED;
 	}
 }

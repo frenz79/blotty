@@ -8,6 +8,7 @@
  */
 package com.blotty.core.modifiers.filters.conditions.unary.operators;
 
+import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.unary.IUnaryOperator;
 import com.blotty.core.types.IGenericField;
 
@@ -16,5 +17,11 @@ public class IsNotNull extends IUnaryOperator {
 	@Override
 	public boolean apply(IGenericField<?> f) {
 		return !f.isNull();
+	}
+
+	@Override
+	public PreCheckResult preCheck(IGenericField<?> v, ColumnStatistics stats) {
+		if (stats==null) return PreCheckResult.CANNOT_EVALUATE;
+		return (stats.getNotNullValues()>0)?PreCheckResult.PASSED:PreCheckResult.FAILED;
 	}
 }

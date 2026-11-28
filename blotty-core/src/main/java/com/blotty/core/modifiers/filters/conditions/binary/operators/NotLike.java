@@ -8,6 +8,7 @@
  */
 package com.blotty.core.modifiers.filters.conditions.binary.operators;
 
+import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
 import com.blotty.core.types.IGenericField;
 import com.blotty.core.types.impl.StringField;
@@ -18,5 +19,10 @@ public class NotLike extends IBinaryOperator {
 	public boolean apply(IGenericField<?> f1, IGenericField<?> f2) {
 	    if (f1.isNull() || f2.isNull()) return false;
 	    return !((StringField)f1).contains((StringField)f2);
+	}
+	
+	@Override
+	public PreCheckResult preCheck(IGenericField<?> v, ColumnStatistics stats) {
+		return PreCheckResult.PASSED;
 	}
 }

@@ -8,6 +8,14 @@
  */
 package com.blotty.core.modifiers.filters.conditions;
 
+import com.blotty.core.columns.ColumnStatistics;
+import com.blotty.core.types.IGenericField;
+
 public interface IFilterOperator {
 
+	public static enum PreCheckResult {
+		PASSED, FAILED, CANNOT_EVALUATE
+	}
+	
+	public PreCheckResult preCheck( IGenericField<?> v, ColumnStatistics stats );
 }
