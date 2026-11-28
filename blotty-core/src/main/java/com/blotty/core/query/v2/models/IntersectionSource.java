@@ -57,7 +57,7 @@ public final class IntersectionSource extends BinarySource {
 		}
 		
 		// Calculate real intersection
-		int initCap = Math.min(Math.max(16, firstCardinality), 1024);
+		int initCap = Math.min(Math.max(16, firstCardinality), 8192);
 		Set<Row> firstRows = new HashSet<>(initCap);
 		
 		first.apply(new IConsumer<>() {
