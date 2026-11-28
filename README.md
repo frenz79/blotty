@@ -1,3 +1,4 @@
+
 # Blotty
 
 **Blotty** is a lightweight in-memory tabular data engine designed for importing, filtering, sorting and viewing data from static or streaming sources.
@@ -17,45 +18,58 @@ Views are automatically synchronized with their parent model. Whenever rows are 
 - SQL-like filtering language
 - AST-based filter model
 - Multi-column sorting
-- Query planner with index selection
+- Statistics-aware query planner
+- Execution-tree based query engine
+- Predicate simplification using column statistics
 - Incremental index maintenance
 - Pluggable indexing infrastructure
 - Built-in column statistics
+- Query plan inspection (Explain Plan)
 - Zero-dependency core module
 
 ---
 
 # Architecture Overview
 
-The core components are:
-
 ```text
 DataModel
-    |
-    +-- RowsModel
-    |       |
-    |       +-- InMemoryRowsModel
-    |
-    +-- Indexes
-    |       |
-    |       +-- HashIndex
-    |
-    +-- Views
-            |
-            +-- DataModelView
+├── RowsModel
+│   └── InMemoryRowsModel
+├── Indexes
+│   └── HashIndex
+├── Statistics
+├── Query Planner
+└── Views
+    └── DataModelView
 ```
 
-Filtering is internally represented as an Abstract Syntax Tree (AST):
+## Query Lifecycle
 
 ```text
-                OR
-              /    \
-           AND      EQ
-          /   \       \
-        EQ    GT     COUNTRY='FR'
+Filter AST
+      |
+      V
+Query Planner
+      |
+      V
+Query Plan
+      |
+      V
+QuerySource Tree
+      |
+      V
+Row Stream
 ```
 
-The query planner may leverage available indexes to reduce the candidate row set before evaluating the residual filter expression.
+Example execution tree:
+
+```text
+IntersectionSource
+├── IndexSource
+│   └── COUNTRY='IT'
+└── FullScanSource
+    └── NAME LIKE '%Mario%'
+```
 
 ---
 
@@ -65,30 +79,18 @@ The query planner may leverage available indexes to reduce the candidate row set
 
 ```java
 ColumnsModel columns = ColumnsModel.newBuilder()
-    .add(
-        Column.newBuilder("ID", true)
-            .type(FieldType.STRING_TYPE))
-    .add(
-        Column.newBuilder("NAME")
-            .type(FieldType.STRING_TYPE))
-    .add(
-        Column.newBuilder("COUNTRY")
-            .type(FieldType.STRING_TYPE))
-    .add(
-        Column.newBuilder("EMPLOYEES")
-            .type(FieldType.INTEGER_TYPE))
+    .add(Column.newBuilder("ID", true)
+        .type(FieldType.STRING_TYPE))
+    .add(Column.newBuilder("NAME")
+        .type(FieldType.STRING_TYPE))
+    .add(Column.newBuilder("COUNTRY")
+        .type(FieldType.STRING_TYPE))
+    .add(Column.newBuilder("EMPLOYEES")
+        .type(FieldType.INTEGER_TYPE))
     .build();
 ```
 
-The schema defines:
-
-- Column names
-- Column types
-- The primary key column
-
----
-
-## Create a DataModel
+## Create a model
 
 ```java
 DataModel model =
@@ -96,32 +98,16 @@ DataModel model =
         new InMemoryRowsModel(columns));
 ```
 
----
-
 ## Add rows
 
 ```java
 model.addRow(
-
     Row.newBuilder(columns)
-
         .set("ID", "ORG001")
         .set("NAME", "Acme Ltd")
         .set("COUNTRY", "Italy")
         .set("EMPLOYEES", "5000")
-
-        .build()
-);
-```
-
-Multiple rows can be inserted using:
-
-```java
-model.addRows(
-    row1,
-    row2,
-    row3
-);
+        .build());
 ```
 
 ---
@@ -129,8 +115,6 @@ model.addRows(
 # Filtering Data
 
 ## Programmatic API
-
-Filters are represented internally as an AST and can be built directly.
 
 ```java
 FilterExpression filter =
@@ -140,67 +124,24 @@ FilterExpression filter =
         new AndCondition(
 
             BinaryCondition.Equal(
-
-                Operand.of(
-                    columns.getColumn("COUNTRY")),
-
-                Operand.of("Italy")
-            ),
-
-            BinaryCondition.GreaterThanEqual(
-
-                Operand.of(
-                    columns.getColumn("EMPLOYEES")),
-
-                Operand.of(5000)
-            )
-        )
-    );
-```
-
-Example with nested logical operators:
-
-```java
-FilterExpression filter =
-
-    new FilterExpression(
-
-        new OrCondition(
-
-            BinaryCondition.Equal(
                 Operand.of(columns.getColumn("COUNTRY")),
                 Operand.of("Italy")),
 
-            new AndCondition(
-
-                BinaryCondition.Equal(
-                    Operand.of(columns.getColumn("COUNTRY")),
-                    Operand.of("France")),
-
-                BinaryCondition.GreaterThan(
-                    Operand.of(columns.getColumn("EMPLOYEES")),
-                    Operand.of(5000))
-            )
+            BinaryCondition.GreaterThanEqual(
+                Operand.of(columns.getColumn("EMPLOYEES")),
+                Operand.of(5000))
         )
     );
 ```
 
----
-
 ## SQL-like Syntax
-
-Blotty includes a SQL-inspired parser that converts textual expressions into AST filters.
 
 ```java
 QueryDefinition query =
 
     new SQLQueryParser().parse(
-
         columns,
-
-        "\"COUNTRY\" = 'Italy' "
-      + "AND "
-      + "\"EMPLOYEES\" >= 5000"
+        ""COUNTRY"='Italy' AND "EMPLOYEES">=5000"
     );
 ```
 
@@ -218,7 +159,7 @@ IS NULL
 IS NOT NULL
 ```
 
-### Supported Logical Operators
+### Logical Operators
 
 ```sql
 AND
@@ -226,155 +167,156 @@ OR
 NOT
 ```
 
-### Nested Expressions
-
-```sql
-(
-    "COUNTRY" = 'Italy'
-    OR
-    "COUNTRY" = 'France'
-)
-AND
-"EMPLOYEES" > 5000
-```
-
-### Column-to-Column Comparisons
-
-```sql
-"FROM_QTY" < "TO_QTY"
-```
-
-### Numeric Literals
-
-```sql
-"AGE" > 18
-"PRICE" >= 123.45
-"DELTA" > -10
-```
-
-### Boolean Literals
-
-```sql
-"ACTIVE" = true
-"ACTIVE" != false
-```
-
-### NULL Checks
-
-```sql
-"COUNTRY" IS NULL
-
-"COUNTRY" IS NOT NULL
-```
-
 ---
 
 # Creating Views
 
-A filtered view can be created from any model.
-
 ```java
 DataModelView view =
-
     model.createView(
-
         "ItalianOrganizations",
-
-        query
-    );
+        query);
 ```
 
-Views contain only rows matching the associated filter.
-
-Any change occurring in the parent model is automatically propagated to all dependent views.
+Views stay synchronized with their parent model.
 
 ---
 
 # Sorting
 
-Sort expressions can be chained.
-
 ```java
 SorterConditionChain sorter =
 
     new SorterExpressionBuilder(columns)
-
         .DescNullLast("EMPLOYEES")
-
         .AscNullLast("NAME")
-
         .build();
 ```
 
-Apply the sorter:
+Supported:
 
-```java
-view.sort(sorter);
-```
-
-### Supported Sorting Modes
-
-```java
+```text
 AscNullFirst
 AscNullLast
 DescNullFirst
 DescNullLast
 ```
 
-### Example
-
-```java
-view.sort(
-
-    new SorterExpressionBuilder(columns)
-
-        .DescNullLast("EMPLOYEES")
-
-        .AscNullLast("COUNTRY")
-
-        .build()
-);
-```
-
 ---
 
 # Query Planner
 
-Blotty includes a lightweight query planner.
+Blotty V2 introduces a statistics-aware planner that transforms the filter AST into an executable QuerySource tree.
 
-When indexes are available:
-
-1. The filter AST is analyzed.
-2. Indexable conditions are extracted.
-3. The most selective index is chosen.
-4. A candidate row set is fetched.
-5. The remaining residual filter is evaluated.
-
-Example:
-
-```sql
-"STATUS" = 'OPEN'
-AND
-"QTY" > 100
-```
-
-If a `HashIndex(STATUS)` exists:
+Available sources:
 
 ```text
-Candidate rows:
-    STATUS='OPEN'
-
-Residual filter:
-    QTY > 100
+FullSource
+FullScanSource
+IndexSource
+UnionSource
+IntersectionSource
+EmptySource
 ```
 
-This reduces the number of rows that must be evaluated.
+Planner optimizations include:
+
+- Index selection
+- Statistics-based pruning
+- Predicate simplification
+- Constant elimination
+- Empty result detection
+- Always-true predicate elimination
+
+## Example
+
+Query:
+
+```sql
+COUNTRY='IT'
+AND
+NAME LIKE '%Mario%'
+```
+
+Plan:
+
+```text
+IntersectionSource
+├── IndexSource(COUNTRY='IT')
+└── FullScanSource(NAME LIKE '%Mario%')
+```
+
+---
+
+# Explain Query Plan
+
+The planner can produce a human-readable representation of the physical execution tree.
+
+## Example
+
+```sql
+STATUS='OPEN'
+AND
+QTY >= 100
+```
+
+```text
+INTERSECTION
+├── INDEX
+│   COLUMN=STATUS
+│   VALUE='OPEN'
+│   ESTIMATED_ROWS=1200
+└── FULLSCAN
+    CONDITION: QTY >= 100
+```
+
+## Predicate Simplification
+
+Query:
+
+```sql
+PRICE > 10000
+```
+
+Statistics:
+
+```text
+MIN=10
+MAX=500
+```
+
+Plan:
+
+```text
+EmptySource
+```
+
+No rows need to be scanned.
+
+## Always True Example
+
+```sql
+PRICE > 5
+```
+
+Statistics:
+
+```text
+MIN=10
+MAX=500
+```
+
+Plan:
+
+```text
+FullSource
+```
+
+The predicate is guaranteed to be true for all rows.
 
 ---
 
 # Indexes
-
-Blotty supports pluggable indexing strategies to reduce the amount of data scanned during filtering.
 
 Current implementation:
 
@@ -386,58 +328,81 @@ Example:
 
 ```java
 model.addIndex(
-
     new HashIndex(
         columns.getColumn("COUNTRY")
     )
 );
 ```
 
-Indexes are automatically maintained when rows are:
-
-- inserted
-- updated
-- deleted
-
----
-
-## Index Statistics
-
-Indexes may expose statistics used by the query planner.
-
-Example:
-
-```java
-long distinctValues =
-    hashIndex
-        .getStatistics()
-        .getDistinctValues();
-```
+Indexes are maintained automatically during inserts, updates and deletes.
 
 ---
 
 # Column Statistics
 
-Columns automatically maintain statistics.
-
-Currently available:
+Statistics are maintained incrementally.
 
 ```java
-column.getStatistics()
-      .getNullValues();
+ColumnStatistics stats =
+    column.getStatistics();
 
-column.getStatistics()
-      .getNotNullValues();
+stats.getTotalValues();
+stats.getNullValues();
+stats.getNotNullValues();
+stats.getMinValue();
+stats.getMaxValue();
 ```
 
-These statistics are updated incrementally during inserts, updates and deletes.
+These statistics are used directly by the query planner.
 
-Future planner optimizations may leverage these values for predicates like:
+---
+
+# Predicate Optimization
+
+The planner can reduce predicates to:
+
+```text
+ALWAYS_TRUE
+ALWAYS_FALSE
+```
+
+Examples:
 
 ```sql
-IS NULL
-IS NOT NULL
+PRICE > 10000
 ```
+
+with:
+
+```text
+MAX(PRICE)=500
+```
+
+becomes:
+
+```text
+EmptySource
+```
+
+and:
+
+```sql
+PRICE > 5
+```
+
+with:
+
+```text
+MIN(PRICE)=10
+```
+
+becomes:
+
+```text
+FullSource
+```
+
+before execution begins.
 
 ---
 
@@ -445,25 +410,21 @@ IS NOT NULL
 
 Rows are mutable and support change tracking.
 
-During an update Blotty automatically tracks:
+Tracked information:
 
 - Modified columns
 - Previous values
 - Updated values
 
-The information is propagated through row events and consumed by:
+Consumers include:
 
-- indexes
-- views
-- UI components
-
-This allows efficient incremental updates without rebuilding dependent structures.
+- Views
+- Indexes
+- UI Components
 
 ---
 
 # Events
-
-Data models generate row-level events.
 
 ```java
 RowEvent
@@ -471,13 +432,13 @@ RowEvent
 
 Supported actions:
 
-```java
+```text
 ADD
 UPD
 DEL
 ```
 
-Bulk operations are represented through:
+Bulk operations:
 
 ```java
 RowEventBatch
@@ -485,81 +446,44 @@ RowEventBatch
 
 ---
 
-# Full Query Example
-
-```java
-QueryDefinition query =
-
-    new SQLQueryParser().parse(
-
-        columns,
-
-        "(\"COUNTRY\" = 'Italy' "
-      + "OR "
-      + "\"COUNTRY\" = 'France') "
-
-      + "AND "
-
-      + "\"EMPLOYEES\" >= 5000"
-    );
-
-DataModelView view =
-    model.createView(
-        "EuropeanOrganizations",
-        query
-    );
-```
-
----
-
-# Debugging
-
-Any model or view can be dumped as a formatted table.
-
-```java
-System.out.println(
-    view.dumpToString());
-```
-
-Example output:
-
-```text
-Model name:EuropeanOrganizations
-
-|ID    |NAME      |COUNTRY |EMPLOYEES|
---------------------------------------
-|ORG01 |Acme Ltd  |Italy   |5000     |
-|ORG02 |Beta Spa  |France  |7500     |
-```
-
----
-
 # Swing Demo
 
-The examples module includes a simple Swing-based data explorer showcasing:
+The examples module includes a Swing-based explorer featuring:
 
 - CSV loading
 - Filtering
 - Sorting
 - Live view updates
 
-![CSVExplorer](https://github.com/user-attachments/assets/905f0184-00fc-41b5-ad80-f83e2bf22fc7)
-
 ---
 
 # Roadmap
 
-Planned improvements include:
+## Query Engine
 
-- Compound indexes
-- Range indexes
-- Query plan explain support
-- Statistics-driven planning
-- SQL `ORDER BY` parsing
-- SQL `LIMIT` support
-- Additional storage implementations
-- Large dataset storage engines
-- Cost-based query optimization
+- [ ] Query plan explain support
+- [ ] Multi-index query optimization
+- [ ] Cost-based query optimization
+
+## SQL Features
+
+- [ ] SQL BETWEEN support
+- [ ] SQL NOT BETWEEN support
+- [ ] SQL IN support
+- [ ] SQL NOT IN support
+- [ ] SQL ORDER BY parsing
+- [ ] SQL LIMIT support
+
+## Computed Data
+
+- [ ] Computed columns
+- [ ] Materialized computed columns
+
+## Storage
+
+- [ ] Additional index types
+- [ ] Additional storage implementations
+- [ ] Large dataset storage engines
 
 ---
 
@@ -568,5 +492,3 @@ Planned improvements include:
 Copyright (c) 2026 Francesco Bianchi
 
 Licensed under the Apache License, Version 2.0.
-
-See the `LICENSE` file for details.
