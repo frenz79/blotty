@@ -9,7 +9,7 @@ import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.query.QuerySource;
 import com.blotty.core.rows.Row;
 
-public final class UnionSource extends BinaryQuerySource {
+public final class UnionSource extends BinarySource {
 
 	public UnionSource(QuerySource left, QuerySource right) {
 		super(left, right, left.estimatedCardinality() + right.estimatedCardinality());

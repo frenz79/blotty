@@ -1,0 +1,19 @@
+package com.blotty.core.query.v2.models;
+
+import com.blotty.core.commons.IConsumer;
+import com.blotty.core.commons.exceptions.FilterExpressionException;
+import com.blotty.core.commons.exceptions.RowsModelException;
+import com.blotty.core.query.QuerySource;
+import com.blotty.core.rows.Row;
+
+public class EmptySource extends QuerySource  {
+
+	public EmptySource() {
+		super(0);
+	}
+	
+	@Override
+	public void apply(IConsumer<Row> consumer) throws RowsModelException, FilterExpressionException {
+		return;
+	}
+}

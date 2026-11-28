@@ -28,4 +28,12 @@ public class UnaryCondition implements IFilterCondition {
 		IGenericField<?>[] fields = row.getFields();
 		return operator.apply(fields[left.getColumn().getId()]);
 	}
+
+	public Operand getLeft() {
+		return left;
+	}
+
+	public IUnaryOperator getOperator() {
+		return operator;
+	}
 }

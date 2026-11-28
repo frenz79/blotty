@@ -9,7 +9,7 @@ import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.query.QuerySource;
 import com.blotty.core.rows.Row;
 
-public final class IntersectionSource extends BinaryQuerySource {
+public final class IntersectionSource extends BinarySource {
 
 	public IntersectionSource(QuerySource left, QuerySource right) {
 		super(left, right, Math.min(left.estimatedCardinality(), right.estimatedCardinality()));
