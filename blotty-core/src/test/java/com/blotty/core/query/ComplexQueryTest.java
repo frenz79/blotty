@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -428,6 +429,7 @@ class ComplexQueryTest {
 		}
 		long idxDurationNs = System.nanoTime() - idxStart;
 
+		System.out.println("INDEX BENCHMARK: IDX:"+TimeUnit.NANOSECONDS.toMicros(idxDurationNs)+" vs NO_IDX:"+TimeUnit.NANOSECONDS.toMicros(noIdxDurationNs)+"micros");
 		assertTrue(
 			idxDurationNs < noIdxDurationNs,
 			"Expected indexed QueryPlannerV2 (" + idxDurationNs + " ns) to be faster than full-scan (" + noIdxDurationNs + " ns)"
