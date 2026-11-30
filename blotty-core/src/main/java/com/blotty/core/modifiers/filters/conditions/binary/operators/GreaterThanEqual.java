@@ -20,7 +20,7 @@ public class GreaterThanEqual  extends IBinaryOperator {
 	}
 	
 	@Override
-	public PreCheckResult preCheck(IGenericField<?> v, ColumnStatistics stats) {
+	public PredicateEstimate preCheck(IGenericField<?> v, ColumnStatistics stats) {
 		if (stats==null || v.isNull()) return PreCheckResult.CANNOT_EVALUATE;
 		if (!stats.isDirtyMax() && v.compareGeneric(stats.getMaxValue())>0) {
 			return PreCheckResult.ALWAYS_FALSE;
