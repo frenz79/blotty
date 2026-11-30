@@ -66,4 +66,9 @@ public final class UnionSource extends BinarySource {
 			consumer.stream(r);
 		}
 	}
+
+	@Override
+	protected String operationName() {
+	    return "UNION";
+	}
 }
