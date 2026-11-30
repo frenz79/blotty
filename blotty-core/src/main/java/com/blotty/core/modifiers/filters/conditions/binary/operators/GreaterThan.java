@@ -28,6 +28,10 @@ public class GreaterThan extends IBinaryOperator {
 		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<0) {
 			return PreCheckResult.alwaysTrue();
 		}
+		if (!stats.isDirtyMin() && !stats.isDirtyMax()) {
+			double ratio = (stats.getMaxValue().minus(v)) / (stats.getMaxValue() - stats.getMinValue());
+			double estimatedRows = ratio * stats.getNotNullValues();
+		}
 		return PreCheckResult.passed(estimatedRows());
 	}
 }
