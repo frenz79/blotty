@@ -35,4 +35,16 @@ public class IndexSource extends QuerySource {
 			}
 		}
 	}
+
+	@Override
+	public ExplainNode explain() {	
+	    return new ExplainNode(	
+	        "INDEX",	
+	        "index="
+	            + index.getClass().getSimpleName()
+	            + ", condition=" + condition,
+	        estimatedCardinality(),
+	        List.of()
+	    );
+	}
 }
