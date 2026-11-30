@@ -78,4 +78,9 @@ public final class IntersectionSource extends BinarySource {
 			}
 		});		
 	}
+
+	@Override
+	protected String operationName() {
+	    return "INTERSECTION";
+	}
 }
