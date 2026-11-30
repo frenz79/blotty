@@ -38,4 +38,14 @@ public class FullScanSource extends QuerySource {
 	public AbstractDataModel getDataModel() {
 		return dataModel;
 	}
+
+	@Override
+	public ExplainNode explain() {	
+	    return new ExplainNode(	
+	        "FULLSCAN",	
+	        String.valueOf(condition),	
+	        estimatedCardinality(),	
+	        List.of()
+	    );
+	}
 }
