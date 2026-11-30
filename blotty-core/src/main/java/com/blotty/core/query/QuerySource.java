@@ -6,6 +6,13 @@ import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.rows.Row;
 
 public abstract class QuerySource {
+
+	public static record ExplainNode (
+        String operation,
+        String details,
+        int estimatedRows,
+        List<ExplainNode> children) {
+	}
 	
 	private final int estimatedCardinality;
 	
@@ -22,4 +29,6 @@ public abstract class QuerySource {
 	}
 	
 	public abstract void apply( IConsumer<Row> consumer ) throws RowsModelException, FilterExpressionException;
+
+	public abstract ExplainNode explain();
 }
