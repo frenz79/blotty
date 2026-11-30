@@ -22,4 +22,14 @@ public class EmptySource extends QuerySource  {
 	public void apply(IConsumer<Row> consumer) throws RowsModelException, FilterExpressionException {
 		return;
 	}
+
+	@Override
+	public ExplainNode explain() {
+	    return new ExplainNode(
+	        "EMPTY",
+	        "",
+	        0,
+	        List.of()
+	    );
+	}
 }
