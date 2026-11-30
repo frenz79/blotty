@@ -16,6 +16,12 @@ public interface IFilterOperator {
 	public static enum PreCheckResult {
 		PASSED, ALWAYS_FALSE, ALWAYS_TRUE, CANNOT_EVALUATE
 	}
+
+	public static enum Selectivity {
+		VERY_LOW, LOW, MEDIUM, HIGH, VERY_HIGH
+	}
 	
 	public PreCheckResult preCheck( IGenericField<?> v, ColumnStatistics stats );
+
+	public Selectivity estimateSelectivity( IGenericField<?> v, ColumnStatistics stats );
 }
