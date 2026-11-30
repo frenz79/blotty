@@ -20,14 +20,14 @@ public class GreaterThan extends IBinaryOperator {
 	}
 	
 	@Override
-	public PreCheckResult preCheck(IGenericField<?> v, ColumnStatistics stats) {
-		if (stats==null || v.isNull()) return PreCheckResult.CANNOT_EVALUATE;
+	public PredicateEstimate preCheck(IGenericField<?> v, ColumnStatistics stats) {
+		if (stats==null || v.isNull()) return PredicateEstimate.cannotEvaluate();
 		if (!stats.isDirtyMax() && v.compareGeneric(stats.getMaxValue())>=0) {
-			return PreCheckResult.ALWAYS_FALSE;
+			return PredicateEstimate.alwaysFalse();
 		}
 		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<0) {
-			return PreCheckResult.ALWAYS_TRUE;
+			return PreCheckResult.alwaysTrue();
 		}
-		return PreCheckResult.PASSED;
+		return PreCheckResult.passed(estimatedRows());
 	}
 }
