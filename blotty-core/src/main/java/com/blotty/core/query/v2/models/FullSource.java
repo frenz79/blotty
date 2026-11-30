@@ -28,4 +28,14 @@ public class FullSource extends QuerySource {
 	public AbstractDataModel getDataModel() {
 		return dataModel;
 	}
+
+	@Override
+	public ExplainNode explain() {
+	    return new ExplainNode(
+	        "ALL_ROWS",
+	        "",
+	        estimatedCardinality(),
+	        List.of()
+	    );
+	}
 }
