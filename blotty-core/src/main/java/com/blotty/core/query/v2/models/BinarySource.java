@@ -20,4 +20,19 @@ public abstract class BinarySource extends QuerySource  {
 	public QuerySource getRight() {
 		return right;
 	}
+
+	@Override
+	public ExplainNode explain(){
+		return new ExplainNode(
+			operationName(),
+			"",
+			estimatedCardinality(),
+			List.of(
+                left.explain(),
+                right.explain()
+            )
+		);
+	}
+
+	protected abstract String operationName();
 }
