@@ -8,7 +8,6 @@ import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.query.QuerySource;
-import com.blotty.core.query.models.FullScanSource;
 import com.blotty.core.rows.Row;
 
 public final class IntersectionSource extends BinarySource {
@@ -43,10 +42,12 @@ public final class IntersectionSource extends BinarySource {
 			firstCardinality = rCardinality;
 		}
 		
-		// If the second one is a FullScan, just check the second condition
+		// If the second one is a FullScan or PartialSource, just check the second condition
 		// on the first source
-		if (second instanceof FullScanSource fss) {
-			IFilterCondition cond = fss.getCondition();
+		if (second instanceof FullScanSource || second instanceof PartialSource) {
+			IFilterCondition cond = (second instanceof FullScanSource fss)
+					? fss.getCondition()
+					: ((PartialSource) second).getCondition();
 			first.apply(item -> {
 				if (cond == null || cond.apply(item)) {
 					return consumer.stream(item);

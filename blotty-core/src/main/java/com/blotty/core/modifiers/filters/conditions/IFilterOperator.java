@@ -33,7 +33,7 @@ public interface IFilterOperator {
 		private static final PredicateEstimate PREDICATE_ALWAYS_FALSE 
 			= new PredicateEstimate(PreCheckResult.ALWAYS_FALSE, 0.0);
 		private static final PredicateEstimate PREDICATE_ALWAYS_TRUE 
-			= new PredicateEstimate(PreCheckResult.ALWAYS_FALSE, 1.0);
+			= new PredicateEstimate(PreCheckResult.ALWAYS_TRUE, 1.0);
 		
 		public static PredicateEstimate cannotEvaluate(){
 			return PREDICATE_CANNOT_EVALUATE;

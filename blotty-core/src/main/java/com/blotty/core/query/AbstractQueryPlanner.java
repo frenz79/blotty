@@ -18,7 +18,7 @@ public abstract class AbstractQueryPlanner {
 		}
 		if (!model.hasIndexes()) {
 			return new QueryPlan(new FullScanSource(queryDef.getFilter().getRoot(), model));
-		}		
+		}
 		return apply( queryDef, model );
 	}
 }

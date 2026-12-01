@@ -71,6 +71,7 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 		}
 		
 		// Precheck for other conditions
+		int estimatedRows = -1;
 		if (condition instanceof BinaryCondition bin) {
 			ColumnStatistics stats = ((bin.getLeft().isColumn())
 					?bin.getLeft().getColumn()
@@ -78,58 +79,56 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 			IGenericField<?> value = ((bin.getLeft().isConst())
 					?bin.getLeft().getConst()
 					:bin.getRight().getConst());
-			QuerySource src = preCheck(stats, value, bin.getOperator(), model);
-			if (src!=null) {
-				return src;
+			if (stats!=null) {
+				PredicateEstimate est = bin.getOperator().preCheck(value, stats);
+				switch(est.result()) {
+				case ALWAYS_FALSE: return EmptySource.build();
+				case ALWAYS_TRUE: return new FullSource(model);
+				case PASSED: estimatedRows = (int) (est.selectivity() * stats.getTotalValues()); break;
+				case CANNOT_EVALUATE: break;
+				}
 			}
 		}
 		// IS NULL, IS NOT NULL
 		if (condition instanceof UnaryCondition un) {
 			ColumnStatistics stats = un.getLeft().getColumn().getStatistics();
-			QuerySource src = preCheck(stats, null, un.getOperator(), model);
-			if (src!=null) {
-				return src;
+			if (stats!=null) {
+				PredicateEstimate est = un.getOperator().preCheck(null, stats);
+				switch(est.result()) {
+				case ALWAYS_FALSE: return EmptySource.build();
+				case ALWAYS_TRUE: return new FullSource(model);
+				case PASSED: return new PartialSource(condition, model, (int) (est.selectivity() * stats.getTotalValues()));
+				case CANNOT_EVALUATE: break;
+				}
 			}
 			return new FullScanSource(condition, model);		
 		}
 		
-		return buildLeaf(condition, model);
+		return buildLeaf(condition, model, estimatedRows);
 	}
 
-	private QuerySource buildLeaf(IFilterCondition condition, AbstractDataModel model) {
-		if (!model.hasIndexes()) {
-			return new FullScanSource(condition, model);
-		}
-		
-		AbstractIndex<?> bestIndex = null;
-		int bestCardinality = Integer.MAX_VALUE;
+	private QuerySource buildLeaf(IFilterCondition condition, AbstractDataModel model, int estimatedRows) {
+		if (model.hasIndexes()) {
+			AbstractIndex<?> bestIndex = null;
+			int bestCardinality = Integer.MAX_VALUE;
 
-		for ( AbstractIndex<?> index : model.getIndexes() ) {
-			if (!index.supports(condition) ) {
-				continue;
+			for ( AbstractIndex<?> index : model.getIndexes() ) {
+				if (!index.supports(condition) ) {
+					continue;
+				}
+				int estimated = index.estimatedCardinality(condition);
+				if (estimated<bestCardinality) {
+					bestCardinality = estimated;
+					bestIndex = index;
+				}
+			}		
+			if (bestIndex!=null) {
+				return new IndexSource(bestIndex, condition);
 			}
-			int estimated = index.estimatedCardinality(condition);
-			if (estimated<bestCardinality) {
-				bestCardinality = estimated;
-				bestIndex = index;
-			}
-		}		
-		if (bestIndex!=null) {
-			return new IndexSource(bestIndex, condition);
+		}
+		if (estimatedRows >= 0) {
+			return new PartialSource(condition, model, estimatedRows);
 		}
 		return new FullScanSource(condition, model);
-	}
-	
-	private static QuerySource preCheck(ColumnStatistics stats, IGenericField<?> value, IFilterOperator operator, AbstractDataModel model) {
-		if (stats==null) return null;
-		PredicateEstimate result = operator.preCheck(value, stats);
-		switch(result.result()) {
-		case ALWAYS_FALSE: return EmptySource.build();
-		case ALWAYS_TRUE: return new FullSource(model);
-		case PASSED: return new PartialSource(model, (int)result.selectivity() * stats.getTotalValues()); 
-		case CANNOT_EVALUATE:
-			return null;		
-		}
-		return null;
 	}
 }
