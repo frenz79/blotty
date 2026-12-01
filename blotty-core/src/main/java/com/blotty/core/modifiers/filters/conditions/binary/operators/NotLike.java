@@ -22,7 +22,7 @@ public class NotLike extends IBinaryOperator {
 	}
 	
 	@Override
-	public PreCheckResult preCheck(IGenericField<?> v, ColumnStatistics stats) {
-		return PreCheckResult.PASSED;
+	public PredicateEstimate preCheck(IGenericField<?> v, ColumnStatistics stats) {
+		return PredicateEstimate.passed(1.0);
 	}
 }

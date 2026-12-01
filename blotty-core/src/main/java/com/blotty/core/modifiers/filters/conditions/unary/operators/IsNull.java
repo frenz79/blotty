@@ -20,9 +20,11 @@ public class IsNull extends IUnaryOperator {
 	}
 
 	@Override
-	public PreCheckResult preCheck(IGenericField<?> v, ColumnStatistics stats) {
-		if (stats==null) return PreCheckResult.CANNOT_EVALUATE;
-		if (stats.getNullValues()==stats.getTotalValues()) return PreCheckResult.ALWAYS_TRUE;
-		return(stats.getNullValues()>0)?PreCheckResult.PASSED:PreCheckResult.ALWAYS_FALSE;
+	public PredicateEstimate preCheck(IGenericField<?> v, ColumnStatistics stats) {
+		if (stats==null) return PredicateEstimate.cannotEvaluate();
+		if (stats.getNullValues()==stats.getTotalValues()) return PredicateEstimate.alwaysTrue();		
+		return (stats.getNullValues()>0)
+			?PredicateEstimate.passed(stats.getTotalValues(),stats.getNullValues())
+			:PredicateEstimate.alwaysFalse();
 	}
 }

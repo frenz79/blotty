@@ -8,6 +8,8 @@
  */
 package com.blotty.core.types.impl;
 
+import java.math.BigDecimal;
+
 import com.blotty.core.types.FieldType;
 import com.blotty.core.types.IGenericField;
 
@@ -83,5 +85,15 @@ public class BooleanField implements IGenericField<BooleanField> {
 
 	public boolean getValue() {
 		return value;
+	}
+	
+	@Override
+	public boolean isNumeric() {
+		return false;
+	}
+	
+	@Override
+	public BigDecimal asBigDecimal() {
+		throw new IllegalArgumentException("Method cannot be called for non numeric fields");
 	}
 }

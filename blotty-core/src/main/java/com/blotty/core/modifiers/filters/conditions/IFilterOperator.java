@@ -28,9 +28,12 @@ public interface IFilterOperator {
         PreCheckResult result,
         double selectivity) {
 		
-		private static final PREDICATE_CANNOT_EVALUATE = new PredicateEstimate(CANNOT_EVALUATE, -1.0);
-		private static final PREDICATE_ALWAYS_FALSE = new PredicateEstimate(ALWAYS_FALSE, 0.0);
-		private static final PREDICATE_ALWAYS_TRUE = new PredicateEstimate(ALWAYS_FALSE, 1.0);
+		private static final PredicateEstimate PREDICATE_CANNOT_EVALUATE 
+			= new PredicateEstimate(PreCheckResult.CANNOT_EVALUATE, -1.0);
+		private static final PredicateEstimate PREDICATE_ALWAYS_FALSE 
+			= new PredicateEstimate(PreCheckResult.ALWAYS_FALSE, 0.0);
+		private static final PredicateEstimate PREDICATE_ALWAYS_TRUE 
+			= new PredicateEstimate(PreCheckResult.ALWAYS_FALSE, 1.0);
 		
 		public static PredicateEstimate cannotEvaluate(){
 			return PREDICATE_CANNOT_EVALUATE;
@@ -41,8 +44,11 @@ public interface IFilterOperator {
 		public static PredicateEstimate alwaysTrue(){
 			return PREDICATE_ALWAYS_TRUE;
 		}
+		public static PredicateEstimate passed(int totRecords, int passed){
+			return new PredicateEstimate(PreCheckResult.PASSED, (double)passed/(double)totRecords);
+		}
 		public static PredicateEstimate passed(double selectivity){
-			return new PredicateEstimate(PASSED, selectivity);
+			return new PredicateEstimate(PreCheckResult.PASSED, selectivity);
 		}
 	}
 	

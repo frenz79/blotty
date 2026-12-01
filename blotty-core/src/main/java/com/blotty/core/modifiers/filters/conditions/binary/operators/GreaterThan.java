@@ -8,6 +8,8 @@
  */
 package com.blotty.core.modifiers.filters.conditions.binary.operators;
 
+import java.math.BigDecimal;
+
 import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
 import com.blotty.core.types.IGenericField;
@@ -21,17 +23,20 @@ public class GreaterThan extends IBinaryOperator {
 	
 	@Override
 	public PredicateEstimate preCheck(IGenericField<?> v, ColumnStatistics stats) {
-		if (stats==null || v.isNull()) return PredicateEstimate.cannotEvaluate();
+		if (stats==null || v.isNull() || !v.isNumeric()) return PredicateEstimate.cannotEvaluate();
 		if (!stats.isDirtyMax() && v.compareGeneric(stats.getMaxValue())>=0) {
 			return PredicateEstimate.alwaysFalse();
 		}
 		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<0) {
-			return PreCheckResult.alwaysTrue();
+			return PredicateEstimate.alwaysTrue();
 		}
+		double estimatedRows = 1.0;
 		if (!stats.isDirtyMin() && !stats.isDirtyMax()) {
-			double ratio = (stats.getMaxValue().minus(v)) / (stats.getMaxValue() - stats.getMinValue());
-			double estimatedRows = ratio * stats.getNotNullValues();
+			BigDecimal bdMaxStats = stats.getMaxValue().asBigDecimal();
+			BigDecimal bdMinStats = stats.getMinValue().asBigDecimal();
+			double ratio = bdMaxStats.subtract(v.asBigDecimal()).divide(bdMaxStats.subtract(bdMinStats)).doubleValue();
+			estimatedRows = ratio * stats.getNotNullValues();
 		}
-		return PreCheckResult.passed(estimatedRows());
+		return PredicateEstimate.passed(estimatedRows);
 	}
 }

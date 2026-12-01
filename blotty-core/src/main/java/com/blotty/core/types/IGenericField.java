@@ -9,6 +9,7 @@
 package com.blotty.core.types;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 public interface IGenericField<T extends IGenericField<T>> extends Comparable<T>, Serializable {
 
@@ -31,4 +32,8 @@ public interface IGenericField<T extends IGenericField<T>> extends Comparable<T>
 		if (this.isNull()) return -1;
 		return compareTo((T)v);
 	}
+
+	public boolean isNumeric();
+	
+	public BigDecimal asBigDecimal();
 }

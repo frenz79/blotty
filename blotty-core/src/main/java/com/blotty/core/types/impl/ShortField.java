@@ -8,6 +8,8 @@
  */
 package com.blotty.core.types.impl;
 
+import java.math.BigDecimal;
+
 import com.blotty.core.types.FieldType;
 import com.blotty.core.types.IGenericField;
 
@@ -87,5 +89,15 @@ public class ShortField implements IGenericField<ShortField> {
 	
 	public short getValue() {
 		return value;
+	}
+	
+	@Override
+	public boolean isNumeric() {
+		return true;
+	}
+	
+	@Override
+	public BigDecimal asBigDecimal() {
+		return BigDecimal.valueOf(value);
 	}
 }

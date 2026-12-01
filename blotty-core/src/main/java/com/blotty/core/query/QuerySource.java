@@ -1,5 +1,7 @@
 package com.blotty.core.query;
 
+import java.util.List;
+
 import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;

@@ -8,6 +8,7 @@
  */
 package com.blotty.core.types.impl;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
@@ -120,5 +121,15 @@ public class StringField implements IGenericField<StringField> {
 
 	public byte[] getValue() {
 		return value;
+	}
+	
+	@Override
+	public boolean isNumeric() {
+		return false;
+	}
+	
+	@Override
+	public BigDecimal asBigDecimal() {
+		throw new IllegalArgumentException("Method cannot be called for non numeric fields");
 	}
 }

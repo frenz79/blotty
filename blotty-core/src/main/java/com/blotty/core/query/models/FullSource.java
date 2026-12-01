@@ -1,4 +1,6 @@
-package com.blotty.core.query.v2.models;
+package com.blotty.core.query.models;
+
+import java.util.List;
 
 import com.blotty.core.AbstractDataModel;
 import com.blotty.core.commons.IConsumer;

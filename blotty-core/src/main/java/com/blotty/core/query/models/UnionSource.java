@@ -1,4 +1,4 @@
-package com.blotty.core.query.v2.models;
+package com.blotty.core.query.models;
 
 import java.util.HashSet;
 import java.util.Set;

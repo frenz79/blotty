@@ -8,6 +8,8 @@
  */
 package com.blotty.core.types.impl;
 
+import java.math.BigDecimal;
+
 import com.blotty.core.types.FieldType;
 import com.blotty.core.types.IGenericField;
 
@@ -82,6 +84,16 @@ public class FloatField implements IGenericField<FloatField> {
 	@Override
 	public int compareTo(FloatField other) {
 	    return Float.compare(this.value, other.value);
+	}
+	
+	@Override
+	public boolean isNumeric() {
+		return true;
+	}
+	
+	@Override
+	public BigDecimal asBigDecimal() {
+		return BigDecimal.valueOf(value);
 	}
 }
 

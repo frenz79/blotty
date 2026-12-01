@@ -22,7 +22,9 @@ public class Like extends IBinaryOperator {
 	}
 	
 	@Override
-	public PreCheckResult preCheck(IGenericField<?> v, ColumnStatistics stats) {
-		return PreCheckResult.PASSED;
+	public PredicateEstimate preCheck(IGenericField<?> v, ColumnStatistics stats) {
+		// TODO: could be better evaluated, for example LIKE 'SOMEVALUE%' should count all keys
+		// having lenght>SOMEVALUE.len		
+		return PredicateEstimate.passed(stats.getNotNullRatio());
 	}
 }

@@ -8,6 +8,7 @@ import com.blotty.core.indexes.AbstractIndex;
 import com.blotty.core.modifiers.filters.conditions.AndCondition;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
+import com.blotty.core.modifiers.filters.conditions.IFilterOperator.PredicateEstimate;
 import com.blotty.core.modifiers.filters.conditions.NotCondition;
 import com.blotty.core.modifiers.filters.conditions.OrCondition;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
@@ -16,12 +17,13 @@ import com.blotty.core.query.AbstractQueryPlanner;
 import com.blotty.core.query.QueryDefinition;
 import com.blotty.core.query.QueryPlan;
 import com.blotty.core.query.QuerySource;
+import com.blotty.core.query.models.EmptySource;
 import com.blotty.core.query.models.FullScanSource;
+import com.blotty.core.query.models.FullSource;
 import com.blotty.core.query.models.IndexSource;
-import com.blotty.core.query.v2.models.EmptySource;
-import com.blotty.core.query.v2.models.FullSource;
-import com.blotty.core.query.v2.models.IntersectionSource;
-import com.blotty.core.query.v2.models.UnionSource;
+import com.blotty.core.query.models.IntersectionSource;
+import com.blotty.core.query.models.PartialSource;
+import com.blotty.core.query.models.UnionSource;
 import com.blotty.core.types.IGenericField;
 
 public class QueryPlannerV2 extends AbstractQueryPlanner {
@@ -33,35 +35,8 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 	}
 	
 	private QuerySource buildPlan(IFilterCondition condition, AbstractDataModel model) {
-		if (condition instanceof BinaryCondition bin) {
-			ColumnStatistics stats = ((bin.getLeft().isColumn())
-					?bin.getLeft().getColumn()
-					:bin.getRight().getColumn()).getStatistics();
-			IGenericField<?> value = ((bin.getLeft().isConst())
-					?bin.getLeft().getConst()
-					:bin.getRight().getConst());
-			QuerySource src = preCheck(stats, value, bin.getOperator(), model);
-			if (src!=null) {
-				return src;
-			}
-		}
-		
-		if (condition instanceof AndCondition and) {
-			QuerySource lSource = buildPlan( and.getLeft(), model );
-			if (lSource instanceof EmptySource) {
-				return EmptySource.build();
-			}
-			QuerySource rSource = buildPlan( and.getRight(), model );
-			if (rSource instanceof EmptySource) {
-				return EmptySource.build();
-			}
-			if (lSource instanceof FullSource) {
-				return rSource;
-			}
-			if (rSource instanceof FullSource) {
-				return lSource;
-			}
-			return new IntersectionSource(lSource,rSource);			
+		if (condition instanceof NotCondition un) {
+			return new FullScanSource(condition, model);		
 		}
 		if (condition instanceof OrCondition or) {
 			QuerySource lSource = buildPlan( or.getLeft(), model );
@@ -77,7 +52,37 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 			}
 			return new UnionSource( lSource, rSource );		
 		}
-
+		if (condition instanceof AndCondition and) {
+			QuerySource lSource = buildPlan( and.getLeft(), model );
+			if (lSource instanceof EmptySource) {
+				return EmptySource.build();
+			}
+			QuerySource rSource = buildPlan( and.getRight(), model );
+			if (rSource instanceof EmptySource) {
+				return EmptySource.build();
+			}
+			if (lSource instanceof FullSource) {
+				return rSource;
+			}
+			if (rSource instanceof FullSource) {
+				return lSource;
+			}			
+			return new IntersectionSource(lSource,rSource);			
+		}
+		
+		// Precheck for other conditions
+		if (condition instanceof BinaryCondition bin) {
+			ColumnStatistics stats = ((bin.getLeft().isColumn())
+					?bin.getLeft().getColumn()
+					:bin.getRight().getColumn()).getStatistics();
+			IGenericField<?> value = ((bin.getLeft().isConst())
+					?bin.getLeft().getConst()
+					:bin.getRight().getConst());
+			QuerySource src = preCheck(stats, value, bin.getOperator(), model);
+			if (src!=null) {
+				return src;
+			}
+		}
 		// IS NULL, IS NOT NULL
 		if (condition instanceof UnaryCondition un) {
 			ColumnStatistics stats = un.getLeft().getColumn().getStatistics();
@@ -87,10 +92,7 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 			}
 			return new FullScanSource(condition, model);		
 		}
-
-		if (condition instanceof NotCondition un) {
-			return new FullScanSource(condition, model);		
-		}
+		
 		return buildLeaf(condition, model);
 	}
 
@@ -120,11 +122,12 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 	
 	private static QuerySource preCheck(ColumnStatistics stats, IGenericField<?> value, IFilterOperator operator, AbstractDataModel model) {
 		if (stats==null) return null;
-		switch(operator.preCheck(value, stats)) {
+		PredicateEstimate result = operator.preCheck(value, stats);
+		switch(result.result()) {
 		case ALWAYS_FALSE: return EmptySource.build();
 		case ALWAYS_TRUE: return new FullSource(model);
+		case PASSED: return new PartialSource(model, (int)result.selectivity() * stats.getTotalValues()); 
 		case CANNOT_EVALUATE:
-		case PASSED:
 			return null;		
 		}
 		return null;
