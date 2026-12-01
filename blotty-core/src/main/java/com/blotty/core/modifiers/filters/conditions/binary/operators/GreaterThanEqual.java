@@ -31,16 +31,17 @@ public class GreaterThanEqual  extends IBinaryOperator {
 		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<=0) {
 			return PredicateEstimate.alwaysTrue();
 		}
-		double selectivity = 1.0;
+		double ratio = 1.0;
 		if (!stats.isDirtyMin() && !stats.isDirtyMax()) {
 			BigDecimal bdMaxStats = stats.getMaxValue().asBigDecimal();
 			BigDecimal bdMinStats = stats.getMinValue().asBigDecimal();
 			BigDecimal span = bdMaxStats.subtract(bdMinStats);
 			if (span.signum() > 0) {
-				double ratio = bdMaxStats.subtract(v.asBigDecimal()).divide(span, 6, RoundingMode.HALF_UP).doubleValue();
-				selectivity = ratio * stats.getNotNullRatio();
+				ratio = bdMaxStats.subtract(v.asBigDecimal())
+					.divide(span, 6, RoundingMode.HALF_UP)
+					.doubleValue();
 			}
 		}
-		return PredicateEstimate.passed(selectivity);
+		return PredicateEstimate.passed(ratio);
 	}
 }

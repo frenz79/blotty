@@ -125,7 +125,10 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 				return new IndexSource(bestIndex, condition);
 			}
 		}
-		if (estimatedRows >= 0) {
+		if (estimatedRows >= model.getRowsCount()*0.80) {
+			return new FullScanSource(condition, model);
+		}
+		if (estimatedRows >= model.getRowsCount()*0.20) {
 			return new PartialSource(condition, model, estimatedRows);
 		}
 		return new FullScanSource(condition, model);

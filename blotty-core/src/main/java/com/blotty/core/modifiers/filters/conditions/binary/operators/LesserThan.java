@@ -9,6 +9,7 @@
 package com.blotty.core.modifiers.filters.conditions.binary.operators;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
@@ -30,13 +31,14 @@ public class LesserThan  extends IBinaryOperator {
 		if (!stats.isDirtyMax() && v.compareGeneric(stats.getMaxValue())>0) {
 			return PredicateEstimate.alwaysTrue();
 		}
-		double estimatedRows = 1.0;
+		double ratio = 1.0;
 		if (!stats.isDirtyMin() && !stats.isDirtyMax()) {
 			BigDecimal bdMaxStats = stats.getMaxValue().asBigDecimal();
 			BigDecimal bdMinStats = stats.getMinValue().asBigDecimal();
-			double ratio = bdMaxStats.subtract(v.asBigDecimal()).divide(bdMaxStats.subtract(bdMinStats)).doubleValue();
-			estimatedRows = ratio * stats.getNotNullValues();
+			ratio = v.asBigDecimal().subtract(bdMinStats)
+				.divide(bdMaxStats.subtract(bdMinStats), RoundingMode.HALF_UP)
+				.doubleValue();
 		}
-		return PredicateEstimate.passed(estimatedRows);
+		return PredicateEstimate.passed(ratio);
 	}
 }
