@@ -1,4 +1,4 @@
-package com.blotty.core.query;
+package com.blotty.core.query.models;
 
 import java.util.List;
 

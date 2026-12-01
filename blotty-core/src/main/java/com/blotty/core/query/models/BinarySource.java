@@ -2,8 +2,6 @@ package com.blotty.core.query.models;
 
 import java.util.List;
 
-import com.blotty.core.query.QuerySource;
-
 public abstract class BinarySource extends QuerySource  {
 
 	private final QuerySource left;

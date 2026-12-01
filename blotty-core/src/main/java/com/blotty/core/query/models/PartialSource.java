@@ -7,7 +7,6 @@ import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
-import com.blotty.core.query.QuerySource;
 import com.blotty.core.rows.Row;
 
 public class PartialSource extends QuerySource {
