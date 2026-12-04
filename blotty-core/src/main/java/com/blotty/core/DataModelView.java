@@ -88,10 +88,18 @@ public class DataModelView extends AbstractDataModel implements IListener<Abstra
 		case UPD:
 			if (filter == null || filter.apply(row)) {
 				updRow(row, false);
+				
+				// TODO:
+				// for each modified col
+				//  if computed()
+				//     if any depCol has changed
+				//       newVal = recompute()
+				//         if newVal.getTyep()!=col.getType()
+				//            throw Exception() -> function returned a different type!
 				if (sorter != null) {
 					getRowsModel().sort(sorter);
 				}
-			}				
+			}
 			break;
 		case DEL:
 			getRowsModel().delRow(row);

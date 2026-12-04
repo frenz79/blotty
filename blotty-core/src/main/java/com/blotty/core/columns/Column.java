@@ -8,6 +8,7 @@
  */
 package com.blotty.core.columns;
 
+import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HashMap;
 import java.util.List;
@@ -219,6 +220,7 @@ public final class Column {
 		public ComputableBuilder computable(ComputeFunc<?> f) {
 			ComputableBuilder ret = new ComputableBuilder( this, col );
 			this.col.computeFunc = f;
+			this.col.computeDep = new ArrayList<String>();
 			return ret;
 		}
 		
@@ -251,5 +253,6 @@ public final class Column {
 
 	protected void setComputeDepSet(BitSet computeDepSet) {
 		this.computeDepSet = computeDepSet;
+		this.computeDep.clear();
 	}
 }
