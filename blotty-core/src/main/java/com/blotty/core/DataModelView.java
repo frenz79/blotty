@@ -17,7 +17,6 @@ import com.blotty.core.modifiers.sorters.SorterConditionChain;
 import com.blotty.core.query.AbstractQueryPlanner;
 import com.blotty.core.query.QueryDefinition;
 import com.blotty.core.query.QueryPlan;
-import com.blotty.core.query.v1.QueryPlannerV1;
 import com.blotty.core.rows.AbstractRowEvent;
 import com.blotty.core.rows.Row;
 import com.blotty.core.rows.RowEvent;

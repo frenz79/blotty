@@ -34,7 +34,7 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 	}
 	
 	private QuerySource buildPlan(IFilterCondition condition, AbstractDataModel model) {
-		if (condition instanceof NotCondition un) {
+		if (condition instanceof NotCondition) {
 			return new FullScanSource(condition, model);		
 		}
 		if (condition instanceof OrCondition or) {

@@ -11,7 +11,6 @@ package com.blotty.core.indexes;
 public class HashIndexStatistics implements IndexStatistics {
 
     private int distinctValues = 0;
-	private int largestBucket = 0;
 	
 	public int getDistinctValues() {
 		return distinctValues;
@@ -20,5 +19,4 @@ public class HashIndexStatistics implements IndexStatistics {
 	public void setDistinctValues(int distinctValues) {
 		this.distinctValues = distinctValues;
 	}
-
 }

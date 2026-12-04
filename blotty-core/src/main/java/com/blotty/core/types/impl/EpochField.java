@@ -1,0 +1,92 @@
+/*
+ * Copyright 2026 Francesco Bianchi
+ *
+ * Licensed under the Apache License, Version 2.0.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ */
+package com.blotty.core.types.impl;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+
+import com.blotty.core.types.FieldType;
+import com.blotty.core.types.IGenericField;
+
+public class EpochField implements IGenericField<EpochField> {
+
+	private long value;
+
+	public static final EpochField MAX_VALUE = new EpochField( Long.MAX_VALUE );
+	public static final EpochField MIN_VALUE = new EpochField( Long.MIN_VALUE );
+	
+	public static final EpochField NULL = new EpochField( 0L ) {
+		@Override
+		public boolean isNull() {
+			return true;
+		}
+	};
+	
+	public static EpochField of(String str) {
+		return new EpochField( Long.valueOf(str) );
+	}
+	public static EpochField of(long v) {
+	    return new EpochField( v );
+	}
+
+	@Override
+	public int compareTo(EpochField other) {
+	    return Long.compare(this.value, other.value);
+	}
+	
+	EpochField( long v ){
+		this.value = v;
+	}
+	
+	@Override
+	public FieldType getType() {
+		return FieldType.EPOCH_TYPE;
+	}
+	
+	@Override
+	public int hashCode() {
+		return Long.hashCode(value);
+	}
+	
+	public LocalDateTime asLocalDateTime() {
+        Instant instant = Instant.ofEpochMilli(value);
+        ZoneId zoneId = ZoneId.systemDefault();
+        return instant.atZone(zoneId).toLocalDateTime();
+	}
+	
+	@Override
+	public boolean equals( Object other ) {
+		return 
+			this==other
+			|| ( other instanceof EpochField
+		    	&& value == ((EpochField)other).value)
+		;
+	}
+
+	@Override
+	public String toString() {
+		return String.valueOf(value);
+	}
+
+	public long getValue() {
+		return value;
+	}
+	
+	@Override
+	public boolean isNumeric() {
+		return true;
+	}
+	
+	@Override
+	public BigDecimal asBigDecimal() {
+		return BigDecimal.valueOf(value);
+	}
+}

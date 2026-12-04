@@ -4,7 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 import org.junit.jupiter.api.Test;
 
@@ -165,5 +172,124 @@ class FieldsTest {
 		assertTrue(s2.compareTo(s1) < 0);
 		assertTrue(s1.compareTo(s2) > 0);
 		assertEquals(0, s1.compareTo(s3));
+	}
+
+	@Test
+	void testDateField() {
+		LocalDate ld = LocalDate.of(2026, 12, 4);
+		DateField d1 = DateField.of(2026, 12, 4);
+		DateField d2 = DateField.of(ld);
+		DateField dEarlier = DateField.of(2026, 1, 15);
+
+		assertEquals(FieldType.DATE_TYPE, d1.getType());
+		assertFalse(d1.isNull());
+		assertTrue(DateField.NULL.isNull());
+
+		assertEquals(2026, d1.getYear());
+		assertEquals(12, d1.getMonth());
+		assertEquals(4, d1.getDay());
+		assertEquals(ld, d1.asLocalDate());
+
+		assertEquals(d1, d2);
+		assertEquals(d1.hashCode(), d2.hashCode());
+		assertNotEquals(d1, dEarlier);
+
+		assertTrue(dEarlier.compareTo(d1) < 0);
+		assertTrue(d1.compareTo(dEarlier) > 0);
+		assertEquals(0, d1.compareTo(d2));
+		assertTrue(d1.compareGeneric(DateField.NULL) > 0);
+
+		assertTrue(d1.isNumeric());
+		assertEquals(BigDecimal.valueOf(d1.getValue()), d1.asBigDecimal());
+
+		assertThrows(IllegalArgumentException.class, () -> DateField.of(2026, 0, 1));
+		assertThrows(IllegalArgumentException.class, () -> DateField.of(2026, 13, 1));
+		assertThrows(IllegalArgumentException.class, () -> DateField.of(2026, 1, 0));
+		assertThrows(IllegalArgumentException.class, () -> DateField.of(2026, 1, 32));
+	}
+
+	@Test
+	void testDateTimeField() {
+		LocalDateTime ldt = LocalDateTime.of(2026, 12, 4, 17, 30, 45, 123_000_000);
+		DateTimeField dt1 = DateTimeField.of(2026, 12, 4, 17, 30, 45, 123);
+		DateTimeField dt2 = DateTimeField.of(ldt);
+		DateTimeField dtNoMs = DateTimeField.of(2026, 12, 4, 17, 30, 45);
+		DateTimeField dtEarlier = DateTimeField.of(2026, 12, 4, 17, 30, 44, 999);
+
+		assertEquals(FieldType.DATE_TIME_TYPE, dt1.getType());
+		assertFalse(dt1.isNull());
+		assertTrue(DateTimeField.NULL.isNull());
+
+		assertEquals(2026, dt1.getYear());
+		assertEquals(12, dt1.getMonth());
+		assertEquals(4, dt1.getDay());
+		assertEquals(17, dt1.getHour());
+		assertEquals(30, dt1.getMinute());
+		assertEquals(45, dt1.getSecond());
+		assertEquals(123, dt1.getMillisecond());
+		assertEquals(0, dtNoMs.getMillisecond());
+		assertEquals(ldt, dt1.asLocalDateTime());
+
+		assertEquals(dt1, dt2);
+		assertEquals(dt1.hashCode(), dt2.hashCode());
+		assertNotEquals(dt1, dtNoMs);
+
+		assertTrue(dtEarlier.compareTo(dt1) < 0);
+		assertTrue(dt1.compareTo(dtEarlier) > 0);
+		assertEquals(0, dt1.compareTo(dt2));
+		assertTrue(dt1.compareGeneric(DateTimeField.NULL) > 0);
+
+		assertTrue(dt1.isNumeric());
+		assertEquals(BigDecimal.valueOf(dt1.getValue()), dt1.asBigDecimal());
+
+		assertThrows(IllegalArgumentException.class, () -> DateTimeField.of(2026, 0, 1, 0, 0, 0));
+		assertThrows(IllegalArgumentException.class, () -> DateTimeField.of(2026, 13, 1, 0, 0, 0));
+		assertThrows(IllegalArgumentException.class, () -> DateTimeField.of(2026, 1, 0, 0, 0, 0));
+		assertThrows(IllegalArgumentException.class, () -> DateTimeField.of(2026, 1, 32, 0, 0, 0));
+	}
+
+	@Test
+	void testEpochField() {
+		long ts = 1_700_000_000_123L;
+		EpochField e1 = EpochField.of(ts);
+		EpochField e2 = EpochField.of(String.valueOf(ts));
+		EpochField eEarlier = EpochField.of(ts - 1000L);
+
+		assertEquals(FieldType.EPOCH_TYPE, e1.getType());
+		assertFalse(e1.isNull());
+		assertTrue(EpochField.NULL.isNull());
+		assertEquals(ts, e1.getValue());
+		assertEquals(String.valueOf(ts), e1.toString());
+
+		LocalDateTime expectedLdt = Instant.ofEpochMilli(ts).atZone(ZoneId.systemDefault()).toLocalDateTime();
+		assertEquals(expectedLdt, e1.asLocalDateTime());
+
+		assertEquals(e1, e2);
+		assertEquals(e1.hashCode(), e2.hashCode());
+		assertNotEquals(e1, eEarlier);
+		assertFalse(e1.equals(LongField.of(ts)));
+
+		assertTrue(eEarlier.compareTo(e1) < 0);
+		assertTrue(e1.compareTo(eEarlier) > 0);
+		assertEquals(0, e1.compareTo(e2));
+		assertTrue(e1.compareGeneric(EpochField.NULL) > 0);
+
+		assertTrue(e1.isNumeric());
+		assertEquals(BigDecimal.valueOf(ts), e1.asBigDecimal());
+	}
+
+	@Test
+	void testTemporalFieldTypes() {
+		LocalDate ld = LocalDate.of(2026, 5, 20);
+		LocalDateTime ldt = LocalDateTime.of(2026, 5, 20, 10, 15, 30);
+
+		assertEquals(DateField.of(ld), FieldType.DATE_TYPE.of(ld));
+		assertSame(DateField.NULL, FieldType.DATE_TYPE.ofNull());
+
+		assertEquals(DateTimeField.of(ldt), FieldType.DATE_TIME_TYPE.of(ldt));
+		assertSame(DateTimeField.NULL, FieldType.DATE_TIME_TYPE.ofNull());
+
+		assertEquals(EpochField.of(999L), FieldType.EPOCH_TYPE.of(999L));
+		assertSame(EpochField.NULL, FieldType.EPOCH_TYPE.ofNull());
 	}
 }

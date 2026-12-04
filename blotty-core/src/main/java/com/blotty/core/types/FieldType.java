@@ -8,8 +8,14 @@
  */
 package com.blotty.core.types;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 import com.blotty.core.types.impl.BooleanField;
+import com.blotty.core.types.impl.DateField;
+import com.blotty.core.types.impl.DateTimeField;
 import com.blotty.core.types.impl.DoubleField;
+import com.blotty.core.types.impl.EpochField;
 import com.blotty.core.types.impl.FloatField;
 import com.blotty.core.types.impl.IntegerField;
 import com.blotty.core.types.impl.LongField;
@@ -80,14 +86,29 @@ public enum FieldType {
 		@Override	public IGenericField<?> of(double v){return DoubleField.of(v);	}
 		@Override	public IGenericField<?> of(String v){return DoubleField.of(v);	}
 		@Override	public IGenericField<?> ofNull(    ){return DoubleField.NULL;	}
-	};
+	},
+	DATE_TYPE(DateField.MIN_VALUE, DateField.MAX_VALUE){
+		@Override	public IGenericField<?> of(LocalDate v){return DateField.of(v);}
+		@Override	public IGenericField<?> ofNull(    ){return DateField.NULL;	}
+	},
+	DATE_TIME_TYPE(DateTimeField.MIN_VALUE, DateTimeField.MAX_VALUE){
+		@Override	public IGenericField<?> of(LocalDateTime v){return DateTimeField.of(v);}
+		@Override	public IGenericField<?> ofNull(    ){return DateTimeField.NULL;	}
+	},
+	EPOCH_TYPE(EpochField.MIN_VALUE, EpochField.MAX_VALUE){
+		@Override	public IGenericField<?> of(long   v){return EpochField.of(v);	}
+		@Override	public IGenericField<?> ofNull(    ){return EpochField.NULL;	}
+	}
+	;
 
-	public abstract IGenericField<?> of(boolean v);
-	public abstract IGenericField<?> of(int v);
-	public abstract IGenericField<?> of(long v);
-	public abstract IGenericField<?> of(float v);
-	public abstract IGenericField<?> of(double v);
-	public abstract IGenericField<?> of(String v);
+	public IGenericField<?> of(boolean v){throw new IllegalArgumentException();	}
+	public IGenericField<?> of(int v){throw new IllegalArgumentException();	}
+	public IGenericField<?> of(long v){throw new IllegalArgumentException();	}
+	public IGenericField<?> of(float v){throw new IllegalArgumentException();	}
+	public IGenericField<?> of(double v){throw new IllegalArgumentException();	}
+	public IGenericField<?> of(String v){throw new IllegalArgumentException();	}
+	public IGenericField<?> of(LocalDate v){throw new IllegalArgumentException();	}
+	public IGenericField<?> of(LocalDateTime v){throw new IllegalArgumentException();	}
 	public abstract IGenericField<?> ofNull();
 	
 	private final IGenericField<?> min;
