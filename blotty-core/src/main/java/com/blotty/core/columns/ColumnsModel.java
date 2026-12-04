@@ -9,6 +9,7 @@
 package com.blotty.core.columns;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -48,7 +49,7 @@ public class ColumnsModel {
 	public static class Builder {
 		
 		private final ColumnsModel model;
-		private final List<Column> columnsId = new ArrayList<>();
+		private final List<Column> columns = new ArrayList<>();
 		
 		public Builder() {
 			this.model = new ColumnsModel();
@@ -64,7 +65,7 @@ public class ColumnsModel {
 			}
 			col.setId(model.columns.size());
 			model.columns.put(col.getName(), col);
-			columnsId.add(col.getId(), col);
+			columns.add(col.getId(), col);
 			
 			if ( col.isKey() ) {
 				if (model.key!=null) {
@@ -79,7 +80,27 @@ public class ColumnsModel {
 			if ( model.key==null ) {
 				throw new ColumnsModelException(String.format("No key defined"));
 			}
-			model.columnsId = columnsId.toArray(new Column[0]);			
+			
+			for (int i=0; i<columns.size(); i++) {
+				Column c = model.getColumn(i);
+				if (c.isComputable()) {
+					BitSet depSet = new BitSet(columns.size());
+					
+					for ( String dep : c.getComputeDep() ) {
+						Column depCol = model.getColumn(dep);
+						if (depCol==null) {
+							throw new ColumnsModelException("Computable column:%s depends on an unknwown column:%s".formatted(c.getName(), dep));
+						}
+						if (depCol.isComputable()) {
+							throw new ColumnsModelException("Computable column:%s depends on another computable column:%s".formatted(c.getName(), dep));
+						}
+						depSet.set(depCol.getId());
+					}					
+					c.setComputeDepSet(depSet);
+				}
+			}
+			
+			model.columnsId = columns.toArray(new Column[0]);			
 			return model;
 		}
 	}

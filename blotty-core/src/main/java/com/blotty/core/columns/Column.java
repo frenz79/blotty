@@ -8,10 +8,13 @@
  */
 package com.blotty.core.columns;
 
+import java.util.BitSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.types.FieldType;
 import com.blotty.core.types.IGenericField;
 import com.blotty.core.types.impl.StringField;
@@ -29,6 +32,11 @@ public final class Column {
 	private Map<String,IGenericField<?>> valuesCache;
 	
 	private ColumnStatistics statistics;
+	
+	// Only for computable columns
+	private ComputeFunc<?> computeFunc;
+	private List<String> computeDep;
+	private BitSet computeDepSet;
 	
 	public Column( String n, boolean isKey ){
 		this.name = n;
@@ -133,6 +141,10 @@ public final class Column {
 	public boolean isEnabledStats() {
 		return enabledStats;
 	}
+	
+	public boolean isComputable() {
+		return computeFunc!=null;
+	}
 
 	public void setEnabledStats(boolean enabledStats) {
 		this.enabledStats = enabledStats;
@@ -186,7 +198,39 @@ public final class Column {
 			return this;
 		}
 		
-		public Column build() {
+		public static class ComputableBuilder {
+			private final Column col;
+			private final Builder builder;
+			public ComputableBuilder(Builder builder, Column col ) {
+				this.col = col;
+				this.builder = builder;
+			}
+			
+			public ComputableBuilder dependsOn( String ... colNames  ) {
+				this.col.computeDep.addAll(List.of(colNames));
+				return this;				
+			}
+			
+			public Builder build() {
+				return builder;
+			}
+		}
+		
+		public ComputableBuilder computable(ComputeFunc<?> f) {
+			ComputableBuilder ret = new ComputableBuilder( this, col );
+			this.col.computeFunc = f;
+			return ret;
+		}
+		
+		public Column build() throws ColumnsModelException {
+			if (col.isComputable() && (col.isEnabledStats() || col.isCacheable())) {
+				throw new ColumnsModelException("Computable columns cannot be cacheable nor have stats");
+			}
+			if (col.isComputable()) {
+				if (col.computeDep==null ||col.computeDep.isEmpty()) {
+					throw new ColumnsModelException("Computable columns must have columns dependencies set. Use 'dependsOn' method from ComputableBuilder");
+				}
+			}
 			if (col.enabledStats) {
 				this.col.statistics = new ColumnStatistics(col.type);
 			}
@@ -195,5 +239,17 @@ public final class Column {
 			}
 			return col;
 		}
+	}
+
+	public List<String> getComputeDep() {
+		return computeDep;
+	}
+
+	protected BitSet getComputeDepSet() {
+		return computeDepSet;
+	}
+
+	protected void setComputeDepSet(BitSet computeDepSet) {
+		this.computeDepSet = computeDepSet;
 	}
 }
