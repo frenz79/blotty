@@ -23,7 +23,7 @@ public class EpochField implements IGenericField<EpochField> {
 	public static final EpochField MAX_VALUE = new EpochField( Long.MAX_VALUE );
 	public static final EpochField MIN_VALUE = new EpochField( Long.MIN_VALUE );
 	
-	public static final EpochField NULL = new EpochField( 0L ) {
+	public static final EpochField NULL = new EpochField( Long.MIN_VALUE ) {
 		@Override
 		public boolean isNull() {
 			return true;

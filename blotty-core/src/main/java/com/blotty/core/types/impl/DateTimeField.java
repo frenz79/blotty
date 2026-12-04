@@ -26,13 +26,17 @@ public class DateTimeField implements IGenericField<DateTimeField> {
 	// ms: 10bit
 	private long value;
 		
-	public static final DateTimeField MAX_VALUE = new DateTimeField( 4095, 12, 31, 0, 0, 0, 0  );
+	public static final DateTimeField MAX_VALUE = new DateTimeField( 4095, 12, 31, 23, 59, 59, 999  );
 	public static final DateTimeField MIN_VALUE = new DateTimeField( 1, 1, 1, 0, 0, 0, 0 );
 	
 	public static final DateTimeField NULL = new DateTimeField( ) {
 		@Override
 		public boolean isNull() {
 			return true;
+		}		
+		@Override
+		public String toString() {
+			return "";
 		}
 	};
 	
@@ -78,7 +82,7 @@ public class DateTimeField implements IGenericField<DateTimeField> {
 	
 	static final long pack(int year, int month, int day, int hour, int min, int sec, int ms) {
 		if (year<=0 || year>4095) {
-			throw new IllegalArgumentException("Invalid Year value, supported values [1..31]");
+			throw new IllegalArgumentException("Invalid Year value, supported values [0..4095]");
 		}
 		if (month<1 || month>12) {
 			throw new IllegalArgumentException("Invalid Month value, supported values [1..12]");
