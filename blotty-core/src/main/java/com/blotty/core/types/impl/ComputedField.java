@@ -9,14 +9,19 @@ import com.blotty.core.types.IGenericField;
 public class ComputedField<T extends IGenericField<T>> implements IGenericField<T> {
 
 	public static interface ComputeFunc<T extends IGenericField<T>> {
-		T compute( IGenericField<?> rowValues, ColumnsModel model );
+		public T compute( IGenericField<?>[] rowValues, ColumnsModel colsModel );
+		public FieldType getType();
+		public boolean isNumeric();
+		public BigDecimal asBigDecimal();
 	}
 	
 	private final ComputeFunc<T> computer;
+	private final ColumnsModel colsModel;
 	
-	public ComputedField(ComputeFunc<T> computer) {
+	public ComputedField(ComputeFunc<T> computer, ColumnsModel colsModel) {
 		super();
 		this.computer = computer;
+		this.colsModel = colsModel;
 	}
 	
 	@Override
@@ -26,24 +31,24 @@ public class ComputedField<T extends IGenericField<T>> implements IGenericField<
 
 	@Override
 	public FieldType getType() {
-		T t;
-		switch(t.getClass()) {
-		
-		}
-		return;
+		return computer.getType();
 	}
 
 	@Override
 	public boolean isNumeric() {
-		return false;
+		return computer.isNumeric();
 	}
 
 	@Override
 	public BigDecimal asBigDecimal() {
-		return null;
+		return computer.asBigDecimal();
 	}
 
 	public ComputeFunc<T> getComputer() {
 		return computer;
+	}
+	
+	public T compute( IGenericField<?>[] rowValues ) {
+		return computer.compute( rowValues, colsModel);
 	}
 }
