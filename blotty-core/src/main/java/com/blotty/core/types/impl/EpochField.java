@@ -36,7 +36,9 @@ public class EpochField implements IGenericField<EpochField> {
 	public static EpochField of(long v) {
 	    return new EpochField( v );
 	}
-
+	public static EpochField of(LocalDateTime v) {
+	    return new EpochField( v.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() );
+	}
 	@Override
 	public int compareTo(EpochField other) {
 	    return Long.compare(this.value, other.value);

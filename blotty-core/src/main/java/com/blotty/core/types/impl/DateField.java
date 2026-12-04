@@ -21,8 +21,8 @@ public class DateField implements IGenericField<DateField> {
 	//  D:  5bit -> 0..4
 	private int value;
 
-	public static final DateField MAX_VALUE = new DateField( Integer.MAX_VALUE );
-	public static final DateField MIN_VALUE = new DateField( Integer.MIN_VALUE );
+	public static final DateField MAX_VALUE = new DateField( 4095, 12, 31 );
+	public static final DateField MIN_VALUE = new DateField( 1, 1, 1 );
 	
 	public static final DateField NULL = new DateField( ) {
 		@Override
@@ -32,7 +32,7 @@ public class DateField implements IGenericField<DateField> {
 	};
 	
 	static final int pack(int year, int month, int day) {
-		if (year<0 || year>4095) {
+		if (year<=0 || year>4095) {
 			throw new IllegalArgumentException("Invalid Year value, supported values [1..31]");
 		}
 		if (month<1 || month>12) {
@@ -71,6 +71,11 @@ public class DateField implements IGenericField<DateField> {
 		);
 	}
 	
+	// ISO-8601 expected
+	public static DateField of(String str) {
+		return new DateField(LocalDate.parse(str));
+	}
+	
 	public static DateField of(int year, int month, int day) {
 		return new DateField(year, month, day);
 	}
@@ -81,6 +86,11 @@ public class DateField implements IGenericField<DateField> {
 	
 	public DateField(LocalDate dt) {
 		this.value = pack( dt.getYear(), dt.getMonthValue(), dt.getDayOfMonth());
+	}
+	
+	// ISO-8601 expected
+	public DateField(String str) {
+		this(LocalDate.parse(str));
 	}
 	
 	DateField() {

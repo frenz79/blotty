@@ -267,7 +267,7 @@ class FieldsTest {
 		assertEquals(e1, e2);
 		assertEquals(e1.hashCode(), e2.hashCode());
 		assertNotEquals(e1, eEarlier);
-		assertFalse(e1.equals(LongField.of(ts)));
+		assertTrue(e1.equals(EpochField.of(ts)));
 
 		assertTrue(eEarlier.compareTo(e1) < 0);
 		assertTrue(e1.compareTo(eEarlier) > 0);

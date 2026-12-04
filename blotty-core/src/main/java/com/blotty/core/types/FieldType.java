@@ -89,14 +89,17 @@ public enum FieldType {
 	},
 	DATE_TYPE(DateField.MIN_VALUE, DateField.MAX_VALUE){
 		@Override	public IGenericField<?> of(LocalDate v){return DateField.of(v);}
+		@Override	public IGenericField<?> of(String v){return DateField.of(v);	}
 		@Override	public IGenericField<?> ofNull(    ){return DateField.NULL;	}
 	},
 	DATE_TIME_TYPE(DateTimeField.MIN_VALUE, DateTimeField.MAX_VALUE){
 		@Override	public IGenericField<?> of(LocalDateTime v){return DateTimeField.of(v);}
+		@Override	public IGenericField<?> of(String v){return DateTimeField.of(v);	}
 		@Override	public IGenericField<?> ofNull(    ){return DateTimeField.NULL;	}
 	},
 	EPOCH_TYPE(EpochField.MIN_VALUE, EpochField.MAX_VALUE){
 		@Override	public IGenericField<?> of(long   v){return EpochField.of(v);	}
+		@Override	public IGenericField<?> of(String v){return EpochField.of(v);	}
 		@Override	public IGenericField<?> ofNull(    ){return EpochField.NULL;	}
 	}
 	;

@@ -26,8 +26,8 @@ public class DateTimeField implements IGenericField<DateTimeField> {
 	// ms: 10bit
 	private long value;
 		
-	public static final DateTimeField MAX_VALUE = new DateTimeField( Long.MAX_VALUE );
-	public static final DateTimeField MIN_VALUE = new DateTimeField( Long.MIN_VALUE );
+	public static final DateTimeField MAX_VALUE = new DateTimeField( 4095, 12, 31, 0, 0, 0, 0  );
+	public static final DateTimeField MIN_VALUE = new DateTimeField( 1, 1, 1, 0, 0, 0, 0 );
 	
 	public static final DateTimeField NULL = new DateTimeField( ) {
 		@Override
@@ -56,12 +56,28 @@ public class DateTimeField implements IGenericField<DateTimeField> {
 		return new DateTimeField( year, month, day, hour, min, sec, ms );
 	}
 
+	// ISO-8601 expected
+	public static DateTimeField of(String str) {
+		return new DateTimeField(LocalDateTime.parse(str));
+	}
+		
+	// ISO-8601 expected YYYY-MM-DDTHH:MM:SS / YYYY-MM-DDTHH:MM:SS.SSS
+	public DateTimeField(LocalDateTime dt) {
+		this(dt.getYear(), 
+			dt.getMonthValue(), 
+			dt.getDayOfMonth(), 
+			dt.getHour(), 
+			dt.getMinute(), 
+			dt.getSecond(), 
+			(int)TimeUnit.NANOSECONDS.toMillis(dt.getNano()));
+	}
+	
 	public DateTimeField(int year, int month, int day, int hour, int min, int sec, int ms) {
 		this.value = pack( year, month, day, hour, min, sec, ms );
 	}
 	
 	static final long pack(int year, int month, int day, int hour, int min, int sec, int ms) {
-		if (year<0 || year>4095) {
+		if (year<=0 || year>4095) {
 			throw new IllegalArgumentException("Invalid Year value, supported values [1..31]");
 		}
 		if (month<1 || month>12) {
@@ -71,16 +87,16 @@ public class DateTimeField implements IGenericField<DateTimeField> {
 			throw new IllegalArgumentException("Invalid Day value, supported values [1..31]");
 		}
 		if (hour<0 || hour>23) {
-			throw new IllegalArgumentException("Invalid Hour value, supported values [1..31]");
+			throw new IllegalArgumentException("Invalid Hour value, supported values [0..23]");
 		}
 		if (min<0 || min>59) {
-			throw new IllegalArgumentException("Invalid Minute value, supported values [1..31]");
+			throw new IllegalArgumentException("Invalid Minute value, supported values [0..59]");
 		}
 		if (sec<0 || sec>59) {
-			throw new IllegalArgumentException("Invalid Second value, supported values [1..31]");
+			throw new IllegalArgumentException("Invalid Second value, supported values [0..59]");
 		}
 		if (ms<0 || ms>999) {
-			throw new IllegalArgumentException("Invalid Millisecond value, supported values [1..31]");
+			throw new IllegalArgumentException("Invalid Millisecond value, supported values [0..999]");
 		}
 		return 
 		  (((long)year) << 36 )
