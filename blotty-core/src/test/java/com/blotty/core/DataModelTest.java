@@ -7,8 +7,6 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 
-import com.blotty.core.DataModel;
-import com.blotty.core.DataModelView;
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.IConsumer;

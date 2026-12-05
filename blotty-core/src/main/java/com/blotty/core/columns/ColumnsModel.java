@@ -22,6 +22,7 @@ public class ColumnsModel {
 	private Map<String,Column> columns = new HashMap<>(64);
 	private Column[] columnsId;
 	private Column key;
+	private List<Column> computedColumns = new ArrayList<>();
 	
 	private ColumnsModel(){
 	}
@@ -81,6 +82,8 @@ public class ColumnsModel {
 				throw new ColumnsModelException(String.format("No key defined"));
 			}
 			
+			model.columnsId = columns.toArray(new Column[0]);
+			
 			for (int i=0; i<columns.size(); i++) {
 				Column c = model.getColumn(i);
 				if (c.isComputable()) {
@@ -97,15 +100,23 @@ public class ColumnsModel {
 						depSet.set(depCol.getId());
 					}					
 					c.setComputeDepSet(depSet);
+					model.computedColumns.add(c);
 				}
 			}
-			
-			model.columnsId = columns.toArray(new Column[0]);			
+					
 			return model;
 		}
 	}
 
 	public Column getKey() {
 		return key;
+	}
+	
+	public boolean hasComputedColumns() {
+		return !computedColumns.isEmpty();
+	}
+	
+	public List<Column> getComputedColumns(){
+		return computedColumns;
 	}
 }

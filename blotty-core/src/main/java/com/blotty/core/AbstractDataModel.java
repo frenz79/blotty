@@ -80,20 +80,42 @@ public abstract class AbstractDataModel {
 	public RowChange updRow(Row r, boolean trackChanges) throws RowsModelException {
 		RowChange changes = rowsModel.updRow(r, trackChanges);
 		
+		
+		
+		// TODO:
+		// for each modified col
+		//  if computed()
+		//     if any depCol has changed
+		//       newVal = recompute()
+		//         if newVal.getTyep()!=col.getType()
+		//            throw Exception() -> function returned a different type!
+		
 		if (changes!=null) {
 			Row storedRow = rowsModel.getRow(rowsModel.getKey(r));
 			for ( AbstractIndex<?> idx : indexes ) {
 				idx.update(storedRow, changes);	
 			}
 			
+			// Update stats for changed columns having stats enabled
 			BitSet modCols = changes.modifiedCols();			
 			for (int colId = modCols.nextSetBit(0); colId >= 0; colId = modCols.nextSetBit(colId+1)) {
 				Column col = getColumnsModel().getColumn(colId);
 				if (col.isEnabledStats()) {
 					IGenericField<?> oldValue = changes.oldValues().get(changes.resolveId(colId));
 					col.getStatistics().upd(storedRow.getFields()[colId], oldValue);
-				}
+				}				
 			}
+			
+			// Updated Computed values if any dependent column changed	
+			if (getColumnsModel().hasComputedColumns()) {
+				for ( Column computedCol : getColumnsModel().getComputedColumns() ) {
+					BitSet depCols = computedCol.getComputeDepSet();
+					if (depCols.intersects(modCols)) {
+						storedRow.getFields()[computedCol.getId()]
+							= computedCol.getComputeFunc().compute(storedRow.getFields(), columnsModel);
+					}
+				}
+			}			
 		}
 		return changes;
 	}

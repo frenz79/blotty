@@ -247,12 +247,16 @@ public final class Column {
 		return computeDep;
 	}
 
-	protected BitSet getComputeDepSet() {
+	public BitSet getComputeDepSet() {
 		return computeDepSet;
 	}
 
 	protected void setComputeDepSet(BitSet computeDepSet) {
 		this.computeDepSet = computeDepSet;
 		this.computeDep.clear();
+	}
+
+	public ComputeFunc<?> getComputeFunc() {
+		return computeFunc;
 	}
 }
