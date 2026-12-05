@@ -8,20 +8,20 @@ Views are automatically synchronized with their parent model. Whenever rows are 
 
 ## Main Features
 
-- Strongly typed columns (`String`, `Short`, `Integer`, `Long`, `Float`, `Double`, `Boolean`)
+- Strongly typed columns (`String`, `Short`, `Integer`, `Long`, `Float`, `Double`, `Boolean`, `Date`, `DateTime`, `Epoch`, `Computed`)
 - Primary key support
 - In-memory storage
 - Incremental view updates
 - Row-level event propagation
 - Column-level change tracking
-- SQL-like filtering language
+- SQL-like querying language
 - AST-based filter model
 - Multi-column sorting
-- Query planner with index selection
+- Query planner with index selection and cost estimation
 - Incremental index maintenance
 - Pluggable indexing infrastructure
 - Built-in column statistics
-- Zero-dependency core module
+- Minimal dependencies in core module
 
 ---
 
@@ -61,7 +61,7 @@ The query planner may leverage available indexes to reduce the candidate row set
 
 # Creating a DataModel
 
-## Define the schema
+## Define the schema (Column Model)
 
 ```java
 ColumnsModel columns = ColumnsModel.newBuilder()
@@ -86,6 +86,41 @@ The schema defines:
 - Column types
 - The primary key column
 
+Additional column attributes allow to enable statistics computation, data caching and run-time value computation based on other columns values (computed columns).
+
+## Column Types
+
+**String** : internally store as UTF8 byte[]. Supported operators are =, !=, LIKE, NOT LIKE, IS NULL, IS NOT NULL
+**Short**, **Integer**, **Long** : numeric values. Supported operators are =, !=, >, <, >=, <=, IS NULL, IS NOT NULL 
+**Float**, **Double**, **Boolean** : numeric values. Supported operators are =, !=, >, <, >=, <=, IS NULL, IS NOT NULL 
+**Date** : packed value: 12bit Year, 4bit Month, 5bit Day in a 32bit int value
+**DateTime** : packed value: 12bit Year, 4bit Month, 5bit Day, 5bit Hour, 6bit Min, 6bit Sec, 10bit Millis in a 64bit long value
+**Epoch** : java epoch in millis
+
+## Computable Columns
+
+Columns having a value that is computed using other row values:
+
+```java
+Column col  = Column.newBuilder("MID_PRICE")
+		.computable( new ComputeFunc<IGenericField<?>>() {
+			
+			@Override
+			public IGenericField<?> compute(IGenericField<?>[] rowValues, ColumnsModel colsModel) {
+				IGenericField<?> bidPrice = rowValues[colsModel.getColumn("BID_PRICE").getId()];
+				IGenericField<?> askPrice = rowValues[colsModel.getColumn("ASK_PRICE").getId()];
+				return DoubleField.of( mean(bidPrice.asBigDecimal(), askPrice.asBigDecimal()) );
+			}
+			
+			private double mean(BigDecimal a, BigDecimal b) {
+				return a.add(b).divide(BigDecimal.valueOf(2)).doubleValue();
+			}
+		}).dependsOn("BID_PRICE", "ASK_PRICE").build()
+		.build();
+```
+
+Computed columns cannot be cacheable nor having stats, they cannot depend on other compute columns too. 
+
 ---
 
 ## Create a DataModel
@@ -95,6 +130,7 @@ DataModel model =
     new DataModel(
         new InMemoryRowsModel(columns));
 ```
+The **InMemoryRowsModel** is the only one currently available, however different implementations can be plugged in.
 
 ---
 
@@ -102,14 +138,11 @@ DataModel model =
 
 ```java
 model.addRow(
-
     Row.newBuilder(columns)
-
         .set("ID", "ORG001")
         .set("NAME", "Acme Ltd")
         .set("COUNTRY", "Italy")
         .set("EMPLOYEES", "5000")
-
         .build()
 );
 ```
@@ -134,24 +167,16 @@ Filters are represented internally as an AST and can be built directly.
 
 ```java
 FilterExpression filter =
-
     new FilterExpression(
-
         new AndCondition(
-
             BinaryCondition.Equal(
-
                 Operand.of(
                     columns.getColumn("COUNTRY")),
-
                 Operand.of("Italy")
             ),
-
             BinaryCondition.GreaterThanEqual(
-
                 Operand.of(
                     columns.getColumn("EMPLOYEES")),
-
                 Operand.of(5000)
             )
         )
@@ -162,21 +187,15 @@ Example with nested logical operators:
 
 ```java
 FilterExpression filter =
-
     new FilterExpression(
-
         new OrCondition(
-
             BinaryCondition.Equal(
                 Operand.of(columns.getColumn("COUNTRY")),
                 Operand.of("Italy")),
-
             new AndCondition(
-
                 BinaryCondition.Equal(
                     Operand.of(columns.getColumn("COUNTRY")),
                     Operand.of("France")),
-
                 BinaryCondition.GreaterThan(
                     Operand.of(columns.getColumn("EMPLOYEES")),
                     Operand.of(5000))
@@ -193,11 +212,8 @@ Blotty includes a SQL-inspired parser that converts textual expressions into AST
 
 ```java
 QueryDefinition query =
-
     new SQLQueryParser().parse(
-
         columns,
-
         "\"COUNTRY\" = 'Italy' "
       + "AND "
       + "\"EMPLOYEES\" >= 5000"
@@ -263,7 +279,6 @@ AND
 
 ```sql
 "COUNTRY" IS NULL
-
 "COUNTRY" IS NOT NULL
 ```
 
@@ -275,11 +290,8 @@ A filtered view can be created from any model.
 
 ```java
 DataModelView view =
-
     model.createView(
-
         "ItalianOrganizations",
-
         query
     );
 ```
@@ -296,13 +308,9 @@ Sort expressions can be chained.
 
 ```java
 SorterConditionChain sorter =
-
     new SorterExpressionBuilder(columns)
-
         .DescNullLast("EMPLOYEES")
-
         .AscNullLast("NAME")
-
         .build();
 ```
 
@@ -325,13 +333,9 @@ DescNullLast
 
 ```java
 view.sort(
-
     new SorterExpressionBuilder(columns)
-
         .DescNullLast("EMPLOYEES")
-
         .AscNullLast("COUNTRY")
-
         .build()
 );
 ```
@@ -386,7 +390,6 @@ Example:
 
 ```java
 model.addIndex(
-
     new HashIndex(
         columns.getColumn("COUNTRY")
     )
@@ -418,26 +421,28 @@ long distinctValues =
 
 # Column Statistics
 
-Columns automatically maintain statistics.
+Columns automatically maintain statistics, you just need to enable the property when building the column.
 
 Currently available:
 
-```java
-column.getStatistics()
-      .getNullValues();
-
-column.getStatistics()
-      .getNotNullValues();
-```
+| Metric               | Usage                        |
+|----------------------|------------------------------|
+| BucketOccupancy      |                              |  
+| Distinctness         |                              |    
+| DominanceRatio       | Most populated bucket        |
+| UniformityScore      | Measures values distribution |
+| MinFrequency         |                              |
+| MaxFrequency         |                              |
+| CompressionPotential | Measures values distribution | 
+| IndexAffinity        | Measures if index is useful  | 
+| Sparsity             |                              |
+| PlannerScore         |                              |
+| NullRatio            |                              |
+| NotNullRatio         |                              |
 
 These statistics are updated incrementally during inserts, updates and deletes.
 
 Future planner optimizations may leverage these values for predicates like:
-
-```sql
-IS NULL
-IS NOT NULL
-```
 
 ---
 
@@ -456,6 +461,7 @@ The information is propagated through row events and consumed by:
 - indexes
 - views
 - UI components
+- Computable columns
 
 This allows efficient incremental updates without rebuilding dependent structures.
 
@@ -491,15 +497,11 @@ RowEventBatch
 QueryDefinition query =
 
     new SQLQueryParser().parse(
-
         columns,
-
         "(\"COUNTRY\" = 'Italy' "
       + "OR "
       + "\"COUNTRY\" = 'France') "
-
       + "AND "
-
       + "\"EMPLOYEES\" >= 5000"
     );
 
