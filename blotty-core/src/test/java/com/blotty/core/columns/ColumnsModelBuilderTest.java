@@ -4,8 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
-import com.blotty.core.columns.Column;
-import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.columns.ColumnsModel.Builder;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.types.FieldType;
