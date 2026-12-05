@@ -12,7 +12,6 @@ import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.commons.exceptions.RowsTypeException;
 import com.blotty.core.rows.Row;
-import com.blotty.core.storage.InMemoryRowsModel;
 import com.blotty.core.types.FieldType;
 import com.blotty.core.types.impl.StringField;
 
