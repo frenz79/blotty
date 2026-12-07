@@ -79,9 +79,9 @@ public abstract class AbstractDataModel {
 	public RowChange updRow(Row r, boolean trackChanges) throws RowsModelException {
 		RowChange changes = rowsModel.updRow(r, trackChanges);
 		boolean hasComputedCols = getColumnsModel().hasComputedColumns();
+		Row storedRow = rowsModel.getRow(rowsModel.getKey(r));
 		
-		if (changes!=null) {
-			Row storedRow = rowsModel.getRow(rowsModel.getKey(r));
+		if (changes!=null) {	
 			for ( AbstractIndex<?> idx : indexes ) {
 				idx.update(storedRow, changes);	
 			}
@@ -106,8 +106,17 @@ public abstract class AbstractDataModel {
 				}
 			}			
 		} else {
+			if (!indexes.isEmpty()) {
+				throw new RowsModelException("Cannot refresh indexes when trackChanges is disabled");
+			}
 			if (hasComputedCols) {
-				throw new RowsModelException("Cannot calculate Computed columns when trackChanges is disabled");
+				// When trackChanges is not set, computed cols are recalculated each time even if
+				// dependent cols didn't change.
+				// Triggered function still works..but it is inefficient
+				for ( Column computedCol : getColumnsModel().getComputedColumns() ) {
+					storedRow.getFields()[computedCol.getId()]
+						= computedCol.getComputeFunc().compute(storedRow.getFields(), columnsModel);
+				}
 			}
 		}
 		return changes;
