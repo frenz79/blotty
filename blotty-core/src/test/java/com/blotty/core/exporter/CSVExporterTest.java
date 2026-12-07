@@ -13,12 +13,13 @@ import org.junit.jupiter.api.Test;
 import com.blotty.core.DataModel;
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
+import com.blotty.core.commons.impexp.ExporterOptions;
 import com.blotty.core.query.v2.QueryPlannerV2;
 import com.blotty.core.rows.Row;
 import com.blotty.core.storage.InMemoryRowsModel;
 import com.blotty.core.types.FieldType;
 
-class CSVEsporterTest {
+class CSVExporterTest {
 
 	@Test
 	void testExport() throws Exception {
@@ -47,7 +48,7 @@ class CSVEsporterTest {
 						);
 		
 		Path exportPath = Files.createTempFile("test-"+UUID.randomUUID(), ".csv");
-		CSVExporter.export(exportPath, dataModel, new CSVExporterOptions());
+		CSVExporter.export(exportPath, dataModel, new ExporterOptions());
 		File f = exportPath.toFile();
 		
 		assertTrue( f.exists() );

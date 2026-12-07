@@ -1,5 +1,21 @@
 package com.blotty.core.exporter;
 
+import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_CACHEABLE;
+import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_COMPUTABLE;
+import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_COMPUTABLE_FUNC;
+import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_DEPENDS_ON;
+import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_ID;
+import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_KEY;
+import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_NAME;
+import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_STATS;
+import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_TYPE;
+import static com.blotty.core.commons.impexp.ImportExport.COMMENT_GENERATED;
+import static com.blotty.core.commons.impexp.ImportExport.COMMENT_MODEL;
+import static com.blotty.core.commons.impexp.ImportExport.COMMENT_TOTAL_ROWS;
+import static com.blotty.core.commons.impexp.ImportExport.COMMENT_VERSION;
+import static com.blotty.core.commons.impexp.ImportExport.EXPORT_VERSION;
+import static com.blotty.core.commons.impexp.Utils.marshall;
+
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
@@ -7,7 +23,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.BitSet;
 import java.util.List;
 
 import org.apache.commons.csv.CSVFormat;
@@ -16,35 +31,14 @@ import org.apache.commons.csv.CSVPrinter;
 
 import com.blotty.core.AbstractDataModel;
 import com.blotty.core.columns.Column;
+import com.blotty.core.commons.MutableInt;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
+import com.blotty.core.commons.impexp.Exporter;
+import com.blotty.core.commons.impexp.ExporterOptions;
+import com.blotty.core.commons.impexp.ExporterResult;
 
-public class CSVExporter {
-
-	public static final String EXPORT_VERSION = "1.0";
-	
-	public static final String COMMENT_GENERATED = "GENERATED";
-	public static final String COMMENT_VERSION = "VERSION";
-	public static final String COMMENT_MODEL = "MODEL";
-	public static final String COMMENT_TOTAL_ROWS = "TOTAL_ROWS";
-	
-	public static final String COL_COMMENT_NAME = "NAME";
-	public static final String COL_COMMENT_ID = "ID";
-	public static final String COL_COMMENT_TYPE = "TYPE";
-	public static final String COL_COMMENT_CACHEABLE = "CACHEABLE";
-	public static final String COL_COMMENT_STATS = "STATS";
-	public static final String COL_COMMENT_COMPUTABLE = "COMPUTABLE";
-	public static final String COL_COMMENT_COMPUTABLE_FUNC = "COMPUTABLE_FUNC";
-	public static final String COL_COMMENT_DEPENDS_ON = "DEPENDS_ON";
-	public static final String COL_COMMENT_KEY = "KEY";
-	
-	static class MutableInt {
-		public int value = 0;
-		
-		public int inc() {
-			return ++value;
-		}
-	}
+public class CSVExporter implements Exporter {
 	
 	/**
 	 *  DEPENDS_ON : only the BitSet keeps set, column names are lost instead
@@ -57,11 +51,12 @@ public class CSVExporter {
 				COL_COMMENT_STATS+"="+col.isEnabledStats()+";"+
 				COL_COMMENT_COMPUTABLE+"="+col.isComputable()+";"+
 				COL_COMMENT_COMPUTABLE_FUNC+"="+col.getComputeFuncId()+";"+
-				COL_COMMENT_DEPENDS_ON+"="+toString(col.getComputeDepSet())+";"+
+				COL_COMMENT_DEPENDS_ON+"="+marshall(col.getComputeDepSet())+";"+
 				COL_COMMENT_KEY+"="+col.isKey()+";\n";
 	}
 	
-	public static ExporterResult export(Path path, AbstractDataModel model, CSVExporterOptions options) throws RowsModelException, FilterExpressionException, IOException {
+	@Override
+	public ExporterResult exportModel(Path path, AbstractDataModel model, ExporterOptions options) throws RowsModelException, FilterExpressionException, IOException {
 		MutableInt totalRecords = new MutableInt();
 		MutableInt failedRecords = new MutableInt();
 		List<String> errors = new ArrayList<>();
@@ -119,30 +114,5 @@ public class CSVExporter {
 			failedRecords.value,
 			errors
 		);
-	}
-	
-	public static String toString(BitSet s) {
-		StringBuilder str = new StringBuilder((s==null)?"0":s.length()+"[");
-		if (s!=null && s.length()>0) {
-			for (int i=0; i<s.length(); i++) {
-				str.append(s.get(i)).append(',');
-			}
-			str.setLength(str.length()-1);
-		}
-		return str.append("]").toString();
-	}
-	
-	public static BitSet fromString(String s) {
-		int start = s.indexOf('[');
-		if (start<0) return null;
-		
-		int size = Integer.valueOf(s.substring(0, start));
-	    BitSet bs = new BitSet(size);
-	   
-	    String[] bitSets = s.substring(start+1, s.indexOf(']')).split(",");
-	    for (int i=0; i<start; i++) {
-	    	bs.set(i, Boolean.valueOf(bitSets[i]));
-	    }	    
-	    return bs;
 	}
 }

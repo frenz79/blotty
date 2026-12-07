@@ -1,6 +1,6 @@
-package com.blotty.core.exporter;
+package com.blotty.core.commons.impexp;
 
-public class CSVExporterOptions {
+public class ExporterOptions {
 
 	private boolean breakOnRecordError = true;
 	private boolean includeHeader = true;

@@ -12,7 +12,7 @@ public class ColumnTest {
 	@Test
 	void computeColumnTest() throws Exception {
 		Column col  = Column.newBuilder("MID_PRICE")
-		.computable( new ComputeFunc<IGenericField<?>>() {
+		.computable("MID_PRICE_FUNC", new ComputeFunc<IGenericField<?>>() {
 			
 			@Override
 			public IGenericField<?> compute(IGenericField<?>[] rowValues, ColumnsModel colsModel) {

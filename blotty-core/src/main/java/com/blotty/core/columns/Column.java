@@ -176,6 +176,16 @@ public final class Column {
 			return this;
 		}
 		
+		public Builder enableStats(boolean b) {
+			this.col.setEnabledStats(b);
+			return this;
+		}
+
+		public Builder cacheable(boolean b) {
+			this.col.setCacheable(b);
+			return this;
+		}
+		
 		public Builder enableStats() {
 			this.col.setEnabledStats(true);
 			return this;
@@ -246,6 +256,11 @@ public final class Column {
 				this.col.valuesCache = new ConcurrentHashMap<>();
 			}
 			return col;
+		}
+
+		// Meant to be used only in importers
+		public void setComputeDepSet(BitSet bs) {
+			this.col.setComputeDepSet(bs);
 		}
 	}
 
