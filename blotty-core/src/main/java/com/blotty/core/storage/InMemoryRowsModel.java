@@ -66,7 +66,7 @@ public class InMemoryRowsModel extends AbstractRowsModel {
 			if (modelRow==null) {
 				throw new RowsModelException(String.format("Cannot find row with key:%s", key));
 			}
-			return modelRow.upd(row, trackChanges);
+			return modelRow.upd(row, getColumnsModel().getKey().getId(), trackChanges);
 		} finally {
 			wlock.unlock();
 		}

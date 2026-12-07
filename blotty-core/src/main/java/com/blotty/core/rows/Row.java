@@ -63,14 +63,18 @@ public class Row {
 		return fields;
 	}
 	
-	public RowChange upd(Row row, boolean trackChanges ) {
+	public RowChange upd(Row row, int keyIndex, boolean trackChanges ) throws RowsModelException {
+		// Additional safety control
+		if (!row.getFields()[keyIndex].equals(this.getFields()[keyIndex])) {
+			throw new RowsModelException("Primary key cannot be modified");
+		}
 		if (!trackChanges) {
 			System.arraycopy(row.fields, 0, this.fields, 0, this.fields.length);
 			return null;
 		}
 		
 		BitSet modifiedCols = new BitSet(fields.length);
-		List<IGenericField<?>> oldValues = new ArrayList<>();
+		List<IGenericField<?>> oldValues = new ArrayList<>(fields.length);
 		for (int i=0; i<fields.length; i++) {
 			if (fields[i].compareGeneric(row.fields[i])!=0) {
 				modifiedCols.set(i, true);
@@ -87,6 +91,9 @@ public class Row {
 			throw new RowsTypeException(String.format("Row with type:%s cannot set with type:%s",c.getType(),f.getType() ));
 		}
 		if (c.isKey()) {
+			if (this.hashCode!=Integer.MAX_VALUE) {
+				throw new RowsTypeException("Key has already been set and cannot be modified!");
+			}
 			this.hashCode = f.hashCode();
 		}
 		this.fields[c.getId()] = f;
