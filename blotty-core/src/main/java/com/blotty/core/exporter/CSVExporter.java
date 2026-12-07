@@ -13,12 +13,25 @@ import org.apache.commons.csv.CSVFormat.Builder;
 import org.apache.commons.csv.CSVPrinter;
 
 import com.blotty.core.AbstractDataModel;
+import com.blotty.core.columns.Column;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 
 public class CSVExporter {
 
-	public static void export(Path path, AbstractDataModel model, CSVExporterOptions options) throws RowsModelException, FilterExpressionException, IOException {
+	static class MutableInt {
+		public int value = 0;
+		
+		public int inc() {
+			return ++value;
+		}
+	}
+	
+	public static ExporterResult export(Path path, AbstractDataModel model, CSVExporterOptions options) throws RowsModelException, FilterExpressionException, IOException {
+		MutableInt totalRecords = new MutableInt();
+		MutableInt failedRecords = new MutableInt();
+		List<String> errors = new ArrayList<>();
+		
 		// Prepare header
 		int colsCount = model.getColumnsModel().getColumnsCount();
 		Builder formatBld = CSVFormat.DEFAULT.builder()
@@ -28,14 +41,20 @@ public class CSVExporter {
 			String[] headerCols = new String[colsCount];
 			String[] headerComments = new String[colsCount];
 			for (int i=0; i<colsCount; i++) {
-				headerCols[i] = model.getColumnsModel().getColumn(i).getName();
+				Column col = model.getColumnsModel().getColumn(i);
+				headerCols[i] = col.getName();
 				headerComments[i] =
+					"NAME="+col.getName()+";"+
 					"ID="+i+";"+
-					"TYPE="+model.getColumnsModel().getColumn(i).getType().name()+";"+
-					"KEY="+model.getColumnsModel().getColumn(i).isKey()+";";
+					"TYPE="+col.getType().name()+";"+
+					"CACHEABLE="+col.isCacheable()+";"+
+					"STATS="+col.isEnabledStats()+";"+
+					"COMPUT="+col.isComputable()+";"+
+					"COMPUT_FUNC"+col.getComputeFuncId()+";"+
+					"KEY="+col.isKey()+";";
 			}
 			
-			if ( options.isIncludeHeaderDefintion() ) {
+			if ( options.isIncludeHeaderDefinition() ) {
 				formatBld.setHeaderComments( headerComments );
 			}			
 			formatBld.setHeader(headerCols);
@@ -52,11 +71,22 @@ public class CSVExporter {
 				}
 				try {
 					printer.printRecord(records);
+					totalRecords.inc();
 				} catch (Exception e) {
-					//throw e;
+					failedRecords.inc();
+					errors.add( e.getMessage() );
+					if (options.isBreakOnRecordError()) {
+						throw new RuntimeException(e);
+					}
 				}
 				return true;
 			});
 		}
+		
+		return new ExporterResult(
+			totalRecords.value,
+			failedRecords.value,
+			errors
+		);
 	}
 }

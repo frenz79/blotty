@@ -9,4 +9,5 @@ public interface ComputeFunc<T extends IGenericField<?>> {
 		IGenericField<?>[] rowValues,
 		ColumnsModel colsModel
 	);
+	
 }

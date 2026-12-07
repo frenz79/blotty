@@ -35,6 +35,7 @@ public final class Column {
 	private ColumnStatistics statistics;
 	
 	// Only for computable columns
+	private String computeFuncId;
 	private ComputeFunc<?> computeFunc;
 	private List<String> computeDep;
 	private BitSet computeDepSet;
@@ -146,6 +147,10 @@ public final class Column {
 	public boolean isComputable() {
 		return computeFunc!=null;
 	}
+	
+	public String getComputeFuncId() {
+		return computeFuncId;
+	}	
 
 	public void setEnabledStats(boolean enabledStats) {
 		this.enabledStats = enabledStats;
@@ -217,9 +222,10 @@ public final class Column {
 			}
 		}
 		
-		public ComputableBuilder computable(ComputeFunc<?> f) {
+		public ComputableBuilder computable(String computeFuncId, ComputeFunc<?> f) {
 			ComputableBuilder ret = new ComputableBuilder( this, col );
 			this.col.computeFunc = f;
+			this.col.computeFuncId = computeFuncId;
 			this.col.computeDep = new ArrayList<String>();
 			return ret;
 		}

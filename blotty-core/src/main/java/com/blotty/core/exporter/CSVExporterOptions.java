@@ -2,23 +2,32 @@ package com.blotty.core.exporter;
 
 public class CSVExporterOptions {
 
+	private boolean breakOnRecordError = true;
 	private boolean includeHeader = true;
-	private boolean includeHeaderDefintion = true;
+	private boolean includeHeaderDefinition = true;
 	
 	public boolean isIncludeHeader() {
 		return includeHeader;
 	}
 
-	public void setIncludeHeader(boolean includeHeader) {
-		this.includeHeader = includeHeader;
+	public void setIncludeHeader(boolean b) {
+		this.includeHeader = b;
 	}
 
-	public boolean isIncludeHeaderDefintion() {
-		return includeHeaderDefintion;
+	public boolean isIncludeHeaderDefinition() {
+		return includeHeaderDefinition;
 	}
 
-	public void setIncludeHeaderDefintion(boolean includeHeaderDefintion) {
-		this.includeHeaderDefintion = includeHeaderDefintion;
+	public void setIncludeHeaderDefinition(boolean b) {
+		this.includeHeaderDefinition = b;
+	}
+
+	public boolean isBreakOnRecordError() {
+		return breakOnRecordError;
+	}
+
+	public void setBreakOnRecordError(boolean breakOnRecordError) {
+		this.breakOnRecordError = breakOnRecordError;
 	}
 	
 }
