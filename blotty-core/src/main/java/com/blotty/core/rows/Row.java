@@ -20,12 +20,18 @@ import com.blotty.core.commons.exceptions.RowsTypeException;
 import com.blotty.core.types.IGenericField;
 
 /**
- * Row is mutable, 'hashCode' is computed when key field is set and is the only field can't be modified.
- *   
- **/
+ * Rows are mutable except for the primary key.
+ *
+ * The primary key can only be assigned once and
+ * cannot be modified or cleared afterwards.
+ *
+ * The row hash code is derived from the primary key
+ * and cached after initialization.
+ */
 public class Row {
+	private static final int KEY_NOT_INITIALIZED = Integer.MAX_VALUE;
 
-	private int hashCode = Integer.MAX_VALUE;
+	private int hashCode = KEY_NOT_INITIALIZED;
 	private final IGenericField<?>[] fields;
 	
 	Row( ColumnsModel colModel ) throws RowsTypeException {
@@ -91,7 +97,7 @@ public class Row {
 			throw new RowsTypeException(String.format("Row with type:%s cannot set with type:%s",c.getType(),f.getType() ));
 		}
 		if (c.isKey()) {
-			if (this.hashCode!=Integer.MAX_VALUE) {
+			if (this.hashCode!=KEY_NOT_INITIALIZED) {
 				throw new RowsTypeException("Key has already been set and cannot be modified!");
 			}
 			this.hashCode = f.hashCode();
@@ -189,6 +195,9 @@ public class Row {
 		}
 		
 		public Row build() {
+			if (row.hashCode==KEY_NOT_INITIALIZED) {
+				throw new RowsTypeException("Primary key has not been set");
+			}
 			return row;
 		}	
 	}
