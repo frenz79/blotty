@@ -1,0 +1,19 @@
+package com.blotty.core.importer;
+
+import java.io.IOException;
+import java.nio.file.Path;
+
+import com.blotty.core.commons.exceptions.ColumnsModelException;
+import com.blotty.core.commons.impexp.Importer;
+import com.blotty.core.commons.impexp.ImporterOptions;
+import com.blotty.core.commons.impexp.ImporterResult;
+
+public class JsonImporter implements Importer {
+
+	@Override
+	public ImporterResult importModel(Path path, ImporterOptions options) throws IOException, ColumnsModelException {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+}

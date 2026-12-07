@@ -33,8 +33,6 @@ import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.MutableInt;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
-import com.blotty.core.commons.exceptions.RowsModelException;
-import com.blotty.core.commons.exceptions.RowsTypeException;
 import com.blotty.core.commons.impexp.Importer;
 import com.blotty.core.commons.impexp.ImporterOptions;
 import com.blotty.core.commons.impexp.ImporterResult;

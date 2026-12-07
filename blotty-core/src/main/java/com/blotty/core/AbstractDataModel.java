@@ -80,16 +80,6 @@ public abstract class AbstractDataModel {
 	public RowChange updRow(Row r, boolean trackChanges) throws RowsModelException {
 		RowChange changes = rowsModel.updRow(r, trackChanges);
 		
-		
-		
-		// TODO:
-		// for each modified col
-		//  if computed()
-		//     if any depCol has changed
-		//       newVal = recompute()
-		//         if newVal.getTyep()!=col.getType()
-		//            throw Exception() -> function returned a different type!
-		
 		if (changes!=null) {
 			Row storedRow = rowsModel.getRow(rowsModel.getKey(r));
 			for ( AbstractIndex<?> idx : indexes ) {
@@ -116,6 +106,10 @@ public abstract class AbstractDataModel {
 					}
 				}
 			}			
+		} else {
+			if (getColumnsModel().hasComputedColumns()) {
+				throw new RowsModelException("Cannot calculate Computed columns when trackChanges is disabled");
+			}
 		}
 		return changes;
 	}
