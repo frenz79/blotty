@@ -119,7 +119,9 @@ Column col  = Column.newBuilder("MID_PRICE")
 		.build();
 ```
 
-Computed columns cannot be cacheable nor having stats, they cannot depend on other compute columns too. 
+Computed columns cannot be cacheable nor having stats, they cannot depend on other compute columns too.
+Computed columns are incrementally maintained.
+A computed value is recomputed only when one of its declared dependencies changes.
 
 ---
 
@@ -342,37 +344,280 @@ view.sort(
 
 ---
 
-# Query Planner
+## Query Planner
 
-Blotty includes a lightweight query planner.
+Blotty includes a statistics-aware query planner.
 
-When indexes are available:
+Filter expressions are first parsed into an Abstract Syntax Tree (AST) and then transformed into a physical execution plan composed of `QuerySource` operators.
 
-1. The filter AST is analyzed.
-2. Indexable conditions are extracted.
-3. The most selective index is chosen.
-4. A candidate row set is fetched.
-5. The remaining residual filter is evaluated.
+### Planning Pipeline
+
+```text
+Filter Expression
+        |
+        V
+      AST
+        |
+        V
+ Query Planner
+        |
+        V
+ QuerySource Tree
+        |
+        V
+    Execution
+```
+
+### Available Query Sources
+
+The planner currently produces the following execution operators:
+
+```text
+FullSource
+FullScanSource
+PartialSource
+IndexSource
+IntersectionSource
+UnionSource
+EmptySource
+```
+
+| Source | Description |
+|----------|-------------|
+| `FullSource` | Predicate is always true. All rows are returned. |
+| `EmptySource` | Predicate is impossible. No rows are returned. |
+| `FullScanSource` | Full scan of the underlying dataset. |
+| `PartialSource` | Filter evaluation using estimated cardinality information. |
+| `IndexSource` | Uses an index to retrieve candidate rows. |
+| `IntersectionSource` | Logical AND between two execution branches. |
+| `UnionSource` | Logical OR between two execution branches. |
+
+---
+
+### Predicate Simplification
+
+The planner uses column statistics to eliminate impossible or redundant predicates before execution.
 
 Example:
 
 ```sql
-"STATUS" = 'OPEN'
-AND
-"QTY" > 100
+"PRICE" > 10000
 ```
 
-If a `HashIndex(STATUS)` exists:
+Statistics:
 
 ```text
-Candidate rows:
-    STATUS='OPEN'
-
-Residual filter:
-    QTY > 100
+MIN=10
+MAX=500
 ```
 
-This reduces the number of rows that must be evaluated.
+Generated plan:
+
+```text
+EmptySource
+```
+
+No row scan is required.
+
+---
+
+Example:
+
+```sql
+"PRICE" > 5
+```
+
+Statistics:
+
+```text
+MIN=10
+MAX=500
+```
+
+Generated plan:
+
+```text
+FullSource
+```
+
+The predicate is guaranteed to be true for every row.
+
+---
+
+### Cardinality Estimation
+
+When statistics are available, the planner estimates predicate selectivity and expected result cardinality.
+
+Example:
+
+```sql
+"PRICE" > 900
+```
+
+Statistics:
+
+```text
+MIN=0
+MAX=1000
+ROWS=10000
+```
+
+Estimated selectivity:
+
+```text
+10%
+```
+
+Estimated cardinality:
+
+```text
+1000 rows
+```
+
+This information is used to build a more efficient execution plan.
+
+---
+
+### Index Selection
+
+When multiple indexes support the same predicate, the planner selects the most selective one.
+
+Example:
+
+```sql
+"COUNTRY" = 'Italy'
+```
+
+Available indexes:
+
+```text
+HashIndex(COUNTRY)
+HashIndex(REGION)
+HashIndex(STATUS)
+```
+
+Generated plan:
+
+```text
+IndexSource(
+    COUNTRY='Italy'
+)
+```
+
+Indexes are automatically maintained during row inserts, updates and deletes.
+
+---
+
+### Logical Optimization
+
+The planner performs logical simplifications before generating the final execution tree.
+
+Examples:
+
+```text
+A AND FALSE
+```
+
+becomes:
+
+```text
+EmptySource
+```
+
+---
+
+```text
+A OR FALSE
+```
+
+becomes:
+
+```text
+A
+```
+
+---
+
+```text
+A AND TRUE
+```
+
+becomes:
+
+```text
+A
+```
+
+---
+
+```text
+A OR TRUE
+```
+
+becomes:
+
+```text
+FullSource
+```
+
+---
+
+### Example Execution Plan
+
+Query:
+
+```sql
+"COUNTRY" = 'Italy'
+AND
+"EMPLOYEES" >= 5000
+```
+
+Generated plan:
+
+```text
+INTERSECTION
+
+├── INDEX
+│   COUNTRY='Italy'
+│
+└── PARTIAL
+    EMPLOYEES >= 5000
+```
+
+The index retrieves candidate rows matching the country predicate while the residual condition is evaluated only on the candidate set.
+
+This greatly reduces the amount of data that must be scanned.
+
+---
+
+### Statistics Used By The Planner
+
+The planner can leverage column statistics such as:
+
+- MinValue
+- MaxValue
+- NullRatio
+- NotNullRatio
+- Distinctness
+- DominanceRatio
+- Sparsity
+- UniformityScore
+- PlannerScore
+- IndexAffinity
+
+Statistics are maintained incrementally and updated automatically during inserts, updates and deletes.
+
+---
+
+### Future Improvements
+
+Planned planner enhancements include:
+
+- Compound index planning
+- Range index planning
+- Cost-based optimization
+- Statistics-driven join ordering
+- Advanced selectivity estimation
 
 ---
 
@@ -428,17 +673,17 @@ Currently available:
 | Metric               | Usage                        |
 |----------------------|------------------------------|
 | BucketOccupancy      |                              |  
-| Distinctness         |                              |    
-| DominanceRatio       | Most populated bucket        |
-| UniformityScore      | Measures values distribution |
+| Distinctness         | Number of distinct values relative to row count  |    
+| DominanceRatio       | Percentage of rows occupied by the most common value      |
+| UniformityScore      | Measures how evenly values are distributed |
 | MinFrequency         |                              |
 | MaxFrequency         |                              |
-| CompressionPotential | Measures values distribution | 
-| IndexAffinity        | Measures if index is useful  | 
-| Sparsity             |                              |
-| PlannerScore         |                              |
-| NullRatio            |                              |
-| NotNullRatio         |                              |
+| CompressionPotential | Estimates suitability for dictionary encoding | 
+| IndexAffinity        | Estimates usefulness of indexing  | 
+| Sparsity             | Indicates value density                             |
+| PlannerScore         | Aggregate score used by the planner                             |
+| NullRatio            | Percentage of null values                             |
+| NotNullRatio         | Percentage of non-null values                             |
 
 These statistics are updated incrementally during inserts, updates and deletes.
 
@@ -511,7 +756,18 @@ DataModelView view =
         query
     );
 ```
+---
 
+# Export
+
+Blotty models can be exported in CSV format, other formats will be available in next releases.
+
+```java
+CSVExporter.export(
+    Path.of("output.csv"),
+    model
+);
+```
 ---
 
 # Debugging
@@ -520,7 +776,8 @@ Any model or view can be dumped as a formatted table.
 
 ```java
 System.out.println(
-    view.dumpToString());
+    model.dumpToString()
+);
 ```
 
 Example output:
@@ -555,11 +812,10 @@ Planned improvements include:
 
 - Compound indexes
 - Range indexes
-- Query plan explain support
-- Statistics-driven planning
 - SQL `ORDER BY` parsing
 - SQL `LIMIT` support
 - Additional storage implementations
+- Additional export formats (XML, Json, SQL, Excel..etc)
 - Large dataset storage engines
 - Cost-based query optimization
 
