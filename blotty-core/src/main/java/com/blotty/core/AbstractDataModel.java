@@ -8,11 +8,10 @@
  */
 package com.blotty.core;
 
-import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
@@ -35,7 +34,7 @@ public abstract class AbstractDataModel {
 		this.id = id;
 		this.columnsModel = rowsModel.getColumnsModel();
 		this.rowsModel = rowsModel;
-		this.indexes = new ArrayList<>();
+		this.indexes = new CopyOnWriteArrayList<>();
 	}
 	
 	public AbstractDataModel( AbstractRowsModel rowsModel ) {
@@ -79,13 +78,13 @@ public abstract class AbstractDataModel {
 	
 	public RowChange updRow(Row r, boolean trackChanges) throws RowsModelException {
 		RowChange changes = rowsModel.updRow(r, trackChanges);
+		boolean hasComputedCols = getColumnsModel().hasComputedColumns();
 		
 		if (changes!=null) {
 			Row storedRow = rowsModel.getRow(rowsModel.getKey(r));
 			for ( AbstractIndex<?> idx : indexes ) {
 				idx.update(storedRow, changes);	
 			}
-			
 			// Update stats for changed columns having stats enabled
 			BitSet modCols = changes.modifiedCols();			
 			for (int colId = modCols.nextSetBit(0); colId >= 0; colId = modCols.nextSetBit(colId+1)) {
@@ -95,9 +94,9 @@ public abstract class AbstractDataModel {
 					col.getStatistics().upd(storedRow.getFields()[colId], oldValue);
 				}				
 			}
-			
 			// Updated Computed values if any dependent column changed	
-			if (getColumnsModel().hasComputedColumns()) {
+			if (hasComputedCols) {
+				// Computed columns don't have statistics nor indexes!
 				for ( Column computedCol : getColumnsModel().getComputedColumns() ) {
 					BitSet depCols = computedCol.getComputeDepSet();
 					if (depCols.intersects(modCols)) {
@@ -107,7 +106,7 @@ public abstract class AbstractDataModel {
 				}
 			}			
 		} else {
-			if (getColumnsModel().hasComputedColumns()) {
+			if (hasComputedCols) {
 				throw new RowsModelException("Cannot calculate Computed columns when trackChanges is disabled");
 			}
 		}
@@ -165,17 +164,17 @@ public abstract class AbstractDataModel {
 	public String dumpToString() throws RowsModelException, FilterExpressionException {
 		StringBuilder ret = new StringBuilder("Model name:").append(getId()).append("\n");
 		
-		AtomicInteger colsSize = new AtomicInteger();
+		int colsSize = 0;
 		for ( Column c : columnsModel.getColumns() ) {
-			if ( c.getName().length()>colsSize.get() ) {
-				colsSize.set( c.getName().length() );
+			if ( c.getName().length()>colsSize ) {
+				colsSize = c.getName().length();
 			}
 		}
 		
 		ret.append("|");
 		for ( Column c : columnsModel.getColumns() ) {
 			ret.append(c.getName());
-			for ( int i=c.getName().length(); i<colsSize.get(); i++ ) {
+			for ( int i=c.getName().length(); i<colsSize; i++ ) {
 				ret.append(" ");
 			}
 			ret.append("|");
@@ -183,20 +182,19 @@ public abstract class AbstractDataModel {
 		
 		ret.append("\n");
 		
-		for ( int i=0; i<colsSize.get()*columnsModel.getColumnsCount()+columnsModel.getColumnsCount()+1; i++ ) {
+		for ( int i=0; i<colsSize*columnsModel.getColumnsCount()+columnsModel.getColumnsCount()+1; i++ ) {
 			ret.append("-");
 		}
-		
 		ret.append("\n");
+		final int colsCount = colsSize;
 		rowsModel.stream(new IConsumer<Row>() {
-			
 			@Override
 			public boolean stream(Row r) throws RowsModelException {
 				ret.append("|");
 				for ( IGenericField<?> f : r.getFields() ) {
 					String str = f.toString();
 					ret.append(str);
-					for ( int i=str.length(); i<colsSize.get(); i++ ) {
+					for ( int i=str.length(); i<colsCount; i++ ) {
 						ret.append(" ");
 					}
 					ret.append("|");
