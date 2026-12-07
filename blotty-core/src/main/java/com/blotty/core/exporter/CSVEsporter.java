@@ -17,9 +17,9 @@ import com.blotty.core.AbstractDataModel;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 
-public class CSVEsporter {
+public class CSVExporter {
 
-	public static void export(Path path, AbstractDataModel model) throws RowsModelException, FilterExpressionException, IOException {
+	public static void export(Path path, AbstractDataModel model, CSVExporterOptions options) throws RowsModelException, FilterExpressionException, IOException {
 		// Prepare header
 		int colsCount = model.getColumnsModel().getColumnsCount();
 		String[] headerCols = new String[colsCount];
@@ -36,21 +36,17 @@ public class CSVEsporter {
 				StandardCharsets.UTF_8
 				);
 				CSVPrinter printer = new CSVPrinter(writer, format)) {
-
+			List<String> records = new ArrayList<>(colsCount);
 			model.stream(row -> {
-				List<String> records = new ArrayList<>(colsCount);
-
+				records.clear();
 				for (int i = 0; i < colsCount; i++) {
-					Object value = row.getFields()[i];
-					records.add(value != null ? value.toString() : "");
+					records.add(row.getFields()[i].toString());
 				}
-
 				try {
 					printer.printRecord(records);
-				} catch (IOException e) {
-					throw new UncheckedIOException(e);
+				} catch (UncheckedIOException e) {
+					throw e.getCause();
 				}
-
 				return true;
 			});
 
