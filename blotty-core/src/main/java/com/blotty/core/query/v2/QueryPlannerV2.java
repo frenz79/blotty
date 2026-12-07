@@ -27,6 +27,8 @@ import com.blotty.core.types.IGenericField;
 
 public class QueryPlannerV2 extends AbstractQueryPlanner {
 
+	private static final double FULLSCAN_THRESHOLD = 0.80;
+	
 	@Override
 	public QueryPlan apply(QueryDefinition queryDef, AbstractDataModel model) throws RowsModelException, FilterExpressionException {
 		QuerySource root = buildPlan( queryDef.getFilter().getRoot(), model);
@@ -130,7 +132,7 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 			return new FullScanSource(condition, model);
 		}
 		// When too many rows are eligible, FullScan is cheaper
-		if (estimatedRows >= model.getRowsCount()*0.80) {
+		if (estimatedRows >= model.getRowsCount()*FULLSCAN_THRESHOLD) {
 			return new FullScanSource(condition, model);
 		}
 		// No clear direction..
