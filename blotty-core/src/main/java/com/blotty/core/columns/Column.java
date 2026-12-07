@@ -13,6 +13,7 @@ import java.util.BitSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.blotty.core.commons.exceptions.ColumnsModelException;
@@ -279,5 +280,15 @@ public final class Column {
 
 	public ComputeFunc<?> getComputeFunc() {
 		return computeFunc;
+	}
+
+	public boolean equivalent(Column o) {
+		return this.isCacheable()==o.isCacheable()
+			&& this.isEnabledStats()==o.isEnabledStats()
+			&& this.isComputable()==o.isComputable()
+			&& this.getId()==o.getId()
+			&& this.getType()==o.getType()
+			&& Objects.equals( this.getName(), o.getName())
+			&& Objects.equals( this.getComputeDepSet(), o.getComputeDepSet());
 	}
 }

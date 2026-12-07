@@ -9,6 +9,7 @@
 package com.blotty.core.storage;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -152,6 +153,22 @@ public class InMemoryRowsModel extends AbstractRowsModel {
 			rows.sort(comparator);
 		} finally {
 			wlock.unlock();
+		}
+	}
+
+	@Override
+	public boolean equivalent(AbstractRowsModel o) {
+		rLock.lock();
+		try {
+			for (Row row : rows) {
+				Row oRow = o.getRow(o.getKey(row));			
+				if (!Arrays.equals(row.getFields(), oRow.getFields())) {
+					return false;
+				}
+			}
+			return true;
+		} finally {
+			rLock.unlock();
 		}
 	}
 }

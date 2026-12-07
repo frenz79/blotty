@@ -31,7 +31,8 @@ public abstract class AbstractRowsModel {
 	public abstract int getRowsCount();
 	public abstract Row getRow(int position);
 	public abstract Row getRow(IGenericField<?> key);
-
+	public abstract boolean equivalent(AbstractRowsModel rowsModel);
+	
 	public AbstractRowsModel(ColumnsModel columnsModel) {
 		super();
 		this.columnsModel = columnsModel;

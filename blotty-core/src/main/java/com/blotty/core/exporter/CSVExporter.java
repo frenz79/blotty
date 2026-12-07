@@ -52,7 +52,7 @@ public class CSVExporter implements Exporter {
 				COL_COMMENT_COMPUTABLE+"="+col.isComputable()+";"+
 				COL_COMMENT_COMPUTABLE_FUNC+"="+col.getComputeFuncId()+";"+
 				COL_COMMENT_DEPENDS_ON+"="+marshall(col.getComputeDepSet())+";"+
-				COL_COMMENT_KEY+"="+col.isKey()+";\n";
+				COL_COMMENT_KEY+"="+col.isKey()+";";
 	}
 	
 	@Override
@@ -68,16 +68,16 @@ public class CSVExporter implements Exporter {
 		
 		if (options.isIncludeHeader()) {
 			String[] headerCols = new String[colsCount];
-			List<String> headerComments = new ArrayList<>(colsCount+4);
-			headerComments.add(COMMENT_GENERATED+"="+LocalDateTime.now()+"\n");	
-			headerComments.add(COMMENT_VERSION+"="+EXPORT_VERSION+"\n");
-			headerComments.add(COMMENT_MODEL+"="+model.getId()+"\n");
-			headerComments.add(COMMENT_TOTAL_ROWS+"="+model.getRowsCount()+"\n");
+			String[] headerComments = new String[colsCount+4];
+			headerComments[0] = COMMENT_GENERATED+"="+LocalDateTime.now();	
+			headerComments[1] = COMMENT_VERSION+"="+EXPORT_VERSION;
+			headerComments[2] = COMMENT_MODEL+"="+model.getId();
+			headerComments[3] = COMMENT_TOTAL_ROWS+"="+model.getRowsCount();
 			
 			for (int i=0; i<colsCount; i++) {
 				Column col = model.getColumnsModel().getColumn(i);
 				headerCols[i] = col.getName();
-				headerComments.add(buildColComment( col ));	
+				headerComments[i+4] = buildColComment( col );	
 			}
 			
 			if ( options.isIncludeHeaderDefinition() ) {
@@ -98,11 +98,11 @@ public class CSVExporter implements Exporter {
 				try {
 					printer.printRecord(records);
 					totalRecords.inc();
-				} catch (Exception e) {
+				} catch (Exception ex) {
 					failedRecords.inc();
-					errors.add( e.getMessage() );
+					errors.add( ex.getMessage() );
 					if (options.isBreakOnRecordError()) {
-						throw new IllegalStateException("CSV Export failed",e);
+						throw new IllegalStateException("CSV Export failed",ex);
 					}
 				}
 				return true;

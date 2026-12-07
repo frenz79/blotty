@@ -48,7 +48,7 @@ class CSVExporterTest {
 						);
 		
 		Path exportPath = Files.createTempFile("test-"+UUID.randomUUID(), ".csv");
-		CSVExporter.export(exportPath, dataModel, new ExporterOptions());
+		new CSVExporter().exportModel(exportPath, dataModel, new ExporterOptions());
 		File f = exportPath.toFile();
 		
 		assertTrue( f.exists() );

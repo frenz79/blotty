@@ -213,4 +213,9 @@ public abstract class AbstractDataModel {
 		});
 		return ret.toString();
 	}
+	
+	public boolean equivalent( AbstractDataModel o) {
+		return this.getColumnsModel().equivalent(o.getColumnsModel())
+			&& this.rowsModel.equivalent( o.rowsModel );
+	}
 }

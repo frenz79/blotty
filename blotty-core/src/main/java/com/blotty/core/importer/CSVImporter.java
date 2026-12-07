@@ -19,29 +19,25 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
 
 import com.blotty.core.DataModel;
-import com.blotty.core.DataModelView;
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
+import com.blotty.core.commons.MutableInt;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
-import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.commons.exceptions.RowsTypeException;
 import com.blotty.core.commons.impexp.Importer;
 import com.blotty.core.commons.impexp.ImporterOptions;
 import com.blotty.core.commons.impexp.ImporterResult;
-import com.blotty.core.modifiers.filters.FilterExpression;
-import com.blotty.core.modifiers.filters.conditions.Operand;
-import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
-import com.blotty.core.modifiers.sorters.SorterExpressionBuilder;
-import com.blotty.core.parsers.SQLQueryParser;
-import com.blotty.core.query.QueryDefinition;
 import com.blotty.core.query.v2.QueryPlannerV2;
 import com.blotty.core.rows.Row;
 import com.blotty.core.storage.InMemoryRowsModel;
@@ -53,39 +49,41 @@ public class CSVImporter implements Importer {
 	private static Column buildColumn(String comment, ComputableFuncRegistry funcRegistry) throws ColumnsModelException {
 		String pairs[] = comment.split(";");
 		Map<String,String> pairsMap = new HashMap<>();
-		
+
 		for (String pair : pairs) {
 			String keyVal[] = pair.split("=");
-			pairsMap.put(keyVal[0], keyVal[1]);
+			if (keyVal.length==2) {
+				pairsMap.put(keyVal[0], keyVal[1]);
+			}
 		}
-		
+
 		Column.Builder col = Column.newBuilder( 
-			pairsMap.get(COL_COMMENT_NAME), Boolean.valueOf(pairsMap.get(COL_COMMENT_KEY))
-		);
+				pairsMap.get(COL_COMMENT_NAME), Boolean.valueOf(pairsMap.get(COL_COMMENT_KEY))
+				);
 		col.id(Integer.valueOf(pairsMap.get(COL_COMMENT_ID)));
 		col.type(FieldType.valueOf(pairsMap.get(COL_COMMENT_TYPE)));
 		col.enableStats(Boolean.valueOf(pairsMap.get(COL_COMMENT_STATS)));
 		col.cacheable(Boolean.valueOf(pairsMap.get(COL_COMMENT_CACHEABLE)));
-		
+
 		if (Boolean.valueOf(pairsMap.get(COL_COMMENT_COMPUTABLE))) {
 			String funcName = pairsMap.get(COL_COMMENT_COMPUTABLE_FUNC);					
 			col.computable(funcName, funcRegistry.getFunction(funcName)).build();
 			col.setComputeDepSet(unMarshall(pairsMap.get(COL_COMMENT_DEPENDS_ON)));
 		}
-		
+
 		return col.build();
 	}
-	
-	private static DataModel buildDataModel(String comments[], ComputableFuncRegistry funcRegistry) throws ColumnsModelException {
+
+	private static DataModel buildDataModel(List<String> comments, ComputableFuncRegistry funcRegistry) throws ColumnsModelException {
 		int totalRows = 0;
-		int version = 0;
-		
+		String modelId = "";
+
 		for ( String comment : comments ) {
 			String split[] = comment.split("=");
 			switch( split[0] ) {
 			case COMMENT_GENERATED: break;
 			case COMMENT_MODEL: 
-				version = Integer.valueOf(split[1]); 
+				modelId = split[1]; 
 				break;
 			case COMMENT_TOTAL_ROWS: 
 				totalRows = Integer.valueOf(split[1]); 
@@ -93,56 +91,77 @@ public class CSVImporter implements Importer {
 			case COMMENT_VERSION: break;
 			}
 		}
-		
+
 		// TODO: check version
-		
+
 		ColumnsModel.Builder colModel = ColumnsModel.newBuilder();
-		
+
 		for ( String comment : comments ) {
 			if (comment.startsWith(COL_COMMENT_NAME)) {
 				colModel.add( buildColumn(comment, funcRegistry) );
 			}
 		}
-				
-		DataModel dataModel = new DataModel( new InMemoryRowsModel(colModel.build()), new QueryPlannerV2() );
-		return dataModel;
+
+		return new DataModel(modelId, new InMemoryRowsModel(colModel.build()), new QueryPlannerV2() );
 	}
 
 	@Override
-	public ImporterResult importModel(Path path, ImporterOptions options) throws RowsModelException, IOException, ColumnsModelException, RowsTypeException {
-		ImporterResult ret = null;
-		
+	public ImporterResult importModel(Path path, ImporterOptions options) throws IOException, ColumnsModelException {
+		MutableInt totalRecords = new MutableInt();
+		MutableInt failedRecords = new MutableInt();
+		List<String> errors = new ArrayList<>();
+
 		Reader in = new FileReader(path.toFile());
-		
+
 		DataModel dataModel = null;
 		ColumnsModel colModel = null;
+
+		CSVParser parser = CSVFormat.DEFAULT.builder()
+			.setCommentMarker('#')
+			.setHeader()
+			.build()
+			.parse(in);
 		
 		if (options.isUseHeaderDefinition()) {
-			String comments[] = CSVFormat.DEFAULT.getHeaderComments();
+			List<String> comments = new ArrayList<>();
+			for ( String c : parser.getHeaderComment().split("\\n") ) {
+				comments.add(c);
+			}
 			dataModel = buildDataModel( comments, options.getComputableFuncRegistry() );
 			colModel = dataModel.getColumnsModel();
 		}
+
 		
-		
-		Iterable<CSVRecord> records = CSVFormat.DEFAULT.parse(in);
 		int rowNumber = 0;
-	
-		for (CSVRecord record : records) {
+
+		for (CSVRecord record : parser.getRecords()) {
 			if ( rowNumber==0 ) {
 				if (!options.isUseHeaderDefinition()) {
-					
+
 				}
 				// buildDataModel(record, options);
 				// TODO: create generic String columns
 				rowNumber++;
 				continue;
 			}
-			dataModel.addRow(Row.newBuilder(colModel).setValues(record.values()));			
+			try {
+				dataModel.addRow(Row.newBuilder(colModel).setValues(record.values()));
+				totalRecords.inc();
+			} catch (Exception ex) {
+				failedRecords.inc();
+				errors.add( ex.getMessage() );
+				if (options.isBreakOnRecordError()) {
+					throw new IllegalStateException("CSV Import failed",ex);
+				}
+			}
 		}	
-		
+
 		in.close();
-		
-		// TODO: fill result		
-		return ret;
+
+		return new ImporterResult(
+			dataModel,
+			totalRecords.value,
+			failedRecords.value,
+			errors);
 	}
 }

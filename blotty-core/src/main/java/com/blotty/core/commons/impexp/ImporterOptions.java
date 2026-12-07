@@ -15,7 +15,8 @@ public class ImporterOptions {
 	
 	private List<ColHeader> colHeaders;
 	private boolean useAutoHeaderGeneration = false;
-	private boolean useHeaderDefinition = false;
+	private boolean useHeaderDefinition = true;
+	private boolean breakOnRecordError = true;
 	
 	public void addColHeader( ColHeader hdr) {
 		this.colHeaders.add(hdr);
@@ -44,5 +45,13 @@ public class ImporterOptions {
 	public ComputableFuncRegistry getComputableFuncRegistry() {
 		// TODO Auto-generated method stub
 		return null;
+	}
+
+	public boolean isBreakOnRecordError() {
+		return breakOnRecordError;
+	}
+
+	public void setBreakOnRecordError(boolean breakOnRecordError) {
+		this.breakOnRecordError = breakOnRecordError;
 	}	
 }

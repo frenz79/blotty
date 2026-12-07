@@ -119,4 +119,18 @@ public class ColumnsModel {
 	public List<Column> getComputedColumns(){
 		return computedColumns;
 	}
+
+	public boolean equivalent(ColumnsModel o) {
+		if (!this.getKey().equivalent(o.getKey())) {
+			return false;
+		}
+		
+		for (int i=0; i<this.columnsId.length; i++) {
+			if (!this.columnsId[i].equivalent(o.columnsId[i])) {
+				return false;
+			}
+		}
+		
+		return true;			
+	}
 }

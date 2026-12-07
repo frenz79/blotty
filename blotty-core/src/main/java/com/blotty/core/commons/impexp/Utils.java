@@ -8,7 +8,7 @@ public class Utils {
 		if (s==null) return "";		
 		StringBuilder str = new StringBuilder(s.length()+"[");
 		if (s.length()>0) {
-			for (int i=s.nextSetBit(0); i>=0; i = s.nextSetBit(i)) {
+			for (int i=s.nextSetBit(0); i>=0; i = s.nextSetBit(i+1)) {
 				str.append(i).append(',');
 			}
 			str.setLength(str.length()-1);
@@ -25,7 +25,7 @@ public class Utils {
 	   
 	    String[] bitSets = s.substring(start+1, s.indexOf(']')).split(",");
 	    for (int i=0; i<bitSets.length; i++) {
-	    	bs.set(i, Boolean.valueOf(bitSets[i]));
+	    	bs.set(Integer.valueOf(bitSets[i]));
 	    }	    
 	    return bs;
 	}
