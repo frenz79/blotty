@@ -10,6 +10,7 @@ import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
+import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.commons.exceptions.RowsTypeException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.modifiers.filters.conditions.Operand;
@@ -30,7 +31,7 @@ class FilterExpressionTest {
     void testFilterOnKey()
             throws RowsTypeException,
                    ColumnsModelException,
-                   FilterExpressionException {
+                   FilterExpressionException, RowsModelException {
 
         ColumnsModel colModel = ColumnsModel.newBuilder()
                 .add(
@@ -68,7 +69,7 @@ class FilterExpressionTest {
     void testEqual_strings()
             throws RowsTypeException,
                    ColumnsModelException,
-                   FilterExpressionException {
+                   FilterExpressionException, RowsModelException {
 
         ColumnsModel colModel = ColumnsModel.newBuilder()
                 .add(
@@ -127,7 +128,7 @@ class FilterExpressionTest {
     void testIsNull_strings()
             throws RowsTypeException,
                    ColumnsModelException,
-                   FilterExpressionException {
+                   FilterExpressionException, RowsModelException {
 
         ColumnsModel colModel = ColumnsModel.newBuilder()
                 .add(
@@ -180,7 +181,7 @@ class FilterExpressionTest {
     void testFilterConditionChain()
             throws ColumnsModelException,
                    FilterExpressionException,
-                   RowsTypeException {
+                   RowsTypeException, RowsModelException {
 
         ColumnsModel colModel = ColumnsModel.newBuilder()
                 .add(

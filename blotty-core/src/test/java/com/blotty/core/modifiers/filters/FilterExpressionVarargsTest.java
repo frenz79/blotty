@@ -10,6 +10,7 @@ import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
+import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.commons.exceptions.RowsTypeException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.modifiers.filters.conditions.Operand;
@@ -38,7 +39,7 @@ class FilterExpressionVarargsTest {
 	}
 
 	@Test
-	void testVarargsApply() throws RowsTypeException, FilterExpressionException {
+	void testVarargsApply() throws RowsTypeException, FilterExpressionException, RowsModelException {
 		IFilterCondition cond1 = BinaryCondition.Equal(Operand.of(c1), Operand.of("A"));
 		IFilterCondition cond2 = BinaryCondition.Equal(Operand.of(c2), Operand.of("B"));
 		FilterExpression expr = FilterExpression.newBuilder().begin(cond1).and(cond2).build();

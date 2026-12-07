@@ -194,9 +194,9 @@ public class Row {
 			return this;
 		}
 		
-		public Row build() {
+		public Row build() throws RowsModelException {
 			if (row.hashCode==KEY_NOT_INITIALIZED) {
-				throw new RowsTypeException("Primary key has not been set");
+				throw new RowsModelException("Primary key has not been set");
 			}
 			return row;
 		}	

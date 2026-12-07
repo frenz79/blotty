@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
+import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.commons.exceptions.RowsTypeException;
 import com.blotty.core.modifiers.filters.conditions.Operand;
 import com.blotty.core.modifiers.filters.conditions.unary.operators.IsNotNull;
@@ -31,7 +32,7 @@ class UnaryConditionTest {
 	}
 
 	@Test
-	void testIsNull() throws RowsTypeException {
+	void testIsNull() throws RowsTypeException, RowsModelException {
 		UnaryCondition isNull = new UnaryCondition(Operand.of(col), new IsNull());
 
 		Row rNull = Row.newBuilder(colModel).set(colModel.getKey(), "K1").setNull(col).build();
@@ -42,7 +43,7 @@ class UnaryConditionTest {
 	}
 
 	@Test
-	void testIsNotNull() throws RowsTypeException {
+	void testIsNotNull() throws RowsTypeException, RowsModelException {
 		UnaryCondition isNotNull = new UnaryCondition(Operand.of(col), new IsNotNull());
 
 		Row rNull = Row.newBuilder(colModel).set(colModel.getKey(), "K1").setNull(col).build();
