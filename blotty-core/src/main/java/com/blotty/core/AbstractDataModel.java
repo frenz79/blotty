@@ -77,6 +77,11 @@ public abstract class AbstractDataModel {
 	}
 	
 	public RowChange updRow(Row r, boolean trackChanges) throws RowsModelException {
+		// Check to be done before mutating the row!
+		if (!trackChanges && !indexes.isEmpty()) {
+			throw new RowsModelException("Cannot refresh indexes when trackChanges is disabled");
+		}
+		
 		RowChange changes = rowsModel.updRow(r, trackChanges);
 		boolean hasComputedCols = getColumnsModel().hasComputedColumns();
 		Row storedRow = rowsModel.getRow(rowsModel.getKey(r));
@@ -105,10 +110,7 @@ public abstract class AbstractDataModel {
 					}
 				}
 			}			
-		} else {
-			if (!indexes.isEmpty()) {
-				throw new RowsModelException("Cannot refresh indexes when trackChanges is disabled");
-			}
+		} else {			
 			if (hasComputedCols) {
 				// When trackChanges is not set, computed cols are recalculated each time even if
 				// dependent cols didn't change.
@@ -122,7 +124,12 @@ public abstract class AbstractDataModel {
 		return changes;
 	}
 	
-	public AbstractDataModel delRow(Row r) throws RowsModelException {
+	public AbstractDataModel delRow(Row delRow) throws RowsModelException {
+		Row r = rowsModel.getRow(rowsModel.getKey(delRow));
+		if (r == null) {
+		    throw new RowsModelException(String.format("Cannot find row with key:%s", rowsModel.getKey(delRow)));
+		}
+		
 		rowsModel.delRow(r);
 		for ( AbstractIndex<?> idx : indexes ) {
 			idx.delete(r);
@@ -174,16 +181,18 @@ public abstract class AbstractDataModel {
 		StringBuilder ret = new StringBuilder("Model name:").append(getId()).append("\n");
 		
 		int colsSize = 0;
-		for ( Column c : columnsModel.getColumns() ) {
+		for ( int i=0; i<columnsModel.getColumnsCount(); i++ ) {
+			Column c = columnsModel.getColumn(i);
 			if ( c.getName().length()>colsSize ) {
 				colsSize = c.getName().length();
 			}
 		}
 		
 		ret.append("|");
-		for ( Column c : columnsModel.getColumns() ) {
+		for ( int i=0; i<columnsModel.getColumnsCount(); i++ ) {
+			Column c = columnsModel.getColumn(i);
 			ret.append(c.getName());
-			for ( int i=c.getName().length(); i<colsSize; i++ ) {
+			for ( int j=c.getName().length(); j<colsSize; j++ ) {
 				ret.append(" ");
 			}
 			ret.append("|");
