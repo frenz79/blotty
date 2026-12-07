@@ -21,6 +21,8 @@ import com.blotty.core.commons.exceptions.RowsModelException;
 
 public class CSVExporter {
 
+	public static final String EXPORT_VERSION = "1.0";
+	
 	public static final String COMMENT_GENERATED = "GENERATED";
 	public static final String COMMENT_VERSION = "VERSION";
 	public static final String COMMENT_MODEL = "MODEL";
@@ -44,6 +46,9 @@ public class CSVExporter {
 		}
 	}
 	
+	/**
+	 *  DEPENDS_ON : only the BitSet keeps set, column names are lost instead
+	 **/
 	private static String buildColComment(Column col){
 		return	COL_COMMENT_NAME+"="+col.getName()+";"+
 				COL_COMMENT_ID+"="+col.getId()+";"+
@@ -70,7 +75,7 @@ public class CSVExporter {
 			String[] headerCols = new String[colsCount];
 			List<String> headerComments = new ArrayList<>(colsCount+4);
 			headerComments.add(COMMENT_GENERATED+"="+LocalDateTime.now()+"\n");	
-			headerComments.add(COMMENT_VERSION+"="+LocalDateTime.now()+"\n");
+			headerComments.add(COMMENT_VERSION+"="+EXPORT_VERSION+"\n");
 			headerComments.add(COMMENT_MODEL+"="+model.getId()+"\n");
 			headerComments.add(COMMENT_TOTAL_ROWS+"="+model.getRowsCount()+"\n");
 			
@@ -117,19 +122,27 @@ public class CSVExporter {
 	}
 	
 	public static String toString(BitSet s) {
-		if(s!=null) {
-			return s.toString();
+		StringBuilder str = new StringBuilder((s==null)?"0":s.length()+"[");
+		if (s!=null && s.length()>0) {
+			for (int i=0; i<s.length(); i++) {
+				str.append(s.get(i)).append(',');
+			}
+			str.setLength(str.length()-1);
 		}
-		return "";
+		return str.append("]").toString();
 	}
 	
 	public static BitSet fromString(String s) {
-	    BitSet bs = new BitSet();
-	    for (String part : s.split("\\s+")) {
-	        if (part.equals("[]")) continue;
-	        int index = Integer.parseInt(part);
-	        bs.set(index);
-	    }
+		int start = s.indexOf('[');
+		if (start<0) return null;
+		
+		int size = Integer.valueOf(s.substring(0, start));
+	    BitSet bs = new BitSet(size);
+	   
+	    String[] bitSets = s.substring(start+1, s.indexOf(']')).split(",");
+	    for (int i=0; i<start; i++) {
+	    	bs.set(i, Boolean.valueOf(bitSets[i]));
+	    }	    
 	    return bs;
 	}
 }
