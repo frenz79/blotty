@@ -82,7 +82,7 @@ public class DateTimeField implements IGenericField<DateTimeField> {
 	
 	static final long pack(int year, int month, int day, int hour, int min, int sec, int ms) {
 		if (year<=0 || year>4095) {
-			throw new IllegalArgumentException("Invalid Year value, supported values [0..4095]");
+			throw new IllegalArgumentException("Invalid Year value, supported values [1..4095]");
 		}
 		if (month<1 || month>12) {
 			throw new IllegalArgumentException("Invalid Month value, supported values [1..12]");
