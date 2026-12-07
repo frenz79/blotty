@@ -1,7 +1,6 @@
 package com.blotty.core.exporter;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -22,20 +21,29 @@ public class CSVExporter {
 	public static void export(Path path, AbstractDataModel model, CSVExporterOptions options) throws RowsModelException, FilterExpressionException, IOException {
 		// Prepare header
 		int colsCount = model.getColumnsModel().getColumnsCount();
-		String[] headerCols = new String[colsCount];
-		for (int i=0; i<colsCount; i++) {
-			headerCols[i] = model.getColumnsModel().getColumn(i).getName();
-		}
-
-		CSVFormat format = CSVFormat.DEFAULT.builder()
-				.setHeader(headerCols)
-				.build();
-
-		try (Writer writer = Files.newBufferedWriter(
-				path,
-				StandardCharsets.UTF_8
-				);
-				CSVPrinter printer = new CSVPrinter(writer, format)) {
+		Builder formatBld = CSVFormat.DEFAULT.builder()
+				.setCommentMarker('#');
+		
+		if (options.isIncludeHeader()) {
+			String[] headerCols = new String[colsCount];
+			String[] headerComments = new String[colsCount];
+			for (int i=0; i<colsCount; i++) {
+				headerCols[i] = model.getColumnsModel().getColumn(i).getName();
+				headerComments[i] =
+					"ID="+i+";"+
+					"TYPE="+model.getColumnsModel().getColumn(i).getType().name()+";"+
+					"KEY="+model.getColumnsModel().getColumn(i).isKey()+";";
+			}
+			
+			if ( options.isIncludeHeaderDefintion() ) {
+				formatBld.setHeaderComments( headerComments );
+			}			
+			formatBld.setHeader(headerCols);
+		}	
+		
+		try (Writer writer = Files.newBufferedWriter(path,	StandardCharsets.UTF_8 );
+			CSVPrinter printer = new CSVPrinter(writer, formatBld.build())) {
+						
 			List<String> records = new ArrayList<>(colsCount);
 			model.stream(row -> {
 				records.clear();
@@ -44,12 +52,11 @@ public class CSVExporter {
 				}
 				try {
 					printer.printRecord(records);
-				} catch (UncheckedIOException e) {
-					throw e.getCause();
+				} catch (Exception e) {
+					//throw e;
 				}
 				return true;
 			});
-
 		}
 	}
 }

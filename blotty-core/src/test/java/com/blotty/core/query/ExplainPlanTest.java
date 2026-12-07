@@ -24,7 +24,7 @@ import com.blotty.core.modifiers.filters.conditions.OrCondition;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
 import com.blotty.core.modifiers.filters.conditions.unary.UnaryCondition;
 import com.blotty.core.modifiers.filters.conditions.unary.operators.IsNotNull;
-import com.blotty.core.query.models.QuerySource.ExplainNode;
+import com.blotty.core.query.models.ExplainNode;
 import com.blotty.core.query.v1.QueryPlannerV1;
 import com.blotty.core.query.v2.QueryPlannerV2;
 import com.blotty.core.rows.Row;

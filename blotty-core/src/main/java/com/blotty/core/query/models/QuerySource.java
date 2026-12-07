@@ -1,7 +1,5 @@
 package com.blotty.core.query.models;
 
-import java.util.List;
-
 import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
@@ -9,13 +7,6 @@ import com.blotty.core.rows.Row;
 
 public abstract class QuerySource {
 
-	public static record ExplainNode (
-        String operation,
-        String details,
-        int estimatedRows,
-        List<ExplainNode> children) {
-	}
-	
 	private final int estimatedCardinality;
 	
 	public QuerySource(int estimatedCardinality) {

@@ -47,11 +47,11 @@ class CSVEsporterTest {
 						);
 		
 		Path exportPath = Files.createTempFile("test-"+UUID.randomUUID(), ".csv");
-		CSVEsporter.export(exportPath, dataModel);
+		CSVExporter.export(exportPath, dataModel, new CSVExporterOptions());
 		File f = exportPath.toFile();
 		
 		assertTrue( f.exists() );
 		assertTrue( f.canRead() );
-		assertEquals( (long)(1 + dataModel.getRowsCount()), Files.lines(exportPath).count());		
+		assertEquals( (long)(dataModel.getColumnsModel().getColumnsCount() + 1 + dataModel.getRowsCount()), Files.lines(exportPath).count());		
 	}
 }
