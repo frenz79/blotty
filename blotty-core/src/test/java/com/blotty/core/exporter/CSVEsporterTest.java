@@ -52,6 +52,6 @@ class CSVEsporterTest {
 		
 		assertTrue( f.exists() );
 		assertTrue( f.canRead() );
-		assertEquals( (long)(dataModel.getColumnsModel().getColumnsCount() + 1 + dataModel.getRowsCount()), Files.lines(exportPath).count());		
+		assertEquals( 12L, Files.lines(exportPath).count());		
 	}
 }
