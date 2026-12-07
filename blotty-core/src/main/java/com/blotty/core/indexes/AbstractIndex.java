@@ -27,6 +27,7 @@ public abstract class AbstractIndex<S extends IndexStatistics> {
 
 	private final Column column;
 	private final S statistics;
+	private int keyColumnId = -1;
 	
 	final ReadLock rLock;
 	final WriteLock wlock;
@@ -52,6 +53,7 @@ public abstract class AbstractIndex<S extends IndexStatistics> {
 	public void build(AbstractRowsModel model) throws RowsModelException, FilterExpressionException {
 		wlock.lock();
 		try {
+			this.keyColumnId = model.getColumnsModel().getKey().getId();
 			model.stream( new IConsumer<Row>() {			
 				@Override
 				public boolean stream(Row r) throws RowsModelException {
@@ -109,6 +111,9 @@ public abstract class AbstractIndex<S extends IndexStatistics> {
 	
 	private IGenericField<?> getKey(Row r) {
 		return r.getFields()[getColumn().getId()];
+	}
+	protected IGenericField<?> getRowKey(Row r) {
+		return keyColumnId >= 0 ? r.getFields()[keyColumnId] : null;
 	}
 	public S getStatistics() {
 		return statistics;

@@ -10,10 +10,8 @@ package com.blotty.core.indexes;
 
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import com.blotty.core.columns.Column;
 import com.blotty.core.commons.IConsumer;
@@ -27,7 +25,7 @@ import com.blotty.core.types.IGenericField;
 
 public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 
-	private final Map<IGenericField<?>,Set<Row>> index = new HashMap<>();
+	private final Map<IGenericField<?>,Map<Object,Row>> index = new HashMap<>();
 		
 	public HashIndex( Column column ) {
 		super(column, new HashIndexStatistics());
@@ -36,9 +34,9 @@ public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 	public void stream(IGenericField<?> searchVal, IConsumer<Row> iConsumer) throws RowsModelException, FilterExpressionException {
 		rLock.lock();
 		try {
-			Set<Row> rows = index.get(searchVal);
+			Map<Object,Row> rows = index.get(searchVal);
 			if (rows!=null && !rows.isEmpty()){
-				for ( Row r : rows ) {
+				for ( Row r : rows.values() ) {
 					iConsumer.stream(r);
 				}
 			}
@@ -70,31 +68,36 @@ public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 		try {
 			BinaryCondition bc = (BinaryCondition)c;
 			IGenericField<?> key = bc.getRight().isConst() ? bc.getRight().getConst() : bc.getLeft().getConst();
-			Set<Row> rows = index.get(key);
-			return (rows == null || rows.isEmpty()) ? List.of() : List.copyOf(rows);
+			Map<Object,Row> rows = index.get(key);
+			return (rows == null || rows.isEmpty()) ? List.of() : List.copyOf(rows.values());
 		} finally {
 			rLock.unlock();
 		}
+	}
+
+	private Object rowKey(Row r) {
+		IGenericField<?> pk = getRowKey(r);
+		return pk != null ? pk : r;
 	}
 
 	@Override
 	protected void _insert(IGenericField<?> key, Row r) {
 		index.computeIfAbsent(
 		        key,
-		        k -> new HashSet<>())
-		     .add(r);
+		        k -> new HashMap<>())
+		     .put(rowKey(r), r);
 		// Update stats
 		getStatistics().setDistinctValues(index.size());
 	}
 
 	@Override
 	protected void _delete(IGenericField<?> key, Row r) {
-		Set<Row> rows = index.get(key);
+		Map<Object,Row> rows = index.get(key);
 		if (rows==null || rows.isEmpty()) {
 			index.remove(key);
 			return;
 		}
-		rows.remove(r);
+		rows.remove(rowKey(r));
 		if (rows.isEmpty()) {
 			index.remove(key);
 		}

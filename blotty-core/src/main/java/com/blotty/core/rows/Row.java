@@ -19,8 +19,13 @@ import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.commons.exceptions.RowsTypeException;
 import com.blotty.core.types.IGenericField;
 
+/**
+ * Row is mutable, 'hashCode' is computed when key field is set and is the only field can't be modified.
+ *   
+ **/
 public class Row {
 
+	private int hashCode = Integer.MAX_VALUE;
 	private final IGenericField<?>[] fields;
 	
 	Row( ColumnsModel colModel ) throws RowsTypeException {
@@ -81,11 +86,17 @@ public class Row {
 		if ( !f.isNull() && !f.getType().equals(c.getType()) ) {
 			throw new RowsTypeException(String.format("Row with type:%s cannot set with type:%s",c.getType(),f.getType() ));
 		}
+		if (c.isKey()) {
+			this.hashCode = f.hashCode();
+		}
 		this.fields[c.getId()] = f;
 		return this;
 	}
 	
 	public Row clear( Column c ) throws RowsTypeException {
+		if (c.isKey()) {
+			throw new RowsTypeException("Key cannot be cleared!");
+		}
 		this.fields[c.getId()] = c.nullField();
 		return this;
 	}
@@ -177,10 +188,7 @@ public class Row {
 
 	@Override
 	public int hashCode() {
-		final int prime = 31;
-		int result = 1;
-		result = prime * result + Arrays.hashCode(fields);
-		return result;
+		return hashCode;
 	}
 
 	@Override
