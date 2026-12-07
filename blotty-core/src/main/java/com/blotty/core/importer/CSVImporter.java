@@ -79,7 +79,7 @@ public class CSVImporter implements Importer {
 		String modelId = "";
 
 		for ( String comment : comments ) {
-			String split[] = comment.split("=");
+			String split[] = comment.split("=", 2);
 			switch( split[0] ) {
 			case COMMENT_GENERATED: break;
 			case COMMENT_MODEL: 

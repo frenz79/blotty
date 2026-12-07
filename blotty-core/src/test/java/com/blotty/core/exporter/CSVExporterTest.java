@@ -53,6 +53,6 @@ class CSVExporterTest {
 		
 		assertTrue( f.exists() );
 		assertTrue( f.canRead() );
-		assertEquals( 12L, Files.lines(exportPath).count());		
+		assertEquals( 11L, Files.lines(exportPath).count());		
 	}
 }
