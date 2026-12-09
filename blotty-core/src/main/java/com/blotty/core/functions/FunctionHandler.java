@@ -18,20 +18,20 @@ public class FunctionHandler {
 			0L,
 			false,
 			null);
-			
+
 	public static enum ComputeStrategy {
 		PERIODIC,
 		ON_DEP_CHANGE,
 		ALWAYS
 	}
-	
+
 	public static record ComputeResult (
-		IGenericField<?> value,
-		long execTimeNanos,
-		boolean result,
-		Exception exception
-	) {/**/ }
-	
+			IGenericField<?> value,
+			long execTimeNanos,
+			boolean result,
+			Exception exception
+			) {/**/ }
+
 	private final String funcId;
 	private final ComputeFunc<?> computeFunc;
 	private final FunctionExecMetrics execMetrics;
@@ -42,11 +42,11 @@ public class FunctionHandler {
 	private boolean forceExecute;
 	private boolean initialized;
 	private ColumnsModel columnsModel;
-	
+
 	// Periodic
 	private Duration duration;	
 	private IGenericField<?> rowKey;
-	
+
 	public FunctionHandler(String funcId, ComputeFunc<IGenericField<?>> f) {
 		this.funcId = funcId;
 		this.computeFunc = f;
@@ -63,14 +63,13 @@ public class FunctionHandler {
 			throw new IllegalArgumentException("Function already initialized");
 		}
 		this.columnsModel = colsModel;
-		
+
 		int numCols = colsModel.getColumnsCount();
-		
+		computeDepSet = new BitSet(numCols);
+
 		for (int i=0; i<numCols; i++) {
 			Column c = colsModel.getColumn(i);
 			if (c.isComputable()) {
-				computeDepSet = new BitSet(numCols);
-				
 				for ( String dep : computeDep ) {
 					Column depCol = colsModel.getColumn(dep);
 					if (depCol==null) {
@@ -83,49 +82,53 @@ public class FunctionHandler {
 				}
 			}
 		}
-		
+
 		this.initialized = true;
 		return this;
 	}
-	
+
 	private boolean dependencyChanged( RowChange changes ) {
 		return changes!=null && computeDepSet.intersects(changes.modifiedCols());
 	}
-	
+
 	private boolean toBeComputed( RowChange changes ) {
 		return forceExecute 
-			|| computeStrategy==ComputeStrategy.ALWAYS 
-			|| (computeStrategy==ComputeStrategy.ON_DEP_CHANGE && dependencyChanged(changes));
+				|| computeStrategy==ComputeStrategy.ALWAYS 
+				|| (computeStrategy==ComputeStrategy.ON_DEP_CHANGE && dependencyChanged(changes));
 	}
-	
+
 	public ComputeResult compute( IGenericField<?>[] rowValues,	RowChange changes ) {
 		if (!initialized) {
 			throw new IllegalArgumentException("Function not initialized");
 		}
-		
+
 		if (toBeComputed(changes)) {
-			long startTime = System.nanoTime();
-			IGenericField<?> result = null;
-			Exception exception = null;
-			try {
-				result = this.computeFunc.compute(rowValues, columnsModel);
-			} catch (Exception ex) {
-				exception = ex;
-			} 
-			
-			long duration = System.nanoTime() - startTime;
-			
-			this.execMetrics.execDone(duration);
-			
-			return new ComputeResult(
+			return internalCompute(rowValues, changes);
+		}
+		return COMPUTE_RESULT_NOOP;			
+	}
+
+	// Called by PERIODIC task
+	ComputeResult internalCompute( IGenericField<?>[] rowValues, RowChange changes ) {
+		long startTime = System.nanoTime();
+		IGenericField<?> result = null;
+		Exception exception = null;
+		try {
+			result = this.computeFunc.compute(rowValues, columnsModel);
+		} catch (Exception ex) {
+			exception = ex;
+		} 
+
+		long duration = System.nanoTime() - startTime;			
+		this.execMetrics.execDone(duration);			
+		return new ComputeResult(
 				result,
 				duration,
 				(exception==null),
 				exception);	
-		}
-		return COMPUTE_RESULT_NOOP;			
+
 	}
-	
+
 	public String getFuncId() {
 		return funcId;
 	}
@@ -133,7 +136,7 @@ public class FunctionHandler {
 	public FunctionExecMetrics getExecMetrics() {
 		return execMetrics;
 	}	
-	
+
 	public Duration getDuration() {
 		return duration;
 	}
@@ -145,18 +148,18 @@ public class FunctionHandler {
 	public BitSet getComputeDepSet() {
 		return computeDepSet;
 	}
-	
+
 	public static Builder newBuilder(String funcId, ComputeFunc<IGenericField<?>> f) {
 		return new Builder(funcId, f);
 	}
 
 	public static class Builder {
 		private final FunctionHandler fa;
-		
+
 		public Builder( String funcId, ComputeFunc<IGenericField<?>> f ) {
 			this.fa = new FunctionHandler(funcId, f);
 		}
-		
+
 		public Builder dependsOn( String ... colNames  ) {
 			if (this.fa.computeDep==null) {
 				this.fa.computeDep = new ArrayList<>();
@@ -164,28 +167,28 @@ public class FunctionHandler {
 			this.fa.computeDep.addAll(List.of(colNames));
 			return this;				
 		}
-		
+
 		public Builder memoizable( boolean b ) {
 			this.fa.memoizable = b;
 			return this;				
 		}
-		
+
 		public Builder periodic( Duration d, IGenericField<?> rowKey ) {
 			setRecompute( ComputeStrategy.PERIODIC );
 			this.fa.duration = d;
 			this.fa.rowKey = rowKey; 
 			return this;				
 		}
-		
+
 		public Builder recomputeAlways( ) {
 			return setRecompute( ComputeStrategy.ALWAYS );
 		}
-		
+
 		public Builder recomputeOnRowChange(boolean forceExecute) {
 			this.fa.forceExecute = forceExecute;
 			return setRecompute( ComputeStrategy.ON_DEP_CHANGE );
 		}	
-		
+
 		private Builder setRecompute( ComputeStrategy s) {
 			if (this.fa.computeStrategy!=null) {
 				throw new IllegalArgumentException("Function has already a computeStrategy");
@@ -193,7 +196,7 @@ public class FunctionHandler {
 			this.fa.computeStrategy = s;
 			return this;				
 		}
-		
+
 		public FunctionHandler build() {
 			if (this.fa.computeStrategy==ComputeStrategy.PERIODIC && this.fa.duration==null) {
 				throw new IllegalArgumentException("Missing period value for a PERIODIC function");

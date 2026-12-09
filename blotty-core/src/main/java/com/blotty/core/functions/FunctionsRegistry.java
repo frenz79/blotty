@@ -12,7 +12,9 @@ import com.blotty.core.AbstractRowsModel;
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
+import com.blotty.core.functions.FunctionHandler.ComputeResult;
 import com.blotty.core.functions.FunctionHandler.ComputeStrategy;
+import com.blotty.core.rows.Row;
 import com.blotty.core.rows.Row.RowChange;
 import com.blotty.core.types.IGenericField;
 
@@ -58,16 +60,16 @@ public class FunctionsRegistry {
 		if (fa.getComputeStrategy()==ComputeStrategy.PERIODIC) {
 			this.periodicFunctions.add(fa);
 			scheduler.scheduleAtFixedRate(() -> {
-				IGenericField<?>[] rowValues = getRowValues(fa.getRowKey());
-				fa.compute(rowValues, RowChange.allChanged(0));				
+				Row row = rowsModel.getRow(fa.getRowKey());
+				ComputeResult ret = fa.internalCompute(row.getFields(), RowChange.allChanged(0));
+				if (ret.result()) {
+					// TODO
+					// row.updateWith( ret.value() );
+				}
 			}, 0, fa.getDuration().getSeconds(), TimeUnit.SECONDS);
 		}
 	}
 	
-	private IGenericField<?>[] getRowValues(IGenericField<?> rowKey) {
-		return rowsModel.getRow(rowKey).getFields();
-	}
-
 	public FunctionHandler getFunc(String name) {
 		return this.functions.get(name);
 	}

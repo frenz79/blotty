@@ -69,6 +69,8 @@ public abstract class AbstractDataModel {
 					ComputeResult ret = col.getComputeFunction().compute(r.getFields(), rw);
 					if (ret.result()) {
 						r.getFields()[col.getId()] = ret.value();
+					} else {
+						// TODO: thrown or trace computeError
 					}
 				}
 			}
