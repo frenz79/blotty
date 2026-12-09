@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import com.blotty.core.DataModel;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.exceptions.RowsModelException;
+import com.blotty.core.functions.ComputeFunc;
+import com.blotty.core.functions.FunctionHandler;
 import com.blotty.core.indexes.HashIndex;
 import com.blotty.core.query.v2.QueryPlannerV2;
 import com.blotty.core.rows.Row;
@@ -31,16 +33,26 @@ import com.blotty.core.types.impl.DoubleField;
 import com.blotty.core.types.impl.StringField;
 
 class ComputedColumnsTest {
-
-	private static ComputeFunc<DoubleField> midPriceFunc(AtomicInteger invocations) {
-		return (rowValues, colsModel) -> {
-			if (invocations != null) {
-				invocations.incrementAndGet();
+	
+	private FunctionHandler midPriceFunc() {
+		FunctionHandler fa = FunctionHandler.newBuilder("MID_PRICE_FUNC", new ComputeFunc<IGenericField<?>>() {
+			
+			@Override
+			public IGenericField<?> compute(IGenericField<?>[] rowValues, ColumnsModel colsModel) {
+				IGenericField<?> bidPrice = rowValues[colsModel.getColumn("BID").getId()];
+				IGenericField<?> askPrice = rowValues[colsModel.getColumn("ASK").getId()];
+				return DoubleField.of( mean(bidPrice.asBigDecimal(), askPrice.asBigDecimal()) );
 			}
-			BigDecimal bid = rowValues[colsModel.getColumn("BID").getId()].asBigDecimal();
-			BigDecimal ask = rowValues[colsModel.getColumn("ASK").getId()].asBigDecimal();
-			return DoubleField.of( bid.add(ask).divide(BigDecimal.valueOf(2.0), RoundingMode.HALF_UP).doubleValue() );
-		};
+			
+			private double mean(BigDecimal a, BigDecimal b) {
+				return a.add(b).divide(BigDecimal.valueOf(2)).doubleValue();
+			}
+		})
+		.dependsOn("BID_PRICE", "ASK_PRICE")
+		.memoizable(true)
+		.recomputeOnRowChange(false)
+		.build();
+		return fa;
 	}
 
 	@Test
@@ -49,9 +61,7 @@ class ComputedColumnsTest {
 			Column.newBuilder("MID")
 				.type(FieldType.DOUBLE_TYPE)
 				.enableStats()
-				.computable("mid", midPriceFunc(null))
-				.dependsOn("BID", "ASK")
-				.build()
+				.computable(midPriceFunc())
 				.build()
 		);
 
@@ -59,17 +69,14 @@ class ComputedColumnsTest {
 			Column.newBuilder("MID")
 				.type(FieldType.DOUBLE_TYPE)
 				.cacheable()
-				.computable("mid", midPriceFunc(null))
-				.dependsOn("BID", "ASK")
-				.build()
+				.computable(midPriceFunc())
 				.build()
 		);
 
 		assertThrows(ColumnsModelException.class, () ->
 			Column.newBuilder("MID")
 				.type(FieldType.DOUBLE_TYPE)
-				.computable("mid", midPriceFunc(null))
-				.build()
+				.computable(midPriceFunc())
 				.build()
 		);
 
@@ -79,8 +86,7 @@ class ComputedColumnsTest {
 				.add(Column.newBuilder("BID").type(FieldType.DOUBLE_TYPE))
 				.add(Column.newBuilder("MID")
 					.type(FieldType.DOUBLE_TYPE)
-					.computable("mid", midPriceFunc(null))
-					.dependsOn("BID", "UNKNOWN")
+					.computable(midPriceFunc())
 					.build())
 				.build()
 		);
@@ -92,13 +98,11 @@ class ComputedColumnsTest {
 				.add(Column.newBuilder("ASK").type(FieldType.DOUBLE_TYPE))
 				.add(Column.newBuilder("MID")
 					.type(FieldType.DOUBLE_TYPE)
-					.computable("mid", midPriceFunc(null))
-					.dependsOn("BID", "ASK")
+					.computable(midPriceFunc())
 					.build())
 				.add(Column.newBuilder("DERIVED")
 					.type(FieldType.DOUBLE_TYPE)
-					.computable("derived", (vals, cm) -> DoubleField.of(0.0))
-					.dependsOn("MID")
+					.computable(midPriceFunc())
 					.build())
 				.build()
 		);
@@ -115,8 +119,7 @@ class ComputedColumnsTest {
 			.add(Column.newBuilder("NOTE").type(FieldType.STRING_TYPE))
 			.add(Column.newBuilder("MID")
 				.type(FieldType.DOUBLE_TYPE)
-				.computable("mid", midPriceFunc(computeCount))
-				.dependsOn("BID", "ASK")
+				.computable(midPriceFunc())
 				.build())
 			.build();
 
@@ -168,8 +171,7 @@ class ComputedColumnsTest {
 			.add(Column.newBuilder("NOTE").type(FieldType.STRING_TYPE))
 			.add(Column.newBuilder("MID")
 				.type(FieldType.DOUBLE_TYPE)
-				.computable("mid", midPriceFunc(computeCount))
-				.dependsOn("BID", "ASK")
+				.computable(midPriceFunc())
 				.build())
 			.build();
 
@@ -202,8 +204,7 @@ class ComputedColumnsTest {
 			.add(Column.newBuilder("ASK").type(FieldType.DOUBLE_TYPE))
 			.add(Column.newBuilder("MID")
 				.type(FieldType.DOUBLE_TYPE)
-				.computable("mid", midPriceFunc(null))
-				.dependsOn("BID", "ASK")
+				.computable(midPriceFunc())
 				.build())
 			.build();
 

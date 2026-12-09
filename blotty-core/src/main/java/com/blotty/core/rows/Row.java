@@ -53,6 +53,13 @@ public class Row {
 			return modifiedCols.get(columnId);
 		}
 		
+		public static RowChange allChanged(int colsCount) {
+			return new RowChange(
+				new BitSet( colsCount ),
+				null
+			);
+		}
+		
 		// Count number of set bits before colId
 		public int resolveId(int colId) {
 			int counter = 0;

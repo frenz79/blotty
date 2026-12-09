@@ -18,6 +18,8 @@ import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
+import com.blotty.core.functions.FunctionHandler.ComputeResult;
+import com.blotty.core.functions.FunctionsRegistry;
 import com.blotty.core.indexes.AbstractIndex;
 import com.blotty.core.rows.Row;
 import com.blotty.core.rows.Row.RowChange;
@@ -29,43 +31,54 @@ public abstract class AbstractDataModel {
 	private final ColumnsModel columnsModel;
 	private final AbstractRowsModel rowsModel;
 	private final List<AbstractIndex<?>> indexes;
-	
+	private final FunctionsRegistry functionsRegistry;
+
 	public AbstractDataModel( String id, AbstractRowsModel rowsModel ) {
 		this.id = id;
 		this.columnsModel = rowsModel.getColumnsModel();
 		this.rowsModel = rowsModel;
 		this.indexes = new CopyOnWriteArrayList<>();
+		this.functionsRegistry = new FunctionsRegistry();
 	}
-	
+
 	public AbstractDataModel( AbstractRowsModel rowsModel ) {
 		this(UUID.randomUUID().toString(), rowsModel);
 	}
-	
+
 	public Row getRow(int i) {
 		return rowsModel.getRow(i);
 	}
-	
+
 	private void updateIndexesAndStats(Row ...rows) {
+		int colsCount = getColumnsModel().getColumnsCount();
+		RowChange rw = RowChange.allChanged(colsCount);
+		
 		for ( Row r : rows ) {
 			for ( AbstractIndex<?> idx : indexes ) {
 				idx.insert(r);
 			}
-			for ( int i=0; i<getColumnsModel().getColumnsCount(); i++) {
+			for ( int i=0; i<colsCount; i++) {
 				Column col = getColumnsModel().getColumn(i);
 				if (col.isEnabledStats()) {
 					IGenericField<?> oldValue = r.getFields()[i];
 					col.getStatistics().add(oldValue);
 				}
+				if (col.isComputable()) {
+					ComputeResult ret = col.getComputeFunction().compute(r.getFields(), columnsModel, rw);
+					if (ret.result()) {
+						r.getFields()[col.getId()] = ret.value();
+					}
+				}
 			}
 		}
 	}
-	
+
 	public AbstractDataModel addRow(Row r) throws RowsModelException {
 		rowsModel.addRow(r);
 		updateIndexesAndStats(r);
 		return this;
 	}
-	
+
 	public AbstractDataModel addRows(Row ...r) throws RowsModelException {
 		rowsModel.addRows(r);
 		updateIndexesAndStats(r);
@@ -75,17 +88,29 @@ public abstract class AbstractDataModel {
 	public AbstractDataModel addRow(Row.Builder r) throws RowsModelException {
 		return addRow(r.build());
 	}
-	
+
 	public RowChange updRow(Row r, boolean trackChanges) throws RowsModelException {
 		// Check to be done before mutating the row!
 		if (!trackChanges && !indexes.isEmpty()) {
 			throw new RowsModelException("Cannot refresh indexes when trackChanges is disabled");
 		}
-		
+
 		RowChange changes = rowsModel.updRow(r, trackChanges);
 		boolean hasComputedCols = getColumnsModel().hasComputedColumns();
 		Row storedRow = rowsModel.getRow(rowsModel.getKey(r));
-		
+
+		// Updated Computed values if any dependent column changed	
+		if (hasComputedCols) {
+			// Computed columns don't have statistics nor indexes!
+			for ( Column computedCol : getColumnsModel().getComputedColumns() ) {
+				ComputeResult ret = computedCol.getComputeFunction().compute(
+						storedRow.getFields(), columnsModel, changes);
+				if (ret.result()) {
+					storedRow.getFields()[computedCol.getId()] = ret.value();
+				}
+			}
+		}	
+
 		if (changes!=null) {	
 			for ( AbstractIndex<?> idx : indexes ) {
 				idx.update(storedRow, changes);	
@@ -99,37 +124,17 @@ public abstract class AbstractDataModel {
 					col.getStatistics().upd(storedRow.getFields()[colId], oldValue);
 				}				
 			}
-			// Updated Computed values if any dependent column changed	
-			if (hasComputedCols) {
-				// Computed columns don't have statistics nor indexes!
-				for ( Column computedCol : getColumnsModel().getComputedColumns() ) {
-					BitSet depCols = computedCol.getComputeDepSet();
-					if (depCols.intersects(modCols)) {
-						storedRow.getFields()[computedCol.getId()]
-							= computedCol.getComputeFunc().compute(storedRow.getFields(), columnsModel);
-					}
-				}
-			}			
-		} else {			
-			if (hasComputedCols) {
-				// When trackChanges is not set, computed cols are recalculated each time even if
-				// dependent cols didn't change.
-				// Triggered function still works..but it is inefficient
-				for ( Column computedCol : getColumnsModel().getComputedColumns() ) {
-					storedRow.getFields()[computedCol.getId()]
-						= computedCol.getComputeFunc().compute(storedRow.getFields(), columnsModel);
-				}
-			}
+
 		}
 		return changes;
 	}
-	
+
 	public AbstractDataModel delRow(Row delRow) throws RowsModelException {
 		Row r = rowsModel.getRow(rowsModel.getKey(delRow));
 		if (r == null) {
-		    throw new RowsModelException(String.format("Cannot find row with key:%s", rowsModel.getKey(delRow)));
+			throw new RowsModelException(String.format("Cannot find row with key:%s", rowsModel.getKey(delRow)));
 		}
-		
+
 		rowsModel.delRow(r);
 		for ( AbstractIndex<?> idx : indexes ) {
 			idx.delete(r);
@@ -143,15 +148,15 @@ public abstract class AbstractDataModel {
 		}
 		return this;
 	}
-	
+
 	public int getRowsCount() {
 		return rowsModel.getRowsCount();
 	}
-	
+
 	public void stream( IConsumer<Row> c ) throws RowsModelException, FilterExpressionException {
 		rowsModel.stream(c);
 	}
-	
+
 	public AbstractRowsModel getRowsModel() {
 		return rowsModel;
 	}
@@ -159,27 +164,27 @@ public abstract class AbstractDataModel {
 	public ColumnsModel getColumnsModel() {
 		return columnsModel;
 	}
-	
+
 	public String getId() {
 		return id;
 	}
-	
+
 	public void addIndex(AbstractIndex<?> i) throws RowsModelException, FilterExpressionException {
 		this.indexes.add(i);
 		i.build(rowsModel);
 	}
-	
+
 	public List<AbstractIndex<?>> getIndexes() {
 		return indexes;
 	}
-	
+
 	public boolean hasIndexes() {
 		return !indexes.isEmpty();
 	}
-	
+
 	public String dumpToString() throws RowsModelException, FilterExpressionException {
 		StringBuilder ret = new StringBuilder("Model name:").append(getId()).append("\n");
-		
+
 		int colsSize = 0;
 		for ( int i=0; i<columnsModel.getColumnsCount(); i++ ) {
 			Column c = columnsModel.getColumn(i);
@@ -187,7 +192,7 @@ public abstract class AbstractDataModel {
 				colsSize = c.getName().length();
 			}
 		}
-		
+
 		ret.append("|");
 		for ( int i=0; i<columnsModel.getColumnsCount(); i++ ) {
 			Column c = columnsModel.getColumn(i);
@@ -197,9 +202,9 @@ public abstract class AbstractDataModel {
 			}
 			ret.append("|");
 		}
-		
+
 		ret.append("\n");
-		
+
 		for ( int i=0; i<colsSize*columnsModel.getColumnsCount()+columnsModel.getColumnsCount()+1; i++ ) {
 			ret.append("-");
 		}
@@ -223,9 +228,9 @@ public abstract class AbstractDataModel {
 		});
 		return ret.toString();
 	}
-	
+
 	public boolean equivalent( AbstractDataModel o) {
 		return this.getColumnsModel().equivalent(o.getColumnsModel())
-			&& this.rowsModel.equivalent( o.rowsModel );
+				&& this.rowsModel.equivalent( o.rowsModel );
 	}
 }

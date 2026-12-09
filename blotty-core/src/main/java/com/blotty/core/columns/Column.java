@@ -8,15 +8,13 @@
  */
 package com.blotty.core.columns;
 
-import java.util.ArrayList;
-import java.util.BitSet;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.blotty.core.commons.exceptions.ColumnsModelException;
+import com.blotty.core.functions.FunctionHandler;
 import com.blotty.core.types.FieldType;
 import com.blotty.core.types.IGenericField;
 import com.blotty.core.types.impl.StringField;
@@ -36,10 +34,7 @@ public final class Column {
 	private ColumnStatistics statistics;
 	
 	// Only for computable columns
-	private String computeFuncId;
-	private ComputeFunc<?> computeFunc;
-	private List<String> computeDep;
-	private BitSet computeDepSet;
+	private FunctionHandler computeFunc;
 	
 	public Column( String n, boolean isKey ){
 		this.name = n;
@@ -149,8 +144,8 @@ public final class Column {
 		return computeFunc!=null;
 	}
 	
-	public String getComputeFuncId() {
-		return computeFuncId;
+	public FunctionHandler getComputeFunction() {
+		return computeFunc;
 	}	
 
 	public void setEnabledStats(boolean enabledStats) {
@@ -214,41 +209,15 @@ public final class Column {
 			this.col.properties.put(prop, v);
 			return this;
 		}
-		
-		public static class ComputableBuilder {
-			private final Column col;
-			private final Builder builder;
-			public ComputableBuilder(Builder builder, Column col ) {
-				this.col = col;
-				this.builder = builder;
-			}
-			
-			public ComputableBuilder dependsOn( String ... colNames  ) {
-				this.col.computeDep.addAll(List.of(colNames));
-				return this;				
-			}
-			
-			public Builder build() {
-				return builder;
-			}
-		}
-		
-		public ComputableBuilder computable(String computeFuncId, ComputeFunc<?> f) {
-			ComputableBuilder ret = new ComputableBuilder( this, col );
-			this.col.computeFunc = f;
-			this.col.computeFuncId = computeFuncId;
-			this.col.computeDep = new ArrayList<String>();
-			return ret;
+				
+		public Builder computable(FunctionHandler fa) {
+			this.col.computeFunc = fa;
+			return this;
 		}
 		
 		public Column build() throws ColumnsModelException {
 			if (col.isComputable() && (col.isEnabledStats() || col.isCacheable())) {
 				throw new ColumnsModelException("Computable columns cannot be cacheable nor have stats");
-			}
-			if (col.isComputable()) {
-				if (col.computeDep==null ||col.computeDep.isEmpty()) {
-					throw new ColumnsModelException("Computable columns must have columns dependencies set. Use 'dependsOn' method from ComputableBuilder");
-				}
 			}
 			if (col.enabledStats) {
 				this.col.statistics = new ColumnStatistics(col.type);
@@ -258,28 +227,6 @@ public final class Column {
 			}
 			return col;
 		}
-
-		// Meant to be used only in importers
-		public void setComputeDepSet(BitSet bs) {
-			this.col.setComputeDepSet(bs);
-		}
-	}
-
-	public List<String> getComputeDep() {
-		return computeDep;
-	}
-
-	public BitSet getComputeDepSet() {
-		return computeDepSet;
-	}
-
-	protected void setComputeDepSet(BitSet computeDepSet) {
-		this.computeDepSet = computeDepSet;
-		this.computeDep.clear();
-	}
-
-	public ComputeFunc<?> getComputeFunc() {
-		return computeFunc;
 	}
 
 	public boolean equivalent(Column o) {
@@ -288,7 +235,7 @@ public final class Column {
 			&& this.isComputable()==o.isComputable()
 			&& this.getId()==o.getId()
 			&& this.getType()==o.getType()
-			&& Objects.equals( this.getName(), o.getName())
-			&& Objects.equals( this.getComputeDepSet(), o.getComputeDepSet());
+			&& Objects.equals( this.getName(), o.getName());
+		//	&& Objects.equals( this.getComputeDepSet(), o.getComputeDepSet());
 	}
 }

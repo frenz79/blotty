@@ -1,5 +1,6 @@
-package com.blotty.core.columns;
+package com.blotty.core.functions;
 
+import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.types.IGenericField;
 
 @FunctionalInterface

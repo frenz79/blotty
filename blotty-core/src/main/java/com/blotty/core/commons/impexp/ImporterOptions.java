@@ -2,7 +2,7 @@ package com.blotty.core.commons.impexp;
 
 import java.util.List;
 
-import com.blotty.core.importer.ComputableFuncRegistry;
+import com.blotty.core.functions.FunctionsRegistry;
 import com.blotty.core.types.FieldType;
 
 public class ImporterOptions {
@@ -42,7 +42,7 @@ public class ImporterOptions {
 		this.useAutoHeaderGeneration = useAutoHeaderGeneration;
 	}
 
-	public ComputableFuncRegistry getComputableFuncRegistry() {
+	public FunctionsRegistry getComputableFuncRegistry() {
 		// TODO Auto-generated method stub
 		return null;
 	}

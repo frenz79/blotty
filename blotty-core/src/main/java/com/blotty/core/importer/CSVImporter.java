@@ -36,6 +36,7 @@ import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.impexp.Importer;
 import com.blotty.core.commons.impexp.ImporterOptions;
 import com.blotty.core.commons.impexp.ImporterResult;
+import com.blotty.core.functions.FunctionsRegistry;
 import com.blotty.core.query.v2.QueryPlannerV2;
 import com.blotty.core.rows.Row;
 import com.blotty.core.storage.InMemoryRowsModel;
@@ -44,7 +45,7 @@ import com.blotty.core.types.FieldType;
 public class CSVImporter implements Importer {
 
 	// NAME=aPK;ID=0;TYPE=STRING_TYPE;CACHEABLE=false;STATS=false;COMPUTABLE=false;COMPUTABLE_FUNC=null;DEPENDS_ON=;KEY=true;
-	private static Column buildColumn(String comment, ComputableFuncRegistry funcRegistry) throws ColumnsModelException {
+	private static Column buildColumn(String comment, FunctionsRegistry funcRegistry) throws ColumnsModelException {
 		String pairs[] = comment.split(";");
 		Map<String,String> pairsMap = new HashMap<>();
 
@@ -65,14 +66,14 @@ public class CSVImporter implements Importer {
 
 		if (Boolean.valueOf(pairsMap.get(COL_COMMENT_COMPUTABLE))) {
 			String funcName = pairsMap.get(COL_COMMENT_COMPUTABLE_FUNC);					
-			col.computable(funcName, funcRegistry.getFunction(funcName)).build();
+			col.computable(funcName, funcRegistry.getFunc(funcName)).build();
 			col.setComputeDepSet(unMarshall(pairsMap.get(COL_COMMENT_DEPENDS_ON)));
 		}
 
 		return col.build();
 	}
 
-	private static DataModel buildDataModel(List<String> comments, ComputableFuncRegistry funcRegistry) throws ColumnsModelException {
+	private static DataModel buildDataModel(List<String> comments, FunctionsRegistry funcRegistry) throws ColumnsModelException {
 		int totalRows = 0;
 		String modelId = "";
 
