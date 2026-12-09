@@ -1,7 +1,6 @@
 package com.blotty.core.functions;
 
 import java.time.Duration;
-import java.time.Period;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
@@ -84,6 +83,8 @@ public class FunctionHandler {
 				}
 			}
 		}
+		
+		this.initialized = true;
 		return this;
 	}
 	
@@ -111,9 +112,14 @@ public class FunctionHandler {
 			} catch (Exception ex) {
 				exception = ex;
 			} 
+			
+			long duration = System.nanoTime() - startTime;
+			
+			this.execMetrics.execDone(duration);
+			
 			return new ComputeResult(
 				result,
-				System.nanoTime() - startTime,
+				duration,
 				(exception==null),
 				exception);	
 		}

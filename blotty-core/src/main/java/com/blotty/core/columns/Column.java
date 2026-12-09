@@ -215,6 +215,10 @@ public final class Column {
 			return this;
 		}
 		
+		public Builder computable(FunctionHandler.Builder fa) {
+			return computable(fa.build());
+		}
+		
 		public Column build() throws ColumnsModelException {
 			if (col.isComputable() && (col.isEnabledStats() || col.isCacheable())) {
 				throw new ColumnsModelException("Computable columns cannot be cacheable nor have stats");

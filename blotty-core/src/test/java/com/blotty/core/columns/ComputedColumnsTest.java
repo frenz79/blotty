@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
@@ -33,26 +32,37 @@ import com.blotty.core.types.impl.DoubleField;
 import com.blotty.core.types.impl.StringField;
 
 class ComputedColumnsTest {
-	
+
 	private FunctionHandler midPriceFunc() {
-		FunctionHandler fa = FunctionHandler.newBuilder("MID_PRICE_FUNC", new ComputeFunc<IGenericField<?>>() {
-			
+		return midPriceFunc(null, false);
+	}
+
+	private FunctionHandler midPriceFunc(AtomicInteger counter, boolean recomputeAlways) {
+		FunctionHandler.Builder builder = FunctionHandler.newBuilder("MID_PRICE_FUNC", new ComputeFunc<IGenericField<?>>() {
+
 			@Override
 			public IGenericField<?> compute(IGenericField<?>[] rowValues, ColumnsModel colsModel) {
+				if (counter != null) {
+					counter.incrementAndGet();
+				}
 				IGenericField<?> bidPrice = rowValues[colsModel.getColumn("BID").getId()];
 				IGenericField<?> askPrice = rowValues[colsModel.getColumn("ASK").getId()];
-				return DoubleField.of( mean(bidPrice.asBigDecimal(), askPrice.asBigDecimal()) );
+				return DoubleField.of(mean(bidPrice.asBigDecimal(), askPrice.asBigDecimal()));
 			}
-			
+
 			private double mean(BigDecimal a, BigDecimal b) {
 				return a.add(b).divide(BigDecimal.valueOf(2)).doubleValue();
 			}
 		})
-		.dependsOn("BID_PRICE", "ASK_PRICE")
-		.memoizable(true)
-		.recomputeOnRowChange(false)
-		.build();
-		return fa;
+		.dependsOn("BID", "ASK")
+		.memoizable(true);
+
+		if (recomputeAlways) {
+			builder.recomputeAlways();
+		} else {
+			builder.recomputeOnRowChange(false);
+		}
+		return builder.build();
 	}
 
 	@Test
@@ -73,38 +83,43 @@ class ComputedColumnsTest {
 				.build()
 		);
 
-		assertThrows(ColumnsModelException.class, () ->
-			Column.newBuilder("MID")
+		assertThrows(IllegalArgumentException.class, () ->
+			FunctionHandler.newBuilder("NO_DEPS", (vals, cm) -> DoubleField.of(0.0))
+				.recomputeOnRowChange(false)
+				.build()
+		);
+
+		ColumnsModel unknownDepCols = ColumnsModel.newBuilder()
+			.add(Column.newBuilder("PK", true).type(FieldType.STRING_TYPE))
+			.add(Column.newBuilder("BID").type(FieldType.DOUBLE_TYPE))
+			.add(Column.newBuilder("MID")
 				.type(FieldType.DOUBLE_TYPE)
 				.computable(midPriceFunc())
-				.build()
+				.build())
+			.build();
+		assertThrows(ColumnsModelException.class, () ->
+			new DataModel(new InMemoryRowsModel(unknownDepCols), new QueryPlannerV2())
 		);
 
+		FunctionHandler derivedFunc = FunctionHandler.newBuilder("DERIVED_FUNC", (vals, cm) -> DoubleField.of(0.0))
+			.dependsOn("MID")
+			.recomputeOnRowChange(false)
+			.build();
+		ColumnsModel chainedComputedCols = ColumnsModel.newBuilder()
+			.add(Column.newBuilder("PK", true).type(FieldType.STRING_TYPE))
+			.add(Column.newBuilder("BID").type(FieldType.DOUBLE_TYPE))
+			.add(Column.newBuilder("ASK").type(FieldType.DOUBLE_TYPE))
+			.add(Column.newBuilder("MID")
+				.type(FieldType.DOUBLE_TYPE)
+				.computable(midPriceFunc())
+				.build())
+			.add(Column.newBuilder("DERIVED")
+				.type(FieldType.DOUBLE_TYPE)
+				.computable(derivedFunc)
+				.build())
+			.build();
 		assertThrows(ColumnsModelException.class, () ->
-			ColumnsModel.newBuilder()
-				.add(Column.newBuilder("PK", true).type(FieldType.STRING_TYPE))
-				.add(Column.newBuilder("BID").type(FieldType.DOUBLE_TYPE))
-				.add(Column.newBuilder("MID")
-					.type(FieldType.DOUBLE_TYPE)
-					.computable(midPriceFunc())
-					.build())
-				.build()
-		);
-
-		assertThrows(ColumnsModelException.class, () ->
-			ColumnsModel.newBuilder()
-				.add(Column.newBuilder("PK", true).type(FieldType.STRING_TYPE))
-				.add(Column.newBuilder("BID").type(FieldType.DOUBLE_TYPE))
-				.add(Column.newBuilder("ASK").type(FieldType.DOUBLE_TYPE))
-				.add(Column.newBuilder("MID")
-					.type(FieldType.DOUBLE_TYPE)
-					.computable(midPriceFunc())
-					.build())
-				.add(Column.newBuilder("DERIVED")
-					.type(FieldType.DOUBLE_TYPE)
-					.computable(midPriceFunc())
-					.build())
-				.build()
+			new DataModel(new InMemoryRowsModel(chainedComputedCols), new QueryPlannerV2())
 		);
 	}
 
@@ -119,7 +134,7 @@ class ComputedColumnsTest {
 			.add(Column.newBuilder("NOTE").type(FieldType.STRING_TYPE))
 			.add(Column.newBuilder("MID")
 				.type(FieldType.DOUBLE_TYPE)
-				.computable(midPriceFunc())
+				.computable(midPriceFunc(computeCount, false))
 				.build())
 			.build();
 
@@ -132,9 +147,10 @@ class ComputedColumnsTest {
 			.set(cols.getColumn("BID"), 1.10)
 			.set(cols.getColumn("ASK"), 1.20)
 			.set("NOTE", "v1")
-			.set(cols.getColumn("MID"), 1.15)
 			.build();
 		model.addRow(initial);
+		assertEquals(1, computeCount.get());
+		assertEquals(DoubleField.of(1.15), model.getRow(0).getFields()[cols.getColumn("MID").getId()]);
 
 		// Unrelated column update should NOT trigger recomputation
 		Row unrelatedUpdate = Row.newBuilder(cols)
@@ -145,7 +161,7 @@ class ComputedColumnsTest {
 			.set(cols.getColumn("MID"), 1.15)
 			.build();
 		model.updRow(unrelatedUpdate, true);
-		assertEquals(0, computeCount.get());
+		assertEquals(1, computeCount.get());
 		assertEquals(DoubleField.of(1.15), model.getRow(0).getFields()[cols.getColumn("MID").getId()]);
 
 		// Dependency column update SHOULD trigger recomputation
@@ -156,7 +172,8 @@ class ComputedColumnsTest {
 			.set("NOTE", "v2")
 			.build();
 		model.updRow(depUpdate, true);
-		assertEquals(1, computeCount.get());
+		assertEquals(2, computeCount.get());
+		assertEquals(2, cols.getColumn("MID").getComputeFunction().getExecMetrics().getExecCounter());
 		assertEquals(DoubleField.of(1.40), model.getRow(0).getFields()[cols.getColumn("MID").getId()]);
 	}
 
@@ -171,7 +188,7 @@ class ComputedColumnsTest {
 			.add(Column.newBuilder("NOTE").type(FieldType.STRING_TYPE))
 			.add(Column.newBuilder("MID")
 				.type(FieldType.DOUBLE_TYPE)
-				.computable(midPriceFunc())
+				.computable(midPriceFunc(computeCount, true))
 				.build())
 			.build();
 
@@ -182,8 +199,9 @@ class ComputedColumnsTest {
 			.set(cols.getColumn("ASK"), 1.40)
 			.set("NOTE", "v1")
 			.build());
+		assertEquals(1, computeCount.get());
 
-		// Even when only NOTE changes, trackChanges=false recomputes all computed columns
+		// Even when only NOTE changes and trackChanges=false, recomputeAlways() recomputes on every update
 		model.updRow(Row.newBuilder(cols)
 			.set("PK", "GBPUSD")
 			.set(cols.getColumn("BID"), 1.20)
@@ -191,7 +209,7 @@ class ComputedColumnsTest {
 			.set("NOTE", "v2")
 			.build(), false);
 
-		assertEquals(1, computeCount.get());
+		assertEquals(2, computeCount.get());
 		IGenericField<?> mid = model.getRowsModel().getRow(StringField.of("GBPUSD")).getFields()[cols.getColumn("MID").getId()];
 		assertEquals(DoubleField.of(1.30), mid);
 	}

@@ -9,6 +9,7 @@
 package com.blotty.core;
 
 import com.blotty.core.commons.IListener;
+import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.modifiers.filters.FilterExpression;
@@ -30,12 +31,7 @@ public class DataModelView extends AbstractDataModel implements IListener<Abstra
 	private final DataModel parentDataModel;
 	private final AbstractQueryPlanner queryPlanner;
 	
-	/*
-	public DataModelView(String id, QueryDefinition queryDef, DataModel parentDataModel) throws RowsModelException, FilterExpressionException {
-		this(id, queryDef, parentDataModel, new QueryPlannerV1());
-	}
-	*/
-	public DataModelView(String id, QueryDefinition queryDef, DataModel parentDataModel, AbstractQueryPlanner queryPlanner) throws RowsModelException, FilterExpressionException {
+	public DataModelView(String id, QueryDefinition queryDef, DataModel parentDataModel, AbstractQueryPlanner queryPlanner) throws RowsModelException, FilterExpressionException, ColumnsModelException {
 		super(id, new InMemoryRowsModel(parentDataModel.getColumnsModel()));
 		this.queryDef = queryDef;
 		this.parentDataModel = parentDataModel;

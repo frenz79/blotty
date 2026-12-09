@@ -54,8 +54,10 @@ public class Row {
 		}
 		
 		public static RowChange allChanged(int colsCount) {
+			BitSet modifiedCols = new BitSet(colsCount);
+			modifiedCols.set(0, colsCount);
 			return new RowChange(
-				new BitSet( colsCount ),
+				modifiedCols,
 				null
 			);
 		}

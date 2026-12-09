@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.blotty.core.commons.IListener;
+import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.query.AbstractQueryPlanner;
@@ -28,22 +29,22 @@ public class DataModel extends AbstractDataModel {
 	private Map<String,IListener<AbstractRowEvent>> rowsEventListeners = new ConcurrentHashMap<>();
 	private final AbstractQueryPlanner defaultQueryPlanner;
 	
-	public DataModel( AbstractRowsModel rowsModel, AbstractQueryPlanner queryPlanner ) {
+	public DataModel( AbstractRowsModel rowsModel, AbstractQueryPlanner queryPlanner ) throws ColumnsModelException {
 		super(rowsModel);
 		this.defaultQueryPlanner = queryPlanner;
 	}
 	
-	public DataModel( String id, AbstractRowsModel rowsModel, AbstractQueryPlanner queryPlanner ) {
+	public DataModel( String id, AbstractRowsModel rowsModel, AbstractQueryPlanner queryPlanner ) throws ColumnsModelException {
 		super(id, rowsModel);
 		this.defaultQueryPlanner = queryPlanner;
 	}
 		
-	public DataModelView createView( String viewId, QueryDefinition queryDef, AbstractQueryPlanner aQueryPlanner ) throws RowsModelException, FilterExpressionException {
+	public DataModelView createView( String viewId, QueryDefinition queryDef, AbstractQueryPlanner aQueryPlanner ) throws RowsModelException, FilterExpressionException, ColumnsModelException {
 		DataModelView view = new DataModelView( viewId, queryDef, this, aQueryPlanner );
 		return view;
 	}
 	
-	public DataModelView createView( String viewId, QueryDefinition queryDef ) throws RowsModelException, FilterExpressionException {
+	public DataModelView createView( String viewId, QueryDefinition queryDef ) throws RowsModelException, FilterExpressionException, ColumnsModelException {
 		return createView( viewId, queryDef, defaultQueryPlanner );
 	}
 	

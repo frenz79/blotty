@@ -16,6 +16,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.IConsumer;
+import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.functions.FunctionHandler.ComputeResult;
@@ -33,15 +34,16 @@ public abstract class AbstractDataModel {
 	private final List<AbstractIndex<?>> indexes;
 	private final FunctionsRegistry functionsRegistry;
 
-	public AbstractDataModel( String id, AbstractRowsModel rowsModel ) {
+	public AbstractDataModel( String id, AbstractRowsModel rowsModel ) throws ColumnsModelException {
 		this.id = id;
 		this.columnsModel = rowsModel.getColumnsModel();
 		this.rowsModel = rowsModel;
 		this.indexes = new CopyOnWriteArrayList<>();
-		this.functionsRegistry = new FunctionsRegistry(rowsModel);
+		this.functionsRegistry = new FunctionsRegistry(rowsModel)
+			.initialize(columnsModel);
 	}
 
-	public AbstractDataModel( AbstractRowsModel rowsModel ) {
+	public AbstractDataModel( AbstractRowsModel rowsModel ) throws ColumnsModelException {
 		this(UUID.randomUUID().toString(), rowsModel);
 	}
 
