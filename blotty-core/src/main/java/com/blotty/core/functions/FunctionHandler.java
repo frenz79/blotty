@@ -40,7 +40,7 @@ public class FunctionHandler {
 	private Period period;	
 	private List<String> computeDep;
 	private BitSet computeDepSet;
-	private boolean neverFailCompute;
+	private boolean forceExecute;
 	private boolean initialized;
 	
 	public FunctionHandler(String funcId, ComputeFunc<IGenericField<?>> f) {
@@ -48,10 +48,10 @@ public class FunctionHandler {
 		this.computeFunc = f;
 		this.execMetrics = new FunctionExecMetrics();
 		// Default values
-		this.computeStrategy = ComputeStrategy.ON_DEP_CHANGE;
+		this.computeStrategy = null;
 		this.memoizable = true;
 		this.initialized = false;
-		this.neverFailCompute = true;
+		this.forceExecute = false;
 	}
 
 	public FunctionHandler initialize( ColumnsModel colsModel ) throws ColumnsModelException {
@@ -75,7 +75,6 @@ public class FunctionHandler {
 					}
 					computeDepSet.set(depCol.getId());
 				}
-				colsModel.getComputedColumns().add(c);
 			}
 		}
 		return this;
@@ -86,7 +85,7 @@ public class FunctionHandler {
 	}
 	
 	private boolean toBeComputed( RowChange changes ) {
-		return neverFailCompute 
+		return forceExecute 
 			|| computeStrategy==ComputeStrategy.ALWAYS 
 			|| (computeStrategy==ComputeStrategy.ON_DEP_CHANGE && dependencyChanged(changes));
 	}
@@ -101,14 +100,14 @@ public class FunctionHandler {
 			IGenericField<?> result = null;
 			Exception exception = null;
 			try {
-				this.computeFunc.compute(rowValues, colsModel);
+				result = this.computeFunc.compute(rowValues, colsModel);
 			} catch (Exception ex) {
 				exception = ex;
 			} 
 			return new ComputeResult(
 				result,
 				System.nanoTime() - startTime,
-				(exception!=null),
+				(exception==null),
 				exception);	
 		}
 		return COMPUTE_RESULT_NOOP;			
@@ -168,8 +167,8 @@ public class FunctionHandler {
 			return setRecompute( ComputeStrategy.ALWAYS );
 		}
 		
-		public Builder recomputeOnRowChange(boolean failCompute) {
-			this.fa.neverFailCompute = !failCompute;
+		public Builder recomputeOnRowChange(boolean forceExecute) {
+			this.fa.forceExecute = forceExecute;
 			return setRecompute( ComputeStrategy.ON_DEP_CHANGE );
 		}	
 		

@@ -73,6 +73,10 @@ public class ColumnsModel {
 				}
 				model.key = col;
 			}
+			if ( col.isComputable() ) {
+				model.computedColumns.add(col);
+			}
+			
 			return this;
 		}
 				
