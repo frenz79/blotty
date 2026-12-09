@@ -38,7 +38,7 @@ public abstract class AbstractDataModel {
 		this.columnsModel = rowsModel.getColumnsModel();
 		this.rowsModel = rowsModel;
 		this.indexes = new CopyOnWriteArrayList<>();
-		this.functionsRegistry = new FunctionsRegistry();
+		this.functionsRegistry = new FunctionsRegistry(rowsModel);
 	}
 
 	public AbstractDataModel( AbstractRowsModel rowsModel ) {
@@ -64,7 +64,7 @@ public abstract class AbstractDataModel {
 					col.getStatistics().add(oldValue);
 				}
 				if (col.isComputable()) {
-					ComputeResult ret = col.getComputeFunction().compute(r.getFields(), columnsModel, rw);
+					ComputeResult ret = col.getComputeFunction().compute(r.getFields(), rw);
 					if (ret.result()) {
 						r.getFields()[col.getId()] = ret.value();
 					}
@@ -104,7 +104,7 @@ public abstract class AbstractDataModel {
 			// Computed columns don't have statistics nor indexes!
 			for ( Column computedCol : getColumnsModel().getComputedColumns() ) {
 				ComputeResult ret = computedCol.getComputeFunction().compute(
-						storedRow.getFields(), columnsModel, changes);
+						storedRow.getFields(), changes);
 				if (ret.result()) {
 					storedRow.getFields()[computedCol.getId()] = ret.value();
 				}

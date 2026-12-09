@@ -66,8 +66,8 @@ public class CSVImporter implements Importer {
 
 		if (Boolean.valueOf(pairsMap.get(COL_COMMENT_COMPUTABLE))) {
 			String funcName = pairsMap.get(COL_COMMENT_COMPUTABLE_FUNC);					
-			col.computable(funcName, funcRegistry.getFunc(funcName)).build();
-			col.setComputeDepSet(unMarshall(pairsMap.get(COL_COMMENT_DEPENDS_ON)));
+			col.computable(funcRegistry.getFunc(funcName)).build();
+		//	col.setComputeDepSet(unMarshall(pairsMap.get(COL_COMMENT_DEPENDS_ON)));
 		}
 
 		return col.build();

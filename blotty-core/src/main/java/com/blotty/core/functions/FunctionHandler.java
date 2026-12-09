@@ -1,5 +1,6 @@
 package com.blotty.core.functions;
 
+import java.time.Duration;
 import java.time.Period;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -37,11 +38,15 @@ public class FunctionHandler {
 	private final FunctionExecMetrics execMetrics;
 	private ComputeStrategy computeStrategy;
 	private boolean memoizable;
-	private Period period;	
 	private List<String> computeDep;
 	private BitSet computeDepSet;
 	private boolean forceExecute;
 	private boolean initialized;
+	private ColumnsModel columnsModel;
+	
+	// Periodic
+	private Duration duration;	
+	private IGenericField<?> rowKey;
 	
 	public FunctionHandler(String funcId, ComputeFunc<IGenericField<?>> f) {
 		this.funcId = funcId;
@@ -58,6 +63,8 @@ public class FunctionHandler {
 		if (initialized) {
 			throw new IllegalArgumentException("Function already initialized");
 		}
+		this.columnsModel = colsModel;
+		
 		int numCols = colsModel.getColumnsCount();
 		
 		for (int i=0; i<numCols; i++) {
@@ -90,7 +97,7 @@ public class FunctionHandler {
 			|| (computeStrategy==ComputeStrategy.ON_DEP_CHANGE && dependencyChanged(changes));
 	}
 	
-	public ComputeResult compute( IGenericField<?>[] rowValues,	ColumnsModel colsModel, RowChange changes ) {
+	public ComputeResult compute( IGenericField<?>[] rowValues,	RowChange changes ) {
 		if (!initialized) {
 			throw new IllegalArgumentException("Function not initialized");
 		}
@@ -100,7 +107,7 @@ public class FunctionHandler {
 			IGenericField<?> result = null;
 			Exception exception = null;
 			try {
-				result = this.computeFunc.compute(rowValues, colsModel);
+				result = this.computeFunc.compute(rowValues, columnsModel);
 			} catch (Exception ex) {
 				exception = ex;
 			} 
@@ -121,8 +128,8 @@ public class FunctionHandler {
 		return execMetrics;
 	}	
 	
-	public Period getPeriod() {
-		return period;
+	public Duration getDuration() {
+		return duration;
 	}
 
 	public boolean isMemoizable() {
@@ -157,9 +164,10 @@ public class FunctionHandler {
 			return this;				
 		}
 		
-		public Builder periodic( Period p ) {
+		public Builder periodic( Duration d, IGenericField<?> rowKey ) {
 			setRecompute( ComputeStrategy.PERIODIC );
-			this.fa.period = p;
+			this.fa.duration = d;
+			this.fa.rowKey = rowKey; 
 			return this;				
 		}
 		
@@ -181,7 +189,7 @@ public class FunctionHandler {
 		}
 		
 		public FunctionHandler build() {
-			if (this.fa.computeStrategy==ComputeStrategy.PERIODIC && this.fa.period==null) {
+			if (this.fa.computeStrategy==ComputeStrategy.PERIODIC && this.fa.duration==null) {
 				throw new IllegalArgumentException("Missing period value for a PERIODIC function");
 			}
 			if (this.fa.computeDep==null ||this.fa.computeDep.isEmpty()) {
@@ -189,5 +197,21 @@ public class FunctionHandler {
 			}
 			return fa;
 		}
+	}
+
+	ComputeStrategy getComputeStrategy() {
+		return computeStrategy;
+	}
+
+	public ColumnsModel getColumnsModel() {
+		return columnsModel;
+	}
+
+	public void setColumnsModel(ColumnsModel columnsModel) {
+		this.columnsModel = columnsModel;
+	}
+
+	public IGenericField<?> getRowKey() {
+		return rowKey;
 	}
 }

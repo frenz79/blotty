@@ -50,8 +50,8 @@ public class CSVExporter implements Exporter {
 				COL_COMMENT_CACHEABLE+"="+col.isCacheable()+";"+
 				COL_COMMENT_STATS+"="+col.isEnabledStats()+";"+
 				COL_COMMENT_COMPUTABLE+"="+col.isComputable()+";"+
-				COL_COMMENT_COMPUTABLE_FUNC+"="+col.getComputeFuncId()+";"+
-				COL_COMMENT_DEPENDS_ON+"="+marshall(col.getComputeDepSet())+";"+
+				COL_COMMENT_COMPUTABLE_FUNC+"="+col.getComputeFunction().getFuncId()+";"+
+				COL_COMMENT_DEPENDS_ON+"="+marshall(col.getComputeFunction().getComputeDepSet())+";"+
 				COL_COMMENT_KEY+"="+col.isKey()+";";
 	}
 	
