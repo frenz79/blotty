@@ -128,12 +128,15 @@ public class FunctionHandler {
 				// TODO: log error!
 			}
 		} else {
+			if ( cmpResult.value()==null ) {
+				throw new IllegalArgumentException("Function:%s returned NULL value");
+			} 
 			if ( cmpResult.value().getType()!= targetColumn.getType() ) {
 				throw new IllegalArgumentException("Function:%s returned type:%s instead of the correct type:%s"
 					.formatted(funcId, String.valueOf(cmpResult.value().getType()), String.valueOf(targetColumn.getType())));
 			} else {
 				rowValues[targetColumn.getId()] = cmpResult.value();
-			}
+			}			
 		}
 		return cmpResult;
 	}

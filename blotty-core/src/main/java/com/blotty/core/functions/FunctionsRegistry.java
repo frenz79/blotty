@@ -1,6 +1,5 @@
 package com.blotty.core.functions;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +19,6 @@ public class FunctionsRegistry {
 	private static final long DEFAULT_INITIAL_DELAY_SEC = 1L;
 	
 	private final Map<String,FunctionHandler> functions = new HashMap<>();
-	private final List<FunctionHandler> periodicFunctions = new ArrayList<>();
 	private final ScheduledExecutorService scheduler;
 	private final AbstractRowsModel rowsModel;
 	private boolean initialized = false;
@@ -39,8 +37,7 @@ public class FunctionsRegistry {
 			throw new IllegalArgumentException("Function already initialized");
 		}
 		for (Column col: colsModel.getComputedColumns()) {
-			registerFunc(col.getComputeFunction())
-				.initialize(colsModel);
+			registerFunc(col.getComputeFunction().initialize(colsModel));
 		}
 		this.initialized = true;
 		return this;
@@ -57,7 +54,6 @@ public class FunctionsRegistry {
 		this.functions.put(fa.getFuncId(), fa);
 		
 		if (fa.getComputeStrategy()==ComputeStrategy.PERIODIC) {
-			this.periodicFunctions.add(fa);
 			scheduler.scheduleAtFixedRate(() -> {	
 				try {
 					rowsModel.stream( row -> {

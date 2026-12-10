@@ -21,7 +21,6 @@ import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
-import com.blotty.core.functions.FunctionHandler.ComputeResult;
 import com.blotty.core.functions.FunctionsRegistry;
 import com.blotty.core.indexes.AbstractIndex;
 import com.blotty.core.rows.Row;
@@ -49,10 +48,6 @@ public abstract class AbstractDataModel {
 			.initialize(columnsModel);
 	}
 
-	private void buildAndInitializeFuctionsRegistry() {
-		
-	}
-	
 	public AbstractDataModel( AbstractRowsModel rowsModel ) throws ColumnsModelException {
 		this(UUID.randomUUID().toString(), rowsModel, Executors.newScheduledThreadPool(1));
 	}
@@ -76,12 +71,7 @@ public abstract class AbstractDataModel {
 					col.getStatistics().add(oldValue);
 				}
 				if (col.isComputable()) {
-					ComputeResult ret = col.getComputeFunction().compute(r.getFields(), rw);
-					if (ret.result()) {
-						r.getFields()[col.getId()] = ret.value();
-					} else {
-						// TODO: thrown or trace computeError
-					}
+					col.getComputeFunction().compute(r.getFields(), rw);
 				}
 			}
 		}
