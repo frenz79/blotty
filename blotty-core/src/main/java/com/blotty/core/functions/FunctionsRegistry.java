@@ -17,6 +17,8 @@ import com.blotty.core.functions.FunctionHandler.ComputeStrategy;
 
 public class FunctionsRegistry {
 
+	private static final long DEFAULT_INITIAL_DELAY_SEC = 1L;
+	
 	private final Map<String,FunctionHandler> functions = new HashMap<>();
 	private final List<FunctionHandler> periodicFunctions = new ArrayList<>();
 	private final ScheduledExecutorService scheduler;
@@ -37,7 +39,8 @@ public class FunctionsRegistry {
 			throw new IllegalArgumentException("Function already initialized");
 		}
 		for (Column col: colsModel.getComputedColumns()) {
-			registerFunc(col.getComputeFunction()).initialize(colsModel);
+			registerFunc(col.getComputeFunction())
+				.initialize(colsModel);
 		}
 		this.initialized = true;
 		return this;
@@ -66,7 +69,7 @@ public class FunctionsRegistry {
 				} catch (Exception e) {
 					traceError(ComputeResult.error(e));
 				} 								
-			}, 0, fa.getDuration().getSeconds(), TimeUnit.SECONDS);
+			}, DEFAULT_INITIAL_DELAY_SEC, fa.getDuration().getSeconds(), TimeUnit.SECONDS);
 		}
 		
 		fa.setRegistry(this);

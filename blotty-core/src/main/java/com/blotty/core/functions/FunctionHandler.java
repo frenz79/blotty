@@ -76,6 +76,9 @@ public class FunctionHandler {
 		if (initialized) {
 			throw new IllegalArgumentException("Function already initialized");
 		}
+		if (computeDep==null) {
+			throw new ColumnsModelException("NULL computeDep in ColumnsModel");
+		}
 		this.columnsModel = colsModel;
 
 		int numCols = colsModel.getColumnsCount();
@@ -109,29 +112,33 @@ public class FunctionHandler {
 		if (!initialized) {
 			throw new IllegalArgumentException("Function not initialized");
 		}
-
 		if (toBeComputed(changes)) {
-			ComputeResult cmpResult = internalCompute(rowValues);
-			if (!cmpResult.result()) {
-				if (registry!=null) {
-					registry.traceError(cmpResult);
-				} else {
-					// TODO: log error!
-				}
-			} else {
-				if ( cmpResult.value().getType()!= targetColumn.getType() ) {
-					throw new IllegalArgumentException("Function:%s returned type:%s instead of the correct type:%s"
-						.formatted(funcId, String.valueOf(cmpResult.value().getType()), String.valueOf(targetColumn.getType())));
-				} else {
-					rowValues[targetColumn.getId()] = cmpResult.value();
-				}
-			}
+			return internalCompute(rowValues);
 		}
 		return COMPUTE_RESULT_NOOP;			
 	}
 
 	// Called by PERIODIC task
 	ComputeResult internalCompute( IGenericField<?>[] rowValues ) {
+		ComputeResult cmpResult = doCompute(rowValues);
+		if (!cmpResult.result()) {
+			if (registry!=null) {
+				registry.traceError(cmpResult);
+			} else {
+				// TODO: log error!
+			}
+		} else {
+			if ( cmpResult.value().getType()!= targetColumn.getType() ) {
+				throw new IllegalArgumentException("Function:%s returned type:%s instead of the correct type:%s"
+					.formatted(funcId, String.valueOf(cmpResult.value().getType()), String.valueOf(targetColumn.getType())));
+			} else {
+				rowValues[targetColumn.getId()] = cmpResult.value();
+			}
+		}
+		return cmpResult;
+	}
+	
+	private final ComputeResult doCompute( IGenericField<?>[] rowValues ) {
 		long startTime = System.nanoTime();
 		IGenericField<?> result = null;
 		Exception exception = null;
