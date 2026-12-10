@@ -7,7 +7,7 @@ import com.blotty.core.query.models.FullScanSource;
 
 public abstract class AbstractQueryPlanner {
 	
-	protected abstract QueryPlan apply(QueryDefinition queryDef, AbstractDataModel model)
+	protected abstract QueryPlan apply( QueryDefinition queryDef, AbstractDataModel model)
 			throws RowsModelException, FilterExpressionException;
 
 	public QueryPlan plan( QueryDefinition queryDef, AbstractDataModel model) 

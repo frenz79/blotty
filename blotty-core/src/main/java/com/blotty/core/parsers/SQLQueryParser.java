@@ -87,7 +87,7 @@ public class SQLQueryParser {
 	 * After parsing, the root node is wrapped inside a FilterExpression
 	 * and stored inside a QueryDefinition.
 	 */
-	public QueryDefinition parse(ColumnsModel columns,	String query)throws FilterExpressionException, RowsTypeException {
+	public QueryDefinition parse(ColumnsModel columns, String query )throws FilterExpressionException, RowsTypeException {
 		this.columns = columns;
 		this.tokens = tokenize(query);
 		this.pos = 0;
