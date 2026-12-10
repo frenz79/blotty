@@ -1,5 +1,8 @@
 package com.blotty.core.commons;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class CircularRingBuffer<E> {
 	private final int capacity;
 	private final Object[] array;
@@ -20,7 +23,8 @@ public class CircularRingBuffer<E> {
 	// Insert an element
 	public void add(E element){
 		if (isFull()){
-			throw new IllegalStateException("Buffer Overflow");
+			head = (head + 1) % capacity;
+			size--;
 		}
 
 		tail = (tail + 1) % capacity;
@@ -29,6 +33,7 @@ public class CircularRingBuffer<E> {
 	}
 
 	// Remove and return the first element
+	@SuppressWarnings("unchecked")
 	public E get(){
 		if (isEmpty()){
 			throw new IllegalStateException("Empty Buffer");
@@ -44,14 +49,23 @@ public class CircularRingBuffer<E> {
 	}
 
 	// Retrieve the first element without removing it
+	@SuppressWarnings("unchecked")
 	public E peek(){
 		if (isEmpty()){
 			throw new IllegalStateException("Empty Buffer");
 		}
-
 		return (E)array[head];
 	}
 
+	@SuppressWarnings("unchecked")
+	public List<E> toList(){
+		List<E> out = new ArrayList<>(size);
+		for (int i=0; i<size; i++) {
+			out.add((E)array[(head + i) % capacity]);
+		}
+		return out;
+	}
+	
 	public boolean isEmpty(){
 		return size == 0;
 	}

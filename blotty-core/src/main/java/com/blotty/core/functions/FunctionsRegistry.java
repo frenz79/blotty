@@ -12,8 +12,6 @@ import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.CircularRingBuffer;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
-import com.blotty.core.commons.exceptions.FilterExpressionException;
-import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.functions.FunctionHandler.ComputeResult;
 import com.blotty.core.functions.FunctionHandler.ComputeStrategy;
 
@@ -38,27 +36,14 @@ public class FunctionsRegistry {
 		if (initialized) {
 			throw new IllegalArgumentException("Function already initialized");
 		}
-		
-		for (Column col : colsModel.getComputedColumns()) {
-			FunctionHandler fa = col.getComputeFunction();
-			functions.put(fa.getFuncId(), fa);
-		}
-		
-		for (FunctionHandler fa : functions.values()) {
-			fa.initialize(colsModel);
+		for (Column col: colsModel.getComputedColumns()) {
+			registerFunc(col.getComputeFunction()).initialize(colsModel);
 		}
 		this.initialized = true;
 		return this;
 	}
 	
-	public boolean hasFunctions() {
-		return !functions.isEmpty();
-	}
-	
-	public synchronized void registerFunc(FunctionHandler fa) {
-		if (initialized) {
-			throw new IllegalArgumentException("Cannot register a function when registry has not been initialized");
-		}
+	private FunctionHandler registerFunc(FunctionHandler fa) {
 		if (this.functions.containsKey(fa.getFuncId())) {
 			throw new IllegalArgumentException("Function named:%s has already been registered, names must be unique.".formatted(fa.getFuncId()));
 		}
@@ -67,6 +52,7 @@ public class FunctionsRegistry {
 		}
 		
 		this.functions.put(fa.getFuncId(), fa);
+		
 		if (fa.getComputeStrategy()==ComputeStrategy.PERIODIC) {
 			this.periodicFunctions.add(fa);
 			scheduler.scheduleAtFixedRate(() -> {	
@@ -77,15 +63,18 @@ public class FunctionsRegistry {
 						fa.internalCompute(row.getFields());
 						return true;
 					});
-				} catch (RowsModelException e) {
-					e.printStackTrace();
-				} catch (FilterExpressionException e) {
-					e.printStackTrace();
-				}								
+				} catch (Exception e) {
+					traceError(ComputeResult.error(e));
+				} 								
 			}, 0, fa.getDuration().getSeconds(), TimeUnit.SECONDS);
 		}
 		
 		fa.setRegistry(this);
+		return fa;
+	}
+	
+	public boolean hasFunctions() {
+		return !functions.isEmpty();
 	}
 	
 	void traceError(ComputeResult ret) {
@@ -94,5 +83,9 @@ public class FunctionsRegistry {
 
 	public FunctionHandler getFunc(String name) {
 		return this.functions.get(name);
+	}
+	
+	public List<ComputeResult> getLastComputeErrors(){
+		return computeErrorsQueue.toList();
 	}
 }

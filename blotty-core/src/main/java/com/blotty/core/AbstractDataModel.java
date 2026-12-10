@@ -43,10 +43,16 @@ public abstract class AbstractDataModel {
 		this.rowsModel = rowsModel;
 		this.indexes = new CopyOnWriteArrayList<>();
 		this.scheduler = scheduler;
-		this.functionsRegistry = new FunctionsRegistry(scheduler, rowsModel)
+		
+		// Build and initialize..
+		this.functionsRegistry = new FunctionsRegistry(scheduler, rowsModel)		
 			.initialize(columnsModel);
 	}
 
+	private void buildAndInitializeFuctionsRegistry() {
+		
+	}
+	
 	public AbstractDataModel( AbstractRowsModel rowsModel ) throws ColumnsModelException {
 		this(UUID.randomUUID().toString(), rowsModel, Executors.newScheduledThreadPool(1));
 	}

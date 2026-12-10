@@ -31,7 +31,17 @@ public class FunctionHandler {
 			long execTimeNanos,
 			boolean result,
 			Exception exception
-			) {/**/ }
+			) {
+
+		public static ComputeResult error(Exception e) {
+			return new ComputeResult(
+				null,
+				0L,
+				false,
+				e
+			);
+		}/**/ 
+	}
 
 	private final String funcId;
 	private final ComputeFunc<?> computeFunc;
@@ -110,7 +120,8 @@ public class FunctionHandler {
 				}
 			} else {
 				if ( cmpResult.value().getType()!= targetColumn.getType() ) {
-					// TODO: failed run-time type check!
+					throw new IllegalArgumentException("Function:%s returned type:%s instead of the correct type:%s"
+						.formatted(funcId, String.valueOf(cmpResult.value().getType()), String.valueOf(targetColumn.getType())));
 				} else {
 					rowValues[targetColumn.getId()] = cmpResult.value();
 				}
