@@ -30,6 +30,8 @@ import com.blotty.core.modifiers.filters.conditions.binary.operators.LesserThan;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.LesserThanEqual;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.Like;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.NotEqual;
+import com.blotty.core.modifiers.filters.conditions.ternary.TernaryCondition;
+import com.blotty.core.modifiers.filters.conditions.ternary.operators.Between;
 import com.blotty.core.modifiers.filters.conditions.unary.UnaryCondition;
 import com.blotty.core.modifiers.filters.conditions.unary.operators.IsNotNull;
 import com.blotty.core.modifiers.filters.conditions.unary.operators.IsNull;
@@ -255,9 +257,19 @@ public class SQLQueryParser {
 		if (match(TokenType.IS_NULL)) {
 			return new UnaryCondition(Operand.of(leftColumn),new IsNull());
 		}
-
 		if (match(TokenType.IS_NOT_NULL)) {
 			return new UnaryCondition(Operand.of(leftColumn),new IsNotNull());
+		}
+		if (match(TokenType.BETWEEN)) {
+			Operand low = parseOperand(leftColumn);
+			expect(TokenType.AND);
+			Operand high = parseOperand(leftColumn);
+			
+			return new TernaryCondition(
+				Operand.of(leftColumn),
+				new Between(),
+				low,
+				high);
 		}
 
 		Token operatorToken = expectOperator();
@@ -289,6 +301,19 @@ public class SQLQueryParser {
 				left,
 				toOperator(operatorToken),
 				right);
+	}
+	
+	private Operand parseOperand( Column refCol ) throws FilterExpressionException, RowsTypeException {
+		Token token = consume();
+		
+		switch (token.type()) {
+		case COLUMN:
+			return Operand.of(getColumn(token.value()));
+		case LITERAL:            
+			return Operand.of(token.value(), refCol);       
+		default:
+			throw error("Expected COLUMN or LITERAL, found "+ token.type());
+		}
 	}
 
 	/**
@@ -459,6 +484,11 @@ public class SQLQueryParser {
 			if (startsWithKeyword(upper, "NULL")){    
 				result.add(new Token(TokenType.LITERAL,	"NULL"));
 				i += 4;
+				continue;
+			}
+			if (startsWithKeyword(upper, "BETWEEN")){    
+				result.add(new Token(TokenType.BETWEEN,	"BETWEEN"));
+				i += "BETWEEN".length();
 				continue;
 			}
 
