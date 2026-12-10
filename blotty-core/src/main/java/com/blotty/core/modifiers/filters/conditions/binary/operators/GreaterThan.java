@@ -41,4 +41,9 @@ public class GreaterThan extends IBinaryOperator {
 		}
 		return PredicateEstimate.passed(ratio);
 	}
+	
+	@Override
+	public IBinaryOperator invert() {
+		return new LesserThan();
+	}
 }

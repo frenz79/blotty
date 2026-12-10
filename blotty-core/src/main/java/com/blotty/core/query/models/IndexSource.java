@@ -2,11 +2,15 @@ package com.blotty.core.query.models;
 
 import java.util.List;
 
+import org.apache.commons.codec.binary.BinaryCodec;
+
 import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.indexes.AbstractIndex;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
+import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
+import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
 import com.blotty.core.rows.Row;
 
 public class IndexSource extends QuerySource {
@@ -17,7 +21,18 @@ public class IndexSource extends QuerySource {
 	public IndexSource(AbstractIndex<?> index, IFilterCondition condition) {
 		super(index.estimatedCardinality(condition));
 		this.index = index;
-		this.condition = condition;
+		this.condition = normalize(condition);
+	}
+
+	private IFilterCondition normalize(IFilterCondition c) {
+		if (c instanceof BinaryCondition bc) {
+			boolean colOnLeft = bc.getLeft().isColumn();
+			if (!colOnLeft) {
+				IBinaryOperator op = bc.getOperator();
+				return (IFilterCondition) op.invert();
+			}
+		}
+		return c;
 	}
 
 	public AbstractIndex<?> getIndex() {

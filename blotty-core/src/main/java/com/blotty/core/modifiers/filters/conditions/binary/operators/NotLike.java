@@ -25,4 +25,9 @@ public class NotLike extends IBinaryOperator {
 	public PredicateEstimate preCheck(IGenericField<?> v, ColumnStatistics stats) {
 		return PredicateEstimate.passed(1.0);
 	}
+	
+	@Override
+	public IBinaryOperator invert() {
+		return this;
+	}
 }

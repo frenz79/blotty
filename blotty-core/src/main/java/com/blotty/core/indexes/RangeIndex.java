@@ -37,7 +37,15 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 			return (rows!=null)?rows.size():0;
 		}
 		NavigableMap<IGenericField<?>, List<Row>> navMap = getNavMap(key, bc);
-		return (navMap!=null)?navMap.size():0;
+		if (navMap==null) return 0;
+		
+		int count = 0;
+		for ( List<Row> v : navMap.values() ) {
+			if (v!=null) {
+				count += v.size();
+			}
+		}
+		return count;
 	}
 	
 	private NavigableMap<IGenericField<?>, List<Row>> getNavMap(IGenericField<?> key, BinaryCondition bc ){
@@ -73,13 +81,12 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 			}
 			
 			NavigableMap<IGenericField<?>, List<Row>> navMap = getNavMap(key, bc);
-			if (navMap!=null) {
-				for ( List<Row> v : navMap.values() ) {
-					if (v!=null) {
-						for ( Row r : v ) {
-							if (!iConsumer.stream(r)) {
-								return;
-							}
+			if (navMap==null) return;
+			for ( List<Row> v : navMap.values() ) {
+				if (v!=null) {
+					for ( Row r : v ) {
+						if (!iConsumer.stream(r)) {
+							return;
 						}
 					}
 				}
@@ -117,8 +124,12 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 		        k -> new ArrayList<>())
 		     .add(r);
 		// Update stats
-		getStatistics().setMinValue(index.firstKey());
-		getStatistics().setMaxValue(index.lastKey());
+		if(index.isEmpty()) {
+			getStatistics().reset();
+		} else {
+			getStatistics().setMinValue(index.firstKey());
+			getStatistics().setMaxValue(index.lastKey());
+		}
 	}
 
 	@Override

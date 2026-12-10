@@ -27,4 +27,9 @@ public class Like extends IBinaryOperator {
 		// having lenght>SOMEVALUE.len		
 		return PredicateEstimate.passed(stats.getNotNullRatio());
 	}
+	
+	@Override
+	public IBinaryOperator invert() {
+		return this;
+	}
 }

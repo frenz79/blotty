@@ -4,9 +4,14 @@ import com.blotty.core.types.IGenericField;
 
 public class RangeIndexStatistics implements IndexStatistics {
 	
-	private IGenericField<?> minValue;
-	private IGenericField<?> maxValue;
+	private IGenericField<?> minValue = null;
+	private IGenericField<?> maxValue = null;
 
+	public void reset() {
+		this.minValue = null;
+		this.maxValue = null;
+	}
+	
 	public IGenericField<?> getMinValue() {
 		return minValue;
 	}
@@ -23,4 +28,11 @@ public class RangeIndexStatistics implements IndexStatistics {
 		this.maxValue = maxValue;
 	}
 
+	public boolean isDirtyMax() {
+		return maxValue!=null;
+	}
+
+	public boolean isDirtyMin() {
+		return minValue!=null;
+	}
 }

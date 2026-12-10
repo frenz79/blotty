@@ -30,4 +30,9 @@ public class Equal extends IBinaryOperator {
 		}
 		return PredicateEstimate.passed(stats.getTotalValues(), 0);
 	}
+
+	@Override
+	public IBinaryOperator invert() {
+		return this;
+	}
 }

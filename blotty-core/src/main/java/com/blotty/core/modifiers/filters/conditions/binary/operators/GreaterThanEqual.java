@@ -44,4 +44,10 @@ public class GreaterThanEqual  extends IBinaryOperator {
 		}
 		return PredicateEstimate.passed(ratio);
 	}
+	
+
+	@Override
+	public IBinaryOperator invert() {
+		return new LesserThanEqual();
+	}
 }

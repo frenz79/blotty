@@ -12,6 +12,11 @@ public class HashIndexStatistics implements IndexStatistics {
 
     private int distinctValues = 0;
 	
+    @Override
+	public void reset() {
+		this.distinctValues = 0;
+	}
+    
 	public int getDistinctValues() {
 		return distinctValues;
 	}
