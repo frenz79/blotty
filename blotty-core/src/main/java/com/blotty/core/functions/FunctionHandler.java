@@ -67,22 +67,16 @@ public class FunctionHandler {
 		int numCols = colsModel.getColumnsCount();
 		computeDepSet = new BitSet(numCols);
 
-		for (int i=0; i<numCols; i++) {
-			Column c = colsModel.getColumn(i);
-			if (c.isComputable()) {
-				for ( String dep : computeDep ) {
-					Column depCol = colsModel.getColumn(dep);
-					if (depCol==null) {
-						throw new ColumnsModelException("Computable column:%s depends on an unknwown column:%s".formatted(c.getName(), dep));
-					}
-					if (depCol.isComputable()) {
-						throw new ColumnsModelException("Computable column:%s depends on another computable column:%s".formatted(c.getName(), dep));
-					}
-					computeDepSet.set(depCol.getId());
-				}
+		for ( String dep : computeDep ) {
+			Column depCol = colsModel.getColumn(dep);
+			if (depCol==null) {
+				throw new ColumnsModelException("Computable column:%s depends on an unknwown column:%s".formatted(c.getName(), dep));
 			}
+			if (depCol.isComputable()) {
+				throw new ColumnsModelException("Computable column:%s depends on another computable column:%s".formatted(c.getName(), dep));
+			}
+			computeDepSet.set(depCol.getId());
 		}
-
 		this.initialized = true;
 		return this;
 	}
