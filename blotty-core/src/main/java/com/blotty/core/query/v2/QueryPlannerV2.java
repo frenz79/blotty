@@ -11,6 +11,7 @@ import com.blotty.core.modifiers.filters.conditions.IFilterOperator.PredicateEst
 import com.blotty.core.modifiers.filters.conditions.NotCondition;
 import com.blotty.core.modifiers.filters.conditions.OrCondition;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
+import com.blotty.core.modifiers.filters.conditions.ternary.TernaryCondition;
 import com.blotty.core.modifiers.filters.conditions.unary.UnaryCondition;
 import com.blotty.core.query.AbstractQueryPlanner;
 import com.blotty.core.query.QueryDefinition;
@@ -90,8 +91,36 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 				}
 			}
 		}
+		// BETWEEN
+		else if (condition instanceof TernaryCondition ter) {
+			ColumnStatistics stats = ter.getBase().getColumn().getStatistics();
+			IGenericField<?> low = ((ter.getLow().isConst())
+					?ter.getLow().getConst()
+					:ter.getLow().getConst());
+			IGenericField<?> high = ((ter.getHigh().isConst())
+					?ter.getHigh().getConst()
+					:ter.getHigh().getConst());
+			
+			if (stats!=null) {
+				PredicateEstimate estLow = ter.getOperator().preCheck(low, stats);
+				switch(estLow.result()) {
+				case ALWAYS_FALSE: return EmptySource.build();
+				case ALWAYS_TRUE: return new FullSource(model);
+				case PASSED: estimatedRows = (int) (estLow.selectivity() * stats.getTotalValues()); break;
+				case CANNOT_EVALUATE: break;
+				}
+				PredicateEstimate estHigh = ter.getOperator().preCheck(high, stats);
+				switch(estLow.result()) {
+				case ALWAYS_FALSE: return EmptySource.build();
+				case ALWAYS_TRUE: return new FullSource(model);
+				case PASSED: estimatedRows = (int) (estHigh.selectivity() * stats.getTotalValues()); break;
+				case CANNOT_EVALUATE: break;
+				}
+			}
+			return new FullScanSource(condition, model);	
+		}
 		// IS NULL, IS NOT NULL
-		if (condition instanceof UnaryCondition un) {
+		else if (condition instanceof UnaryCondition un) {
 			ColumnStatistics stats = un.getLeft().getColumn().getStatistics();
 			if (stats!=null) {
 				PredicateEstimate est = un.getOperator().preCheck(null, stats);

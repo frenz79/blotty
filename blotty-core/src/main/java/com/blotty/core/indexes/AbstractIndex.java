@@ -8,6 +8,8 @@
  */
 package com.blotty.core.indexes;
 
+import java.util.List;
+import java.util.NavigableMap;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock;
@@ -19,6 +21,7 @@ import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
+import com.blotty.core.modifiers.filters.conditions.ternary.TernaryCondition;
 import com.blotty.core.rows.Row;
 import com.blotty.core.rows.Row.RowChange;
 import com.blotty.core.types.IGenericField;
@@ -48,8 +51,12 @@ public abstract class AbstractIndex<S extends IndexStatistics> {
 		this.wlock = lock.writeLock();
 	}
 	
-	protected IGenericField<?> getKey(BinaryCondition bc){
-		return bc.getRight().isConst() ? bc.getRight().getConst() : bc.getLeft().getConst();
+	protected IGenericField<?> getKey(BinaryCondition c){
+		return c.getRight().isConst() ? c.getRight().getConst() : c.getLeft().getConst();
+	}
+	
+	protected IGenericField<?> getKey(TernaryCondition c){
+		return c.getBase().getConst();
 	}
 	
 	public void build(AbstractRowsModel model) throws RowsModelException, FilterExpressionException {
@@ -108,6 +115,29 @@ public abstract class AbstractIndex<S extends IndexStatistics> {
 			_insert( getKey(r), r );
 		} finally {
 			wlock.unlock();
+		}
+	}
+	
+	void stream( List<Row> rows, IConsumer<Row> iConsumer ) throws RowsModelException, FilterExpressionException {
+		if (rows!=null) {
+			for ( Row r : rows ) {
+				if (!iConsumer.stream(r)) {
+					return;
+				}
+			}
+		}
+	}
+	
+	void stream( NavigableMap<IGenericField<?>, List<Row>> navMap, IConsumer<Row> iConsumer ) throws RowsModelException, FilterExpressionException {
+		if (navMap==null) return;
+		for ( List<Row> v : navMap.values() ) {
+			if (v!=null) {
+				for ( Row r : v ) {
+					if (!iConsumer.stream(r)) {
+						return;
+					}
+				}
+			}
 		}
 	}
 	

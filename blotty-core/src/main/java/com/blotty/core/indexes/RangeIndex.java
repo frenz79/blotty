@@ -10,12 +10,15 @@ import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
+import com.blotty.core.modifiers.filters.conditions.Operand;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.Equal;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.GreaterThan;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.GreaterThanEqual;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.LesserThan;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.LesserThanEqual;
+import com.blotty.core.modifiers.filters.conditions.ternary.TernaryCondition;
+import com.blotty.core.modifiers.filters.conditions.ternary.operators.Between;
 import com.blotty.core.rows.Row;
 import com.blotty.core.types.IGenericField;
 
@@ -67,41 +70,42 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 		throw new IllegalArgumentException("Unsupported operator:%s".formatted(String.valueOf(bc.getOperator())));
 	}
 	
+	private NavigableMap<IGenericField<?>, List<Row>> getNavMap(IGenericField<?> low, IGenericField<?> high, TernaryCondition tc) {
+		if (tc.getOperator() instanceof Between) {
+			NavigableMap<IGenericField<?>, List<Row>> greater = index.tailMap(low, false);
+			return (greater!=null)?greater.headMap(high, false):null;
+		}
+		throw new IllegalArgumentException("Unsupported operator:%s".formatted(String.valueOf(tc.getOperator())));
+	}
+	
 	@Override
 	public void stream(IFilterCondition c, IConsumer<Row> iConsumer) throws RowsModelException, FilterExpressionException {
 		rLock.lock();
 		try {
-			BinaryCondition bc = (BinaryCondition)c;
-			IGenericField<?> key = getKey(bc);
-
-			if (bc.getOperator() instanceof Equal) {
-				List<Row> rows = index.get(key);
-				if (rows!=null) {
-					for ( Row r : rows ) {
-						if (!iConsumer.stream(r)) {
-							return;
-						}
-					}
-				}
-				return;
+			if (c instanceof BinaryCondition bc) {
+				IGenericField<?> key = getKey(bc);
+				if (bc.getOperator() instanceof Equal) {
+					stream( index.get(key), iConsumer );					
+					return;
+				}				
+				stream( getNavMap(key, bc), iConsumer );
 			}
-			
-			NavigableMap<IGenericField<?>, List<Row>> navMap = getNavMap(key, bc);
-			if (navMap==null) return;
-			for ( List<Row> v : navMap.values() ) {
-				if (v!=null) {
-					for ( Row r : v ) {
-						if (!iConsumer.stream(r)) {
-							return;
-						}
-					}
-				}
+			else if (c instanceof TernaryCondition tc) {
+				IGenericField<?> low = getKey(tc.getLow());
+				IGenericField<?> high = getKey(tc.getHigh());
+				stream( getNavMap(low, high, tc), iConsumer );
 			}
 		} finally {
 			rLock.unlock();
 		}
 	}
-	
+
+	private IGenericField<?> getKey(Operand o) {
+		if (o.isConst()) {
+			return o.getConst();
+		}
+	}
+
 	@Override
 	public boolean supports(IFilterCondition c) {
 		if (!(c instanceof BinaryCondition bc)) {

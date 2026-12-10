@@ -27,13 +27,6 @@ public class BinaryCondition implements IFilterCondition {
 	private final Operand left;
 	private final Operand right;
 	private final IBinaryOperator operator;
-	/*
-	public BinaryCondition(Operand leftOperand, IBinaryOperator operator, Operand rightOperand ) {
-		this.left = leftOperand;
-		this.right = rightOperand;
-		this.operator = operator;
-	}
-	*/
 	
 	// Reuse cached strings for fast comparison ==
 	public BinaryCondition(Operand leftOperand, IBinaryOperator operator, Operand rightOperand) {

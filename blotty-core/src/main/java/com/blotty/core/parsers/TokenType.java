@@ -28,6 +28,8 @@ public enum TokenType {
     AND,
     OR,
     NOT,
+    
+    BETWEEN,
 
     LPAREN,
     RPAREN,
