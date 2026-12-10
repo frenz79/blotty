@@ -94,13 +94,8 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 		// BETWEEN
 		else if (condition instanceof TernaryCondition ter) {
 			ColumnStatistics stats = ter.getBase().getColumn().getStatistics();
-			IGenericField<?> low = ((ter.getLow().isConst())
-					?ter.getLow().getConst()
-					:ter.getLow().getConst());
-			IGenericField<?> high = ((ter.getHigh().isConst())
-					?ter.getHigh().getConst()
-					:ter.getHigh().getConst());
-			
+			IGenericField<?> low = ter.getLow().getConst();
+			IGenericField<?> high = ter.getHigh().getConst();
 			if (stats!=null) {
 				PredicateEstimate est = ter.getOperator().preCheck(stats, low, high);
 				switch(est.result()) {
@@ -110,7 +105,6 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 				case CANNOT_EVALUATE: break;
 				}
 			}
-			return new FullScanSource(condition, model);	
 		}
 		// IS NULL, IS NOT NULL
 		else if (condition instanceof UnaryCondition un) {
