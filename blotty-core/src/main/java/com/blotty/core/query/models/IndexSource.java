@@ -30,11 +30,7 @@ public class IndexSource extends QuerySource {
 
 	@Override
 	public void apply(IConsumer<Row> consumer) throws RowsModelException, FilterExpressionException {
-		for ( Row r : index.lookup(condition)) {
-			if (!consumer.stream(r)) {
-				break;
-			}
-		}
+		index.stream(condition, consumer);
 	}
 
 	@Override

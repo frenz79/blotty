@@ -8,9 +8,7 @@
  */
 package com.blotty.core.indexes;
 
-import java.util.Collection;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import com.blotty.core.columns.Column;
@@ -30,14 +28,25 @@ public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 	public HashIndex( Column column ) {
 		super(column, new HashIndexStatistics());
 	}
-
-	public void stream(IGenericField<?> searchVal, IConsumer<Row> iConsumer) throws RowsModelException, FilterExpressionException {
+	
+	@Override
+	public int estimatedCardinality(IFilterCondition c) {
+		IGenericField<?> key = getKey((BinaryCondition)c);
+		Map<Object,Row> rows = index.get(key);
+		return rows==null?0:rows.size();
+	}
+	
+	@Override
+	public void stream(IFilterCondition c, IConsumer<Row> iConsumer) throws RowsModelException, FilterExpressionException {
 		rLock.lock();
 		try {
-			Map<Object,Row> rows = index.get(searchVal);
+			IGenericField<?> key = getKey((BinaryCondition)c);
+			Map<Object,Row> rows = index.get(key);
 			if (rows!=null && !rows.isEmpty()){
 				for ( Row r : rows.values() ) {
-					iConsumer.stream(r);
+					if (!iConsumer.stream(r)) {
+						return;
+					}
 				}
 			}
 		} finally {
@@ -60,19 +69,6 @@ public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 			return bc.getRight().getColumn().equals(getColumn());
 		}
 		return false;
-	}
-
-	@Override
-	public Collection<Row> lookup(IFilterCondition c) {
-		rLock.lock();
-		try {
-			BinaryCondition bc = (BinaryCondition)c;
-			IGenericField<?> key = bc.getRight().isConst() ? bc.getRight().getConst() : bc.getLeft().getConst();
-			Map<Object,Row> rows = index.get(key);
-			return (rows == null || rows.isEmpty()) ? List.of() : List.copyOf(rows.values());
-		} finally {
-			rLock.unlock();
-		}
 	}
 
 	private Object rowKey(Row r) {

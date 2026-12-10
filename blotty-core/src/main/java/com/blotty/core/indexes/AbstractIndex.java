@@ -8,7 +8,6 @@
  */
 package com.blotty.core.indexes;
 
-import java.util.Collection;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock;
@@ -19,6 +18,7 @@ import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
+import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
 import com.blotty.core.rows.Row;
 import com.blotty.core.rows.Row.RowChange;
 import com.blotty.core.types.IGenericField;
@@ -33,13 +33,10 @@ public abstract class AbstractIndex<S extends IndexStatistics> {
 	final WriteLock wlock;
 	
 	public abstract boolean supports( IFilterCondition c );
-	public abstract Collection<Row> lookup( IFilterCondition c );
+	public abstract void stream(IFilterCondition c, IConsumer<Row> iConsumer) throws RowsModelException, FilterExpressionException;
 	protected abstract void _insert(IGenericField<?> key, Row r);
 	protected abstract void _delete(IGenericField<?> key, Row r);
-	
-	public int estimatedCardinality(IFilterCondition c) {
-		return lookup(c).size();
-	}
+	public abstract int estimatedCardinality(IFilterCondition c);
 	
 	public AbstractIndex(Column column, S statistics) {
 		super();
@@ -48,6 +45,10 @@ public abstract class AbstractIndex<S extends IndexStatistics> {
 		ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
 		this.rLock = lock.readLock();
 		this.wlock = lock.writeLock();
+	}
+	
+	protected IGenericField<?> getKey(BinaryCondition bc){
+		return bc.getRight().isConst() ? bc.getRight().getConst() : bc.getLeft().getConst();
 	}
 	
 	public void build(AbstractRowsModel model) throws RowsModelException, FilterExpressionException {
