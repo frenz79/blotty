@@ -12,6 +12,8 @@ import java.util.BitSet;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
@@ -33,18 +35,20 @@ public abstract class AbstractDataModel {
 	private final AbstractRowsModel rowsModel;
 	private final List<AbstractIndex<?>> indexes;
 	private final FunctionsRegistry functionsRegistry;
-
-	public AbstractDataModel( String id, AbstractRowsModel rowsModel ) throws ColumnsModelException {
+	private final ScheduledExecutorService scheduler;
+	
+	public AbstractDataModel( String id, AbstractRowsModel rowsModel, ScheduledExecutorService scheduler ) throws ColumnsModelException {
 		this.id = id;
 		this.columnsModel = rowsModel.getColumnsModel();
 		this.rowsModel = rowsModel;
 		this.indexes = new CopyOnWriteArrayList<>();
-		this.functionsRegistry = new FunctionsRegistry(rowsModel)
+		this.scheduler = scheduler;
+		this.functionsRegistry = new FunctionsRegistry(scheduler, rowsModel)
 			.initialize(columnsModel);
 	}
 
 	public AbstractDataModel( AbstractRowsModel rowsModel ) throws ColumnsModelException {
-		this(UUID.randomUUID().toString(), rowsModel);
+		this(UUID.randomUUID().toString(), rowsModel, Executors.newScheduledThreadPool(1));
 	}
 
 	public Row getRow(int i) {
@@ -107,11 +111,9 @@ public abstract class AbstractDataModel {
 		if (hasComputedCols) {
 			// Computed columns don't have statistics nor indexes!
 			for ( Column computedCol : getColumnsModel().getComputedColumns() ) {
-				ComputeResult ret = computedCol.getComputeFunction().compute(
-						storedRow.getFields(), changes);
-				if (ret.result()) {
-					storedRow.getFields()[computedCol.getId()] = ret.value();
-				}
+				// Row has mutable fields that are changed directly from compute() func
+				// Errors are traced into registry
+				computedCol.getComputeFunction().compute(storedRow.getFields(), changes);
 			}
 		}	
 
@@ -236,5 +238,13 @@ public abstract class AbstractDataModel {
 	public boolean equivalent( AbstractDataModel o) {
 		return this.getColumnsModel().equivalent(o.getColumnsModel())
 				&& this.rowsModel.equivalent( o.rowsModel );
+	}
+
+	public FunctionsRegistry getFunctionsRegistry() {
+		return functionsRegistry;
+	}
+
+	public ScheduledExecutorService getScheduler() {
+		return scheduler;
 	}
 }

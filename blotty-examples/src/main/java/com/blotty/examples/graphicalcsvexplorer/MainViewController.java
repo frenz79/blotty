@@ -17,7 +17,6 @@ import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.commons.exceptions.RowsTypeException;
-import com.blotty.core.indexes.HashIndex;
 import com.blotty.core.modifiers.filters.FilterExpression;
 import com.blotty.core.modifiers.filters.conditions.Operand;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
@@ -82,7 +81,7 @@ public class MainViewController {
 		this.view = view;
 	}
 
-	public void applySorting(int colId, boolean ascending) throws RowsModelException, FilterExpressionException {
+	public void applySorting(int colId, boolean ascending) throws RowsModelException, FilterExpressionException, ColumnsModelException {
 		Column col = dataModel.getColumnsModel().getColumn(colId);
 		
 		DataModelView sortedView = dataModel.createView("Sort:"+col.getName(), 
@@ -99,7 +98,7 @@ public class MainViewController {
 		view.setTableData( sortedView );
 	}
 
-	public void applyFilter(String colName, String operator, String value) throws RowsModelException, FilterExpressionException {	
+	public void applyFilter(String colName, String operator, String value) throws RowsModelException, FilterExpressionException, ColumnsModelException {	
 		com.blotty.core.modifiers.filters.FilterExpression.Builder filterBuilder = FilterExpression.newBuilder();
 		
 		if ("=".equals(operator)) {

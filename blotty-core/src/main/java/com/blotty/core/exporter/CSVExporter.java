@@ -44,15 +44,21 @@ public class CSVExporter implements Exporter {
 	 *  DEPENDS_ON : only the BitSet keeps set, column names are lost instead
 	 **/
 	private static String buildColComment(Column col){
-		return	COL_COMMENT_NAME+"="+col.getName()+";"+
+		String ret =
+				COL_COMMENT_NAME+"="+col.getName()+";"+
 				COL_COMMENT_ID+"="+col.getId()+";"+
 				COL_COMMENT_TYPE+"="+col.getType().name()+";"+
 				COL_COMMENT_CACHEABLE+"="+col.isCacheable()+";"+
 				COL_COMMENT_STATS+"="+col.isEnabledStats()+";"+
-				COL_COMMENT_COMPUTABLE+"="+col.isComputable()+";"+
+				COL_COMMENT_COMPUTABLE+"="+col.isComputable()+";";
+		if (col.isComputable()) {
+			ret +=
 				COL_COMMENT_COMPUTABLE_FUNC+"="+col.getComputeFunction().getFuncId()+";"+
-				COL_COMMENT_DEPENDS_ON+"="+marshall(col.getComputeFunction().getComputeDepSet())+";"+
-				COL_COMMENT_KEY+"="+col.isKey()+";";
+				COL_COMMENT_DEPENDS_ON+"="+marshall(col.getComputeFunction().getComputeDepSet())+";";
+		}
+		
+		ret +=	COL_COMMENT_KEY+"="+col.isKey()+";";
+		return ret;
 	}
 	
 	@Override

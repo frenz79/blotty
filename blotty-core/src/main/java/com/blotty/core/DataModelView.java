@@ -8,6 +8,8 @@
  */
 package com.blotty.core;
 
+import java.util.concurrent.ScheduledExecutorService;
+
 import com.blotty.core.commons.IListener;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
@@ -31,8 +33,8 @@ public class DataModelView extends AbstractDataModel implements IListener<Abstra
 	private final DataModel parentDataModel;
 	private final AbstractQueryPlanner queryPlanner;
 	
-	public DataModelView(String id, QueryDefinition queryDef, DataModel parentDataModel, AbstractQueryPlanner queryPlanner) throws RowsModelException, FilterExpressionException, ColumnsModelException {
-		super(id, new InMemoryRowsModel(parentDataModel.getColumnsModel()));
+	public DataModelView(String id, QueryDefinition queryDef, DataModel parentDataModel, AbstractQueryPlanner queryPlanner, ScheduledExecutorService scheduler) throws RowsModelException, FilterExpressionException, ColumnsModelException {
+		super(id, new InMemoryRowsModel(parentDataModel.getColumnsModel()), scheduler);
 		this.queryDef = queryDef;
 		this.parentDataModel = parentDataModel;
 		this.queryPlanner = queryPlanner;

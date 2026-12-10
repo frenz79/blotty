@@ -7,6 +7,8 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import org.junit.jupiter.api.Test;
 
@@ -58,7 +60,7 @@ class CSVExporterImporterTest {
 		assertTrue( f.canRead() );
 		assertEquals( 11L, Files.lines(exportPath).count());
 		
-		ImporterResult result = new CSVImporter().importModel(exportPath, new ImporterOptions());
+		ImporterResult result = new CSVImporter().importModel(exportPath, new ImporterOptions(), Executors.newScheduledThreadPool(1));
 		
 		assertTrue( result.dataModel().equivalent(dataModel) );
 	}

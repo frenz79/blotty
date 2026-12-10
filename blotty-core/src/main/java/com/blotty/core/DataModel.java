@@ -10,6 +10,7 @@ package com.blotty.core;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledExecutorService;
 
 import com.blotty.core.commons.IListener;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
@@ -34,13 +35,13 @@ public class DataModel extends AbstractDataModel {
 		this.defaultQueryPlanner = queryPlanner;
 	}
 	
-	public DataModel( String id, AbstractRowsModel rowsModel, AbstractQueryPlanner queryPlanner ) throws ColumnsModelException {
-		super(id, rowsModel);
+	public DataModel( String id, AbstractRowsModel rowsModel, AbstractQueryPlanner queryPlanner, ScheduledExecutorService scheduler ) throws ColumnsModelException {
+		super(id, rowsModel, scheduler);
 		this.defaultQueryPlanner = queryPlanner;
 	}
 		
 	public DataModelView createView( String viewId, QueryDefinition queryDef, AbstractQueryPlanner aQueryPlanner ) throws RowsModelException, FilterExpressionException, ColumnsModelException {
-		DataModelView view = new DataModelView( viewId, queryDef, this, aQueryPlanner );
+		DataModelView view = new DataModelView( viewId, queryDef, this, aQueryPlanner, getScheduler() );
 		return view;
 	}
 	

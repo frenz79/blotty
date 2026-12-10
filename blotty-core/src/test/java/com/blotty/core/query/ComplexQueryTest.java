@@ -17,6 +17,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -272,6 +274,8 @@ class ComplexQueryTest {
 
 	@Test
 	void testQueryPlannerV2AndOrNotWithAndWithoutIndexes() throws Exception {
+		ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
+		
 		DataModel noIdxModel = createPopulatedModel(false);
 		DataModel idxModel = createPopulatedModel(true);
 		AbstractQueryPlanner v2 = new com.blotty.core.query.v2.QueryPlannerV2();
@@ -284,8 +288,8 @@ class ComplexQueryTest {
 			)
 		);
 		QueryDefinition orQuery = new QueryDefinition(orFilter, null);
-		DataModelView v2NoIdxOr = new DataModelView("v2NoIdxOr", orQuery, noIdxModel, v2);
-		DataModelView v2IdxOr = new DataModelView("v2IdxOr", orQuery, idxModel, v2);
+		DataModelView v2NoIdxOr = new DataModelView("v2NoIdxOr", orQuery, noIdxModel, v2, scheduler);
+		DataModelView v2IdxOr = new DataModelView("v2IdxOr", orQuery, idxModel, v2, scheduler);
 		assertEquals(Set.of("2", "6", "7"), extractKeys(v2NoIdxOr));
 		assertEquals(extractKeys(v2NoIdxOr), extractKeys(v2IdxOr));
 
@@ -299,14 +303,16 @@ class ComplexQueryTest {
 			.andNot(BinaryCondition.Equal(Operand.of(roleCol), Operand.of("QA")))
 			.build();
 		QueryDefinition complexQuery = new QueryDefinition(complexFilter, null);
-		DataModelView v2NoIdxComplex = new DataModelView("v2NoIdxComplex", complexQuery, noIdxModel, v2);
-		DataModelView v2IdxComplex = new DataModelView("v2IdxComplex", complexQuery, idxModel, v2);
+		DataModelView v2NoIdxComplex = new DataModelView("v2NoIdxComplex", complexQuery, noIdxModel, v2, scheduler);
+		DataModelView v2IdxComplex = new DataModelView("v2IdxComplex", complexQuery, idxModel, v2, scheduler);
 		assertEquals(Set.of("1", "3", "8"), extractKeys(v2NoIdxComplex));
 		assertEquals(extractKeys(v2NoIdxComplex), extractKeys(v2IdxComplex));
 	}
 
 	@Test
 	void testQueryPlannerV2PlanStructureAndPreCheckShortCircuit() throws Exception {
+		ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
+		
 		ColumnsModel statsCols = ColumnsModel.newBuilder()
 			.add(Column.newBuilder("PK", true).type(FieldType.STRING_TYPE))
 			.add(Column.newBuilder("DEPT").type(FieldType.STRING_TYPE).enableStats())

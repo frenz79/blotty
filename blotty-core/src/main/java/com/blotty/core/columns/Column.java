@@ -212,6 +212,7 @@ public final class Column {
 				
 		public Builder computable(FunctionHandler fa) {
 			this.col.computeFunc = fa;
+			fa.setTargetColumn(col);
 			return this;
 		}
 		
@@ -239,7 +240,7 @@ public final class Column {
 			&& this.isComputable()==o.isComputable()
 			&& this.getId()==o.getId()
 			&& this.getType()==o.getType()
-			&& Objects.equals( this.getName(), o.getName());
-		//	&& Objects.equals( this.getComputeDepSet(), o.getComputeDepSet());
+			&& Objects.equals( this.getName(), o.getName())
+			&& Objects.equals( this.getComputeFunction(), o.getComputeFunction());
 	}
 }

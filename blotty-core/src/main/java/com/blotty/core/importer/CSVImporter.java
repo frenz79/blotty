@@ -3,7 +3,6 @@ package com.blotty.core.importer;
 import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_CACHEABLE;
 import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_COMPUTABLE;
 import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_COMPUTABLE_FUNC;
-import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_DEPENDS_ON;
 import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_ID;
 import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_KEY;
 import static com.blotty.core.commons.impexp.ImportExport.COL_COMMENT_NAME;
@@ -13,7 +12,6 @@ import static com.blotty.core.commons.impexp.ImportExport.COMMENT_GENERATED;
 import static com.blotty.core.commons.impexp.ImportExport.COMMENT_MODEL;
 import static com.blotty.core.commons.impexp.ImportExport.COMMENT_TOTAL_ROWS;
 import static com.blotty.core.commons.impexp.ImportExport.COMMENT_VERSION;
-import static com.blotty.core.commons.impexp.Utils.unMarshall;
 
 import java.io.FileReader;
 import java.io.IOException;
@@ -23,6 +21,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ScheduledExecutorService;
 
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
@@ -73,7 +72,7 @@ public class CSVImporter implements Importer {
 		return col.build();
 	}
 
-	private static DataModel buildDataModel(List<String> comments, FunctionsRegistry funcRegistry) throws ColumnsModelException {
+	private static DataModel buildDataModel(List<String> comments, FunctionsRegistry funcRegistry, ScheduledExecutorService scheduler) throws ColumnsModelException {
 		int totalRows = 0;
 		String modelId = "";
 
@@ -100,12 +99,11 @@ public class CSVImporter implements Importer {
 				colModel.add( buildColumn(comment, funcRegistry) );
 			}
 		}
-
-		return new DataModel(modelId, new InMemoryRowsModel(colModel.build()), new QueryPlannerV2() );
+		return new DataModel(modelId, new InMemoryRowsModel(colModel.build()), new QueryPlannerV2(), scheduler );
 	}
 
 	@Override
-	public ImporterResult importModel(Path path, ImporterOptions options) throws IOException, ColumnsModelException {
+	public ImporterResult importModel(Path path, ImporterOptions options, ScheduledExecutorService scheduler) throws IOException, ColumnsModelException {
 		MutableInt totalRecords = new MutableInt();
 		MutableInt failedRecords = new MutableInt();
 		List<String> errors = new ArrayList<>();
@@ -126,10 +124,9 @@ public class CSVImporter implements Importer {
 			for ( String c : parser.getHeaderComment().split("\\n") ) {
 				comments.add(c);
 			}
-			dataModel = buildDataModel( comments, options.getComputableFuncRegistry() );
+			dataModel = buildDataModel( comments, options.getComputableFuncRegistry(), scheduler);
 			colModel = dataModel.getColumnsModel();
 		}
-
 		
 		int rowNumber = 0;
 

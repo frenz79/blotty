@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
+import java.util.Objects;
 
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
@@ -42,10 +43,13 @@ public class FunctionHandler {
 	private boolean forceExecute;
 	private boolean initialized;
 	private ColumnsModel columnsModel;
-
+	private Column targetColumn;
+	
+	// Used to trace exec errors
+	private FunctionsRegistry registry;
+	
 	// Periodic
-	private Duration duration;	
-	private IGenericField<?> rowKey;
+	private Duration duration;
 
 	public FunctionHandler(String funcId, ComputeFunc<IGenericField<?>> f) {
 		this.funcId = funcId;
@@ -70,10 +74,10 @@ public class FunctionHandler {
 		for ( String dep : computeDep ) {
 			Column depCol = colsModel.getColumn(dep);
 			if (depCol==null) {
-				throw new ColumnsModelException("Computable column:%s depends on an unknwown column:%s".formatted(c.getName(), dep));
+				throw new ColumnsModelException("Computable column depends on an unknwown column:%s".formatted(dep));
 			}
 			if (depCol.isComputable()) {
-				throw new ColumnsModelException("Computable column:%s depends on another computable column:%s".formatted(c.getName(), dep));
+				throw new ColumnsModelException("Computable column depends on another computable column:%s".formatted(dep));
 			}
 			computeDepSet.set(depCol.getId());
 		}
@@ -97,13 +101,26 @@ public class FunctionHandler {
 		}
 
 		if (toBeComputed(changes)) {
-			return internalCompute(rowValues, changes);
+			ComputeResult cmpResult = internalCompute(rowValues);
+			if (!cmpResult.result()) {
+				if (registry!=null) {
+					registry.traceError(cmpResult);
+				} else {
+					// TODO: log error!
+				}
+			} else {
+				if ( cmpResult.value().getType()!= targetColumn.getType() ) {
+					// TODO: failed run-time type check!
+				} else {
+					rowValues[targetColumn.getId()] = cmpResult.value();
+				}
+			}
 		}
 		return COMPUTE_RESULT_NOOP;			
 	}
 
 	// Called by PERIODIC task
-	ComputeResult internalCompute( IGenericField<?>[] rowValues, RowChange changes ) {
+	ComputeResult internalCompute( IGenericField<?>[] rowValues ) {
 		long startTime = System.nanoTime();
 		IGenericField<?> result = null;
 		Exception exception = null;
@@ -112,7 +129,6 @@ public class FunctionHandler {
 		} catch (Exception ex) {
 			exception = ex;
 		} 
-
 		long duration = System.nanoTime() - startTime;			
 		this.execMetrics.execDone(duration);			
 		return new ComputeResult(
@@ -120,7 +136,6 @@ public class FunctionHandler {
 				duration,
 				(exception==null),
 				exception);	
-
 	}
 
 	public String getFuncId() {
@@ -167,10 +182,9 @@ public class FunctionHandler {
 			return this;				
 		}
 
-		public Builder periodic( Duration d, IGenericField<?> rowKey ) {
+		public Builder periodic( Duration d ) {
 			setRecompute( ComputeStrategy.PERIODIC );
 			this.fa.duration = d;
-			this.fa.rowKey = rowKey; 
 			return this;				
 		}
 
@@ -214,7 +228,36 @@ public class FunctionHandler {
 		this.columnsModel = columnsModel;
 	}
 
-	public IGenericField<?> getRowKey() {
-		return rowKey;
+	@Override
+	public int hashCode() {
+		return funcId.hashCode();
+	}
+
+	@Override
+	public boolean equals(Object obj) {
+		if (this == obj)
+			return true;
+		if (obj == null)
+			return false;
+		if (getClass() != obj.getClass())
+			return false;
+		FunctionHandler other = (FunctionHandler) obj;
+		return Objects.equals(funcId, other.funcId);
+	}
+
+	public FunctionsRegistry getRegistry() {
+		return registry;
+	}
+
+	public void setRegistry(FunctionsRegistry registry) {
+		this.registry = registry;
+	}
+
+	public Column getTargetColumn() {
+		return targetColumn;
+	}
+
+	public void setTargetColumn(Column targetColumn) {
+		this.targetColumn = targetColumn;
 	}
 }
