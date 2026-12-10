@@ -1,8 +1,10 @@
 package com.blotty.core.modifiers.filters.conditions.ternary.operators;
 
+import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 import com.blotty.core.columns.ColumnStatistics;
+import com.blotty.core.commons.BlottyMath;
 import com.blotty.core.modifiers.filters.conditions.ternary.ITernaryOperator;
 import com.blotty.core.types.IGenericField;
 
@@ -18,10 +20,16 @@ public class Between extends ITernaryOperator {
 		if (!stats.isDirtyMin() && high.compareGeneric(stats.getMinValue())<0) {
 			return PredicateEstimate.alwaysFalse();
 		}
-		double ratio = high.asBigDecimal().subtract(low.asBigDecimal()).divide(
-			stats.getMaxValue().asBigDecimal().subtract(stats.getMinValue().asBigDecimal()), RoundingMode.HALF_UP
-		).doubleValue();		
-		return PredicateEstimate.passed(ratio);
+		
+		BigDecimal range = stats.getMaxValue().asBigDecimal().subtract(stats.getMinValue().asBigDecimal());
+		if (range.signum() == 0) {
+			return PredicateEstimate.cannotEvaluate();
+		}
+		double ratio = high.asBigDecimal()
+				.subtract(low.asBigDecimal())
+				.divide(range, RoundingMode.HALF_UP
+				).doubleValue();		
+		return PredicateEstimate.passed(BlottyMath.clamp(ratio, 0.0, 1.0));
 	}
 
 	@Override
