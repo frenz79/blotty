@@ -58,7 +58,7 @@ public final class Column {
 	}
 
 	public Object getProperty( String k ) {
-		return properties.get(k);
+		return (properties==null)?null:properties.get(k);
 	}
 
 	public void setProperty( String k, Object v ) {
