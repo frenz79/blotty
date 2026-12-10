@@ -2,8 +2,6 @@ package com.blotty.core.query.models;
 
 import java.util.List;
 
-import org.apache.commons.codec.binary.BinaryCodec;
-
 import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
@@ -29,7 +27,7 @@ public class IndexSource extends QuerySource {
 			boolean colOnLeft = bc.getLeft().isColumn();
 			if (!colOnLeft) {
 				IBinaryOperator op = bc.getOperator();
-				return (IFilterCondition) op.invert();
+				return new BinaryCondition( bc.getRight(), op.invert(), bc.getLeft());
 			}
 		}
 		return c;
@@ -53,7 +51,7 @@ public class IndexSource extends QuerySource {
 	    return new ExplainNode(	
 	        "INDEX",	
 	        "index="
-	            + index.getClass().getSimpleName()
+	            + index.getName()
 	            + ", condition=" + condition,
 	        estimatedCardinality(),
 	        List.of()

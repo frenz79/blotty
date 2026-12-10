@@ -185,7 +185,7 @@ class ExplainPlanTest {
 			.build();
 		ExplainNode idxNode = v2.plan(new QueryDefinition(eqDept, null), indexedModel).getSource().explain();
 		assertEquals("INDEX", idxNode.operation());
-		assertTrue(idxNode.details().contains("HashIndex"));
+		assertTrue(idxNode.details().contains(HashIndex.INDEX_NAME));
 		assertEquals(2, idxNode.estimatedRows());
 		assertTrue(idxNode.children().isEmpty());
 

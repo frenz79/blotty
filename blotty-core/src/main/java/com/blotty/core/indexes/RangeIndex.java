@@ -22,11 +22,17 @@ import com.blotty.core.types.IGenericField;
 public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 	
 	private final TreeMap<IGenericField<?>,List<Row>> index = new TreeMap<>();
+	public static String INDEX_NAME = "RANGE_INDEX";
 	
 	public RangeIndex(Column column, RangeIndexStatistics statistics) {
 		super(column, statistics);
 	}
 
+	@Override
+	public String getName() {
+		return INDEX_NAME;
+	}
+	
 	@Override
 	public int estimatedCardinality(IFilterCondition c) {
 		IGenericField<?> key = getKey((BinaryCondition)c);
@@ -124,12 +130,8 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 		        k -> new ArrayList<>())
 		     .add(r);
 		// Update stats
-		if(index.isEmpty()) {
-			getStatistics().reset();
-		} else {
-			getStatistics().setMinValue(index.firstKey());
-			getStatistics().setMaxValue(index.lastKey());
-		}
+		getStatistics().setMinValue(index.firstKey());
+		getStatistics().setMaxValue(index.lastKey());
 	}
 
 	@Override
@@ -144,7 +146,11 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 			index.remove(key);
 		}
 		// Update stats
-		getStatistics().setMinValue(index.firstKey());
-		getStatistics().setMaxValue(index.lastKey());
+		if(index.isEmpty()) {
+			getStatistics().reset();
+		} else {
+			getStatistics().setMinValue(index.firstKey());
+			getStatistics().setMaxValue(index.lastKey());
+		}
 	}
 }

@@ -29,10 +29,10 @@ public class RangeIndexStatistics implements IndexStatistics {
 	}
 
 	public boolean isDirtyMax() {
-		return maxValue!=null;
+		return maxValue==null;
 	}
 
 	public boolean isDirtyMin() {
-		return minValue!=null;
+		return minValue==null;
 	}
 }

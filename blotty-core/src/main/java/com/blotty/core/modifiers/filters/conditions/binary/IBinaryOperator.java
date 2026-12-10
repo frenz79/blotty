@@ -18,7 +18,7 @@ public abstract class IBinaryOperator implements IFilterOperator {
 		return this.getClass().getSimpleName();
 	}
 	
-	public abstract IFilterOperator invert();
+	public abstract IBinaryOperator invert();
 	
 	public abstract boolean apply(IGenericField<?> f1, IGenericField<?> f2);
 

@@ -24,9 +24,15 @@ import com.blotty.core.types.IGenericField;
 public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 
 	private final Map<IGenericField<?>,Map<Object,Row>> index = new HashMap<>();
-		
+	public static String INDEX_NAME = "HASH_INDEX";
+	
 	public HashIndex( Column column ) {
 		super(column, new HashIndexStatistics());
+	}
+	
+	@Override
+	public String getName() {
+		return INDEX_NAME;
 	}
 	
 	@Override

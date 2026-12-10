@@ -37,6 +37,7 @@ public abstract class AbstractIndex<S extends IndexStatistics> {
 	protected abstract void _insert(IGenericField<?> key, Row r);
 	protected abstract void _delete(IGenericField<?> key, Row r);
 	public abstract int estimatedCardinality(IFilterCondition c);
+	public abstract String getName();
 	
 	public AbstractIndex(Column column, S statistics) {
 		super();
