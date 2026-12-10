@@ -31,7 +31,6 @@ import com.blotty.core.modifiers.filters.conditions.binary.operators.LesserThanE
 import com.blotty.core.modifiers.filters.conditions.binary.operators.Like;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.NotEqual;
 import com.blotty.core.modifiers.filters.conditions.ternary.TernaryCondition;
-import com.blotty.core.modifiers.filters.conditions.ternary.operators.Between;
 import com.blotty.core.modifiers.filters.conditions.unary.UnaryCondition;
 import com.blotty.core.modifiers.filters.conditions.unary.operators.IsNotNull;
 import com.blotty.core.modifiers.filters.conditions.unary.operators.IsNull;
@@ -263,13 +262,8 @@ public class SQLQueryParser {
 		if (match(TokenType.BETWEEN)) {
 			Operand low = parseOperand(leftColumn);
 			expect(TokenType.AND);
-			Operand high = parseOperand(leftColumn);
-			
-			return new TernaryCondition(
-				Operand.of(leftColumn),
-				new Between(),
-				low,
-				high);
+			Operand high = parseOperand(leftColumn);			
+			return TernaryCondition.between(Operand.of(leftColumn), low, high);
 		}
 
 		Token operatorToken = expectOperator();
@@ -456,6 +450,11 @@ public class SQLQueryParser {
 				i += 4;
 				continue;
 			}
+			if (startsWithKeyword(upper, "BETWEEN")){    
+				result.add(new Token(TokenType.BETWEEN,	"BETWEEN"));
+				i += "BETWEEN".length();
+				continue;
+			}
 			if (startsWithKeyword(upper, "AND")){
 				result.add(	new Token(TokenType.AND,"AND"));
 				i += 3;
@@ -484,11 +483,6 @@ public class SQLQueryParser {
 			if (startsWithKeyword(upper, "NULL")){    
 				result.add(new Token(TokenType.LITERAL,	"NULL"));
 				i += 4;
-				continue;
-			}
-			if (startsWithKeyword(upper, "BETWEEN")){    
-				result.add(new Token(TokenType.BETWEEN,	"BETWEEN"));
-				i += "BETWEEN".length();
 				continue;
 			}
 

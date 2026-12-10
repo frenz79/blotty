@@ -96,6 +96,12 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 			ColumnStatistics stats = ter.getBase().getColumn().getStatistics();
 			IGenericField<?> low = ter.getLow().getConst();
 			IGenericField<?> high = ter.getHigh().getConst();
+			
+			// Catches the case:  X BETWEEN 200 AND 100
+			if (high.compareGeneric(low)<0) {
+				return EmptySource.build();
+			}
+			
 			if (stats!=null) {
 				PredicateEstimate est = ter.getOperator().preCheck(stats, low, high);
 				switch(est.result()) {
