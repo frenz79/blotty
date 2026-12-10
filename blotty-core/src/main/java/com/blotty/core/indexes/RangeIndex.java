@@ -3,7 +3,7 @@ package com.blotty.core.indexes;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map.Entry;
+import java.util.NavigableMap;
 import java.util.TreeMap;
 
 import com.blotty.core.columns.Column;
@@ -52,27 +52,26 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 		try {
 			BinaryCondition bc = (BinaryCondition)c;
 			IGenericField<?> key = bc.getRight().isConst() ? bc.getRight().getConst() : bc.getLeft().getConst();
+			NavigableMap<IGenericField<?>, List<Row>> navMap;
 			if (bc.getOperator() instanceof LesserThan) {
-				Entry<IGenericField<?>, List<Row>> e = index.lowerEntry(key);
-				return (e == null) ? List.of() : List.copyOf(e.getValue());
+				navMap = index.headMap(key, false);
+			} else if (bc.getOperator() instanceof LesserThanEqual) {
+				navMap = index.headMap(key, true);
+			} else if (bc.getOperator() instanceof GreaterThan) {
+				navMap = index.tailMap(key, false);
+			} else if (bc.getOperator() instanceof GreaterThanEqual) {
+				navMap = index.tailMap(key, true);
+			} else if (bc.getOperator() instanceof Equal) {
+				return List.copyOf(index.get(key));
+			} else {
+				throw new IllegalArgumentException("Unsupported operator:%s".formatted(String.valueOf(bc.getOperator())));
 			}
-			if (bc.getOperator() instanceof LesserThanEqual) {
-				Entry<IGenericField<?>, List<Row>> e = index.lowerEntry(key);
-				return (e == null) ? List.of() : List.copyOf(e.getValue());
+			
+			List<Row> ret = new ArrayList<>();
+			for ( List<Row> v : navMap.values() ) {
+				ret.addAll(v);
 			}
-			if (bc.getOperator() instanceof GreaterThan) {
-				Entry<IGenericField<?>, List<Row>> e = index.higherEntry(key);
-				return (e == null) ? List.of() : List.copyOf(e.getValue());
-			}
-			if (bc.getOperator() instanceof GreaterThanEqual) {
-				Entry<IGenericField<?>, List<Row>> e = index.higherEntry(key);
-				return (e == null) ? List.of() : List.copyOf(e.getValue());
-			}
-			if (bc.getOperator() instanceof Equal) {
-				Entry<IGenericField<?>, List<Row>> e = index.lowerEntry(key);
-				return (e == null) ? List.of() : List.copyOf(e.getValue());
-			}
-			throw new IllegalArgumentException("Unsupported operator:%s".formatted(String.valueOf(bc.getOperator())));
+			return ret;			
 		} finally {
 			rLock.unlock();
 		}
@@ -85,7 +84,8 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 		        k -> new ArrayList<>())
 		     .add(r);
 		// Update stats
-	//	getStatistics().setDistinctValues(index.size());
+		getStatistics().setMinValue(index.firstKey());
+		getStatistics().setMaxValue(index.lastKey());
 	}
 
 	@Override
@@ -100,6 +100,7 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 			index.remove(key);
 		}
 		// Update stats
-	//	getStatistics().setDistinctValues(index.size());
+		getStatistics().setMinValue(index.firstKey());
+		getStatistics().setMaxValue(index.lastKey());
 	}
 }
