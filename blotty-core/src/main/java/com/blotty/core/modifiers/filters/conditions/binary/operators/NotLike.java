@@ -22,7 +22,7 @@ public class NotLike extends IBinaryOperator {
 	}
 	
 	@Override
-	public PredicateEstimate preCheck(IGenericField<?> v, ColumnStatistics stats) {
+	public PredicateEstimate binaryPreCheck(ColumnStatistics stats,IGenericField<?> v) {
 		return PredicateEstimate.passed(1.0);
 	}
 	

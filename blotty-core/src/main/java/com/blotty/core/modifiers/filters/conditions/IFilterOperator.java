@@ -17,6 +17,8 @@ public interface IFilterOperator {
 		PASSED, ALWAYS_FALSE, ALWAYS_TRUE, CANNOT_EVALUATE
 	}
 
+	public PredicateEstimate preCheck( ColumnStatistics stats, IGenericField<?> ...v );
+	
 	/**
 	* selectivity :
 	* <0  : unknown / invalid
@@ -51,6 +53,4 @@ public interface IFilterOperator {
 			return new PredicateEstimate(PreCheckResult.PASSED, selectivity);
 		}
 	}
-	
-	public PredicateEstimate preCheck( IGenericField<?> v, ColumnStatistics stats );
 }

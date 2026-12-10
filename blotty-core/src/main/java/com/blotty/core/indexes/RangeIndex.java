@@ -38,6 +38,30 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 	
 	@Override
 	public int estimatedCardinality(IFilterCondition c) {
+		if ( c instanceof BinaryCondition bc ) {
+			return estimatedCardinality(bc);
+		}
+		if ( c instanceof TernaryCondition tc ) {
+			return estimatedCardinality(tc);
+		}
+		throw new IllegalArgumentException("Unsupported IFilterCondition:%s".formatted(String.valueOf(c)));
+	}
+	
+	private int estimatedCardinality(TernaryCondition c) {
+		NavigableMap<IGenericField<?>, List<Row>> navMap = getNavMap(
+			c.getLow().getConst(), c.getHigh().getConst(), c);
+		if (navMap==null) return 0;
+		
+		int count = 0;
+		for ( List<Row> v : navMap.values() ) {
+			if (v!=null) {
+				count += v.size();
+			}
+		}
+		return count;
+	}
+	
+	private int estimatedCardinality(BinaryCondition c) {
 		IGenericField<?> key = getKey((BinaryCondition)c);
 		BinaryCondition bc = (BinaryCondition)c;
 		
@@ -72,8 +96,7 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 	
 	private NavigableMap<IGenericField<?>, List<Row>> getNavMap(IGenericField<?> low, IGenericField<?> high, TernaryCondition tc) {
 		if (tc.getOperator() instanceof Between) {
-			NavigableMap<IGenericField<?>, List<Row>> greater = index.tailMap(low, false);
-			return (greater!=null)?greater.headMap(high, false):null;
+			return index.subMap(low, true, high, true);
 		}
 		throw new IllegalArgumentException("Unsupported operator:%s".formatted(String.valueOf(tc.getOperator())));
 	}
@@ -101,28 +124,36 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 	}
 
 	private IGenericField<?> getKey(Operand o) {
-		if (o.isConst()) {
-			return o.getConst();
+		if (!o.isConst()) {
+			throw new IllegalArgumentException("Operand must be a constant");
 		}
+		return o.getConst();
 	}
 
 	@Override
 	public boolean supports(IFilterCondition c) {
-		if (!(c instanceof BinaryCondition bc)) {
-			return false;
-		}
-		if (!( bc.getOperator() instanceof LesserThan
-			|| bc.getOperator() instanceof LesserThanEqual
-			|| bc.getOperator() instanceof GreaterThan
-			|| bc.getOperator() instanceof GreaterThanEqual
-			|| bc.getOperator() instanceof Equal)) {
-			return false;
-		}
-		if (bc.getLeft().isColumn() && bc.getRight().isConst()) {
-			return bc.getLeft().getColumn().equals(getColumn());
-		}
-		if (bc.getRight().isColumn() && bc.getLeft().isConst()) {
-			return bc.getRight().getColumn().equals(getColumn());
+		if (c instanceof BinaryCondition bc) {
+			if (!( bc.getOperator() instanceof LesserThan
+				|| bc.getOperator() instanceof LesserThanEqual
+				|| bc.getOperator() instanceof GreaterThan
+				|| bc.getOperator() instanceof GreaterThanEqual
+				|| bc.getOperator() instanceof Equal)) {
+				return false;
+			}
+			if (bc.getLeft().isColumn() && bc.getRight().isConst()) {
+				return bc.getLeft().getColumn().equals(getColumn());
+			}
+			if (bc.getRight().isColumn() && bc.getLeft().isConst()) {
+				return bc.getRight().getColumn().equals(getColumn());
+			}
+		} else if (c instanceof TernaryCondition tc) {
+			if (!(tc.getOperator() instanceof Between)) {
+				return false;
+			}
+			if (!tc.getBase().isColumn()) {
+				return false;
+			}
+			return tc.getBase().getColumn().equals(getColumn());
 		}
 		return false;
 	}

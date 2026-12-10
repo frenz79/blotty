@@ -1,6 +1,5 @@
 package com.blotty.core.modifiers.filters.conditions.ternary.operators;
 
-import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 import com.blotty.core.columns.ColumnStatistics;
@@ -10,23 +9,18 @@ import com.blotty.core.types.IGenericField;
 public class Between extends ITernaryOperator {
 
 	@Override
-	public PredicateEstimate preCheck(IGenericField<?> v, ColumnStatistics stats) {
-		if (stats==null || v.isNull() || !v.isNumeric()) return PredicateEstimate.cannotEvaluate();
+	public PredicateEstimate ternaryPreCheck(ColumnStatistics stats, IGenericField<?> low, IGenericField<?> high ) {		
+		if (stats==null || low.isNull() || !low.isNumeric() || high.isNull() || !high.isNumeric()) return PredicateEstimate.cannotEvaluate();
 		
-		if (!stats.isDirtyMax() && v.compareGeneric(stats.getMaxValue())>=0) {
+		if (!stats.isDirtyMax() && low.compareGeneric(stats.getMaxValue())>0) {
 			return PredicateEstimate.alwaysFalse();
 		}
-		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<0) {
+		if (!stats.isDirtyMin() && high.compareGeneric(stats.getMinValue())<0) {
 			return PredicateEstimate.alwaysFalse();
 		}
-		double ratio = 1.0;
-		if (!stats.isDirtyMin() && !stats.isDirtyMax()) {
-			BigDecimal bdMaxStats = stats.getMaxValue().asBigDecimal();
-			BigDecimal bdMinStats = stats.getMinValue().asBigDecimal();
-			ratio = bdMaxStats.subtract(v.asBigDecimal())
-				.divide(bdMaxStats.subtract(bdMinStats), RoundingMode.HALF_UP)
-				.doubleValue();
-		}
+		double ratio = high.asBigDecimal().subtract(low.asBigDecimal()).divide(
+			stats.getMaxValue().asBigDecimal().subtract(stats.getMinValue().asBigDecimal()), RoundingMode.HALF_UP
+		).doubleValue();		
 		return PredicateEstimate.passed(ratio);
 	}
 
@@ -37,6 +31,6 @@ public class Between extends ITernaryOperator {
 
 	@Override
 	public boolean apply(IGenericField<?> base, IGenericField<?> low, IGenericField<?> high) {
-		return base.compareGeneric(low)>=0 && low.compareGeneric(high)<=0;
+		return base.compareGeneric(low)>=0 && base.compareGeneric(high)<=0;
 	}
 }

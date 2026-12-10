@@ -23,7 +23,7 @@ public class GreaterThan extends IBinaryOperator {
 	}
 	
 	@Override
-	public PredicateEstimate preCheck(IGenericField<?> v, ColumnStatistics stats) {
+	public PredicateEstimate binaryPreCheck(ColumnStatistics stats,IGenericField<?> v) {
 		if (stats==null || v.isNull() || !v.isNumeric()) return PredicateEstimate.cannotEvaluate();
 		if (!stats.isDirtyMax() && v.compareGeneric(stats.getMaxValue())>=0) {
 			return PredicateEstimate.alwaysFalse();

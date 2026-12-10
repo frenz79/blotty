@@ -82,7 +82,7 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 					?bin.getLeft().getConst()
 					:bin.getRight().getConst());
 			if (stats!=null) {
-				PredicateEstimate est = bin.getOperator().preCheck(value, stats);
+				PredicateEstimate est = bin.getOperator().preCheck(stats, value);
 				switch(est.result()) {
 				case ALWAYS_FALSE: return EmptySource.build();
 				case ALWAYS_TRUE: return new FullSource(model);
@@ -102,18 +102,11 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 					:ter.getHigh().getConst());
 			
 			if (stats!=null) {
-				PredicateEstimate estLow = ter.getOperator().preCheck(low, stats);
-				switch(estLow.result()) {
+				PredicateEstimate est = ter.getOperator().preCheck(stats, low, high);
+				switch(est.result()) {
 				case ALWAYS_FALSE: return EmptySource.build();
 				case ALWAYS_TRUE: return new FullSource(model);
-				case PASSED: estimatedRows = (int) (estLow.selectivity() * stats.getTotalValues()); break;
-				case CANNOT_EVALUATE: break;
-				}
-				PredicateEstimate estHigh = ter.getOperator().preCheck(high, stats);
-				switch(estLow.result()) {
-				case ALWAYS_FALSE: return EmptySource.build();
-				case ALWAYS_TRUE: return new FullSource(model);
-				case PASSED: estimatedRows = (int) (estHigh.selectivity() * stats.getTotalValues()); break;
+				case PASSED: estimatedRows = (int) (est.selectivity() * stats.getTotalValues()); break;
 				case CANNOT_EVALUATE: break;
 				}
 			}
@@ -123,7 +116,7 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 		else if (condition instanceof UnaryCondition un) {
 			ColumnStatistics stats = un.getLeft().getColumn().getStatistics();
 			if (stats!=null) {
-				PredicateEstimate est = un.getOperator().preCheck(null, stats);
+				PredicateEstimate est = un.getOperator().preCheck(stats);
 				switch(est.result()) {
 				case ALWAYS_FALSE: return EmptySource.build();
 				case ALWAYS_TRUE: return new FullSource(model);

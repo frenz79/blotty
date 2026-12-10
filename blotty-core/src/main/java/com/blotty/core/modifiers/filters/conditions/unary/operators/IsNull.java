@@ -20,7 +20,7 @@ public class IsNull extends IUnaryOperator {
 	}
 
 	@Override
-	public PredicateEstimate preCheck(IGenericField<?> v, ColumnStatistics stats) {
+	public PredicateEstimate unaryPreCheck(ColumnStatistics stats) {
 		if (stats==null) return PredicateEstimate.cannotEvaluate();
 		if (stats.getNullValues()==stats.getTotalValues()) return PredicateEstimate.alwaysTrue();		
 		return (stats.getNullValues()>0)

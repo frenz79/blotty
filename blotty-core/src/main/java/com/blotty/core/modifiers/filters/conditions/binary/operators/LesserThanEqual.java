@@ -23,7 +23,7 @@ public class LesserThanEqual extends IBinaryOperator {
 	}
 	
 	@Override
-	public PredicateEstimate preCheck(IGenericField<?> v, ColumnStatistics stats) {
+	public PredicateEstimate binaryPreCheck(ColumnStatistics stats,IGenericField<?> v) {
 		if (stats==null || v.isNull()) return PredicateEstimate.cannotEvaluate();
 		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<0) {
 			return PredicateEstimate.alwaysFalse();
