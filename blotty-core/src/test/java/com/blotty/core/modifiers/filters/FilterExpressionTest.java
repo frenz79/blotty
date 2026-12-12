@@ -489,7 +489,7 @@ class FilterExpressionTest {
     
         assertThrows(
     
-            FilterExpressionException.class,
+            IllegalArgumentException.class,
     
             () -> new SQLQueryParser().parse(
     

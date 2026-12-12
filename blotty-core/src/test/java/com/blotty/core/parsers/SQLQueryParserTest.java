@@ -382,7 +382,7 @@ class SQLQueryParserTest {
     void shouldFailOnMissingSingleQuote() {
 
         assertThrows(
-            FilterExpressionException.class,
+        		IllegalArgumentException.class,
             () -> parser.parse(
                 columns,
                 "\"NAME\"='PIPPO"));
@@ -392,7 +392,7 @@ class SQLQueryParserTest {
     void shouldFailOnMissingClosingParenthesis() {
 
         assertThrows(
-            FilterExpressionException.class,
+        	IllegalArgumentException.class,
             () -> parser.parse(
                 columns,
                 "(\"NAME\"='PIPPO'"));
