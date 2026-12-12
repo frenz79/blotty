@@ -11,6 +11,7 @@ import com.blotty.core.modifiers.filters.conditions.IFilterOperator.PredicateEst
 import com.blotty.core.modifiers.filters.conditions.NotCondition;
 import com.blotty.core.modifiers.filters.conditions.OrCondition;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
+import com.blotty.core.modifiers.filters.conditions.collection.CollectionCondition;
 import com.blotty.core.modifiers.filters.conditions.ternary.TernaryCondition;
 import com.blotty.core.modifiers.filters.conditions.unary.UnaryCondition;
 import com.blotty.core.query.AbstractQueryPlanner;
@@ -29,13 +30,13 @@ import com.blotty.core.types.IGenericField;
 public class QueryPlannerV2 extends AbstractQueryPlanner {
 
 	private static final double FULLSCAN_THRESHOLD = 0.80;
-	
+
 	@Override
 	public QueryPlan apply(QueryDefinition queryDef, AbstractDataModel model) throws RowsModelException, FilterExpressionException {
 		QuerySource root = buildPlan( queryDef.getFilter().getRoot(), model);
 		return new QueryPlan(root);
 	}
-	
+
 	private QuerySource buildPlan(IFilterCondition condition, AbstractDataModel model) {
 		if (condition instanceof NotCondition) {
 			return new FullScanSource(condition, model);		
@@ -71,16 +72,16 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 			}			
 			return new IntersectionSource(lSource,rSource);			
 		}
-		
+
 		// Precheck for other conditions
 		int estimatedRows = -1;
 		if (condition instanceof BinaryCondition bin) {
 			ColumnStatistics stats = ((bin.getLeft().isColumn())
 					?bin.getLeft().getColumn()
-					:bin.getRight().getColumn()).getStatistics();
+							:bin.getRight().getColumn()).getStatistics();
 			IGenericField<?> value = ((bin.getLeft().isConst())
 					?bin.getLeft().getConst()
-					:bin.getRight().getConst());
+							:bin.getRight().getConst());
 			if (stats!=null) {
 				PredicateEstimate est = bin.getOperator().preCheck(stats, value);
 				switch(est.result()) {
@@ -96,14 +97,33 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 			ColumnStatistics stats = ter.getBase().getColumn().getStatistics();
 			IGenericField<?> low = ter.getLow().getConst();
 			IGenericField<?> high = ter.getHigh().getConst();
-			
+
 			// Catches the case:  X BETWEEN 200 AND 100
 			if (high.compareGeneric(low)<0) {
 				return EmptySource.build();
 			}
-			
+
 			if (stats!=null) {
 				PredicateEstimate est = ter.getOperator().preCheck(stats, low, high);
+				switch(est.result()) {
+				case ALWAYS_FALSE: return EmptySource.build();
+				case ALWAYS_TRUE: return new FullSource(model);
+				case PASSED: estimatedRows = (int) (est.selectivity() * stats.getTotalValues()); break;
+				case CANNOT_EVALUATE: break;
+				}
+			}
+		}
+
+		// IN, NOT_IN
+		else if (condition instanceof CollectionCondition coll) {
+			ColumnStatistics stats = coll.getBase().getColumn().getStatistics();
+
+			if (coll.getCollection().isEmpty()) {
+				return EmptySource.build();
+			}
+
+			if (stats!=null) {
+				PredicateEstimate est = coll.getOperator().preCheck(stats, coll.getCollection().toArray(new IGenericField<?>[0]));
 				switch(est.result()) {
 				case ALWAYS_FALSE: return EmptySource.build();
 				case ALWAYS_TRUE: return new FullSource(model);
@@ -126,7 +146,7 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 			}
 			return new FullScanSource(condition, model);		
 		}
-		
+
 		return buildLeaf(condition, model, estimatedRows);
 	}
 

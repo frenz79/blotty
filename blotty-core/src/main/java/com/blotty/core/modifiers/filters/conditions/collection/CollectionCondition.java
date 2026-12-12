@@ -57,5 +57,13 @@ public class CollectionCondition implements IFilterCondition {
 	@Override
 	public String toString() {
 		return "CollectionCondition [base=" + base + ", collection=" + collection + ", operator=" + operator + "]";
+	}
+
+	public Operand getBase() {
+		return base;
+	}
+
+	public List<Operand> getCollection() {
+		return collection;
 	}	
 }
