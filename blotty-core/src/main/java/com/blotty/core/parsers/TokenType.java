@@ -31,6 +31,9 @@ public enum TokenType {
     
     BETWEEN,
 
+    IN,
+    NOT_IN,
+    
     LPAREN,
     RPAREN,
 

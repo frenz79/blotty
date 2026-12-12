@@ -30,6 +30,9 @@ import com.blotty.core.modifiers.filters.conditions.binary.operators.LesserThan;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.LesserThanEqual;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.Like;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.NotEqual;
+import com.blotty.core.modifiers.filters.conditions.collection.CollectionCondition;
+import com.blotty.core.modifiers.filters.conditions.collection.operators.In;
+import com.blotty.core.modifiers.filters.conditions.collection.operators.NotIn;
 import com.blotty.core.modifiers.filters.conditions.ternary.TernaryCondition;
 import com.blotty.core.modifiers.filters.conditions.unary.UnaryCondition;
 import com.blotty.core.modifiers.filters.conditions.unary.operators.IsNotNull;
@@ -264,6 +267,13 @@ public class SQLQueryParser {
 			expect(TokenType.AND);
 			Operand high = parseOperand(leftColumn);			
 			return TernaryCondition.between(Operand.of(leftColumn), low, high);
+		}
+		if (match(TokenType.IN) || match(TokenType.NOT_IN)) {
+			List<Operand> operands = new ArrayList<>();
+			expect(TokenType.LPAREN);
+			// TODO: ..read values...
+			expect(TokenType.RPAREN);			
+			return new CollectionCondition(Operand.of(leftColumn), match(TokenType.IN)?new In():new NotIn(), operands);
 		}
 
 		Token operatorToken = expectOperator();
