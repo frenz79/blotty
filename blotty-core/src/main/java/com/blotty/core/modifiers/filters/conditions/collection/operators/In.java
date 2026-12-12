@@ -1,5 +1,7 @@
 package com.blotty.core.modifiers.filters.conditions.collection.operators;
 
+import java.util.Collection;
+
 import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.collection.ICollectionOperator;
 import com.blotty.core.types.IGenericField;
@@ -19,12 +21,7 @@ public class In extends ICollectionOperator {
 	}
 
 	@Override
-	public boolean apply(IGenericField<?> base, IGenericField<?>... v) {
-		for (IGenericField<?> val : v) {
-			if (base.compareGeneric(val)==0) {
-				return true;
-			}
-		}
-		return false;
+	public boolean apply(IGenericField<?> base, Collection<IGenericField<?>> v) {
+		return v.contains(base);
 	}
 }

@@ -1,39 +1,48 @@
 package com.blotty.core.modifiers.filters.conditions.collection;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.modifiers.filters.conditions.Operand;
+import com.blotty.core.modifiers.filters.conditions.collection.operators.In;
 import com.blotty.core.rows.Row;
 import com.blotty.core.types.IGenericField;
 
 public class CollectionCondition implements IFilterCondition {
 
 	private final Operand base;
-	private final List<Operand> collection = new ArrayList<>();
+	private final List<Operand> params = new ArrayList<>();
+	private final Set<IGenericField<?>> paramsConst = new HashSet<>();
 	private final ICollectionOperator operator;
 	
-	public CollectionCondition(Operand base, ICollectionOperator operator, List<Operand> collection) {
+	public CollectionCondition(Operand base, ICollectionOperator operator, List<Operand> params) {
 		this.base = base;
-		this.collection.addAll(collection);
 		this.operator = operator;
+		IGenericField<?> baseConst = null;
+		if (base.isConst()) {
+			baseConst = base.getConst();
+		}
+		for (Operand p : params) {
+			if (p.isConst()) {
+				if (baseConst==null || baseConst.compareGeneric(p.getConst())==0) {
+					this.paramsConst.add(p.getConst());
+				}
+			} else {
+				this.params.add(p);
+			}
+		}
 	}
 	
 	public CollectionCondition(Operand base, ICollectionOperator operator, Operand... collection ) {
-		this.base = base;
-		this.collection.addAll(List.of(collection));
-		this.operator = operator;
+		this(base, operator, List.of(collection));
 	}
-	
-	public CollectionCondition(Operand base, ICollectionOperator operator ) {
-		this.base = base;
-		this.operator = operator;
-	}
-	
+
 	public CollectionCondition add(Operand o) {
-		this.collection.add(o);
+		this.params.add(o);
 		return this;
 	}
 	
@@ -46,17 +55,21 @@ public class CollectionCondition implements IFilterCondition {
 	    IGenericField<?>[] fields = row.getFields();
 	    IGenericField<?> baseField = base.isConst() ? base.getConst() : fields[base.getColumn().getId()];
 	    
-	    IGenericField<?>[] values = new IGenericField<?>[collection.size()];
-	    for( int i=0; i<collection.size(); i++ ) {
-	    	Operand c = collection.get(i);
-	    	values[i] = c.isConst() ? c.getConst() : fields[c.getColumn().getId()];
+	    if (paramsConst.contains(baseField)) {
+	    	return (operator instanceof In)?true:false;
+	    }
+	    	    
+	    Set<IGenericField<?>> values = new HashSet<>(params.size());	    
+	    for( int i=0; i<params.size(); i++ ) {
+	    	Operand c = params.get(i);
+	    	values.add( c.isConst() ? c.getConst() : fields[c.getColumn().getId()] );
 	    }
 	    return operator.apply( baseField, values );
 	}
 
 	@Override
 	public String toString() {
-		return "CollectionCondition [base=" + base + ", collection=" + collection + ", operator=" + operator + "]";
+		return "CollectionCondition [base=" + base + ", collection=" + params + ", operator=" + operator + "]";
 	}
 
 	public Operand getBase() {
@@ -64,6 +77,6 @@ public class CollectionCondition implements IFilterCondition {
 	}
 
 	public List<Operand> getCollection() {
-		return collection;
+		return params;
 	}	
 }

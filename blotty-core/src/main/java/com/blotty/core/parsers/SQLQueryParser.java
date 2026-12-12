@@ -72,6 +72,8 @@ import com.blotty.core.query.QueryDefinition;
  */
 public class SQLQueryParser {
 
+	private static final int MAX_IN_ARGUMENTS = 1024;
+	
 	private ColumnsModel columns;
 	private List<Token> tokens;
 	private int pos;
@@ -90,7 +92,7 @@ public class SQLQueryParser {
 	 * After parsing, the root node is wrapped inside a FilterExpression
 	 * and stored inside a QueryDefinition.
 	 */
-	public QueryDefinition parse(ColumnsModel columns, String query ) throws FilterExpressionException, RowsTypeException {
+	public synchronized QueryDefinition parse(ColumnsModel columns, String query ) throws FilterExpressionException, RowsTypeException {
 		this.columns = columns;
 		this.tokens = tokenize(SQLQueryValidator.validateQuery(query));
 		this.pos = 0;
@@ -268,12 +270,13 @@ public class SQLQueryParser {
 			Operand high = parseOperand(leftColumn);			
 			return TernaryCondition.between(Operand.of(leftColumn), low, high);
 		}
-		if (match(TokenType.IN) || match(TokenType.NOT_IN)) {
-			List<Operand> operands = new ArrayList<>();
-			expect(TokenType.LPAREN);
-			// TODO: ..read values...
-			expect(TokenType.RPAREN);			
-			return new CollectionCondition(Operand.of(leftColumn), match(TokenType.IN)?new In():new NotIn(), operands);
+		
+		boolean isIn = match(TokenType.IN);
+		boolean isNotIn = !isIn && match(TokenType.NOT_IN);
+		
+		if ( isIn || isNotIn) {
+			List<Operand> operands = parseOperandList(leftColumn);
+			return new CollectionCondition(Operand.of(leftColumn), isIn?new In():new NotIn(), operands);
 		}
 
 		Token operatorToken = expectOperator();
@@ -307,6 +310,23 @@ public class SQLQueryParser {
 				right);
 	}
 	
+	private List<Operand> parseOperandList(Column refCol) throws FilterExpressionException, RowsTypeException {
+		expect(TokenType.LPAREN);
+		List<Operand> ret = new ArrayList<>();
+		
+		if (match(TokenType.RPAREN)) {
+			throw error("At least one operand required");
+		}
+		ret.add(parseOperand(refCol));
+		while (match(TokenType.COMMA)) {
+			ret.add(parseOperand(refCol));
+			if(ret.size()>MAX_IN_ARGUMENTS)
+				error("Too many arguments for IN operator. Max supported is:%d".formatted(MAX_IN_ARGUMENTS));
+		}
+		expect(TokenType.RPAREN);
+		return ret;
+	}
+
 	private Operand parseOperand( Column refCol ) throws FilterExpressionException, RowsTypeException {
 		Token token = consume();
 		
@@ -392,6 +412,11 @@ public class SQLQueryParser {
 				i++;
 				continue;
 			}
+			if (c == ',') {
+				result.add(	new Token(TokenType.COMMA,","));
+				i++;
+				continue;
+			}
 			// "COLUMN"
 			if (c == '"') {
 				int end = query.indexOf('"', i + 1);
@@ -463,6 +488,16 @@ public class SQLQueryParser {
 			if (startsWithKeyword(upper, "BETWEEN")){    
 				result.add(new Token(TokenType.BETWEEN,	"BETWEEN"));
 				i += "BETWEEN".length();
+				continue;
+			}
+			if (startsWithKeyword(upper, "NOT IN")){    
+				result.add(new Token(TokenType.NOT_IN,	"NOT IN"));
+				i += "NOT IN".length();
+				continue;
+			}
+			if (startsWithKeyword(upper, "IN")){    
+				result.add(new Token(TokenType.IN,	"IN"));
+				i += "IN".length();
 				continue;
 			}
 			if (startsWithKeyword(upper, "AND")){

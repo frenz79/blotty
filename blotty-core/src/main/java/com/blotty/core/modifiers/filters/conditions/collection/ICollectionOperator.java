@@ -1,5 +1,7 @@
 package com.blotty.core.modifiers.filters.conditions.collection;
 
+import java.util.Collection;
+
 import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
 import com.blotty.core.types.IGenericField;
@@ -15,7 +17,7 @@ public abstract class ICollectionOperator implements IFilterOperator {
 	
 	public abstract ICollectionOperator invert();
 	
-	public abstract boolean apply(IGenericField<?> base, IGenericField<?>... v);
+	public abstract boolean apply(IGenericField<?> base, Collection<IGenericField<?>> v);
 
 	@Override
 	public PredicateEstimate preCheck(ColumnStatistics stats, IGenericField<?>... v ) {
