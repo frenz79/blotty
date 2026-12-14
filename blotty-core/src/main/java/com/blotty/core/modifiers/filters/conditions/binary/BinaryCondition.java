@@ -68,35 +68,35 @@ public class BinaryCondition implements IFilterCondition {
 	}
 	
 	public static BinaryCondition Equal( Operand op1, Operand op2 ) {
-		return new BinaryCondition(op1, new Equal(), op2);		
+		return new BinaryCondition(op1, Equal.build(), op2);		
 	}
 	
 	public static BinaryCondition NotEqual( Operand op1, Operand op2 ) {
-		return new BinaryCondition(op1, new NotEqual(), op2);		
+		return new BinaryCondition(op1, NotEqual.build(), op2);		
 	}
 
 	public static BinaryCondition GreaterThan( Operand op1, Operand op2 ) {
-		return new BinaryCondition(op1, new GreaterThan(), op2);		
+		return new BinaryCondition(op1, GreaterThan.build(), op2);		
 	}
 	
 	public static BinaryCondition GreaterThanEqual( Operand op1, Operand op2 ) {
-		return new BinaryCondition(op1, new GreaterThanEqual(), op2);		
+		return new BinaryCondition(op1, GreaterThanEqual.build(), op2);		
 	}
 	
 	public static BinaryCondition LesserThan( Operand op1, Operand op2 ) {
-		return new BinaryCondition(op1, new LesserThan(), op2);		
+		return new BinaryCondition(op1, LesserThan.build(), op2);		
 	}
 	
 	public static BinaryCondition LesserThanEqual( Operand op1, Operand op2 ) {
-		return new BinaryCondition(op1, new LesserThanEqual(), op2);		
+		return new BinaryCondition(op1, LesserThanEqual.build(), op2);		
 	}
 	
 	public static BinaryCondition Like( Operand op1, Operand op2 ) {
-		return new BinaryCondition(op1, new Like(), op2);		
+		return new BinaryCondition(op1, Like.build(), op2);		
 	}
 
 	public static BinaryCondition NotLike( Operand op1, Operand op2 ) {
-		return new BinaryCondition(op1, new NotLike(), op2);		
+		return new BinaryCondition(op1, NotLike.build(), op2);		
 	}
 	
 	@Override

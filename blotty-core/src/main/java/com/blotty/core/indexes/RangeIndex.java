@@ -19,6 +19,7 @@ import com.blotty.core.modifiers.filters.conditions.binary.operators.LesserThan;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.LesserThanEqual;
 import com.blotty.core.modifiers.filters.conditions.ternary.TernaryCondition;
 import com.blotty.core.modifiers.filters.conditions.ternary.operators.Between;
+import com.blotty.core.modifiers.filters.conditions.ternary.operators.NotBetween;
 import com.blotty.core.rows.Row;
 import com.blotty.core.types.IGenericField;
 
@@ -147,7 +148,7 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 				return bc.getRight().getColumn().equals(getColumn());
 			}
 		} else if (c instanceof TernaryCondition tc) {
-			if (!(tc.getOperator() instanceof Between)) {
+			if (!(tc.getOperator() instanceof Between) && !(tc.getOperator() instanceof NotBetween)) {
 				return false;
 			}
 			if (!tc.getBase().isColumn()) {

@@ -268,7 +268,13 @@ public class SQLQueryParser {
 			Operand low = parseOperand(leftColumn);
 			expect(TokenType.AND);
 			Operand high = parseOperand(leftColumn);			
-			return TernaryCondition.between(Operand.of(leftColumn), low, high);
+			return TernaryCondition.Between(Operand.of(leftColumn), low, high);
+		}
+		if (match(TokenType.NOT_BETWEEN)) {
+			Operand low = parseOperand(leftColumn);
+			expect(TokenType.AND);
+			Operand high = parseOperand(leftColumn);			
+			return TernaryCondition.NotBetween(Operand.of(leftColumn), low, high);
 		}
 		
 		boolean isIn = match(TokenType.IN);
@@ -610,13 +616,13 @@ public class SQLQueryParser {
 	 */
 	private static IBinaryOperator toOperator(Token token) {
 		return switch (token.type()) {
-		case EQ -> new Equal();
-		case NE -> new NotEqual();
-		case GT -> new GreaterThan();
-		case GTE -> new GreaterThanEqual();
-		case LT -> new LesserThan();
-		case LTE -> new LesserThanEqual();
-		case LIKE -> new Like();
+		case EQ -> Equal.build();
+		case NE -> NotEqual.build();
+		case GT -> GreaterThan.build();
+		case GTE -> GreaterThanEqual.build();
+		case LT -> LesserThan.build();
+		case LTE -> LesserThanEqual.build();
+		case LIKE -> Like.build();
 		default ->
 			throw new IllegalArgumentException("Unsupported operator: "+ token.type());
 		};

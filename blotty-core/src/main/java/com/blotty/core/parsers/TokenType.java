@@ -30,7 +30,8 @@ public enum TokenType {
     NOT,
     
     BETWEEN,
-
+    NOT_BETWEEN,
+    
     IN,
     NOT_IN,
     

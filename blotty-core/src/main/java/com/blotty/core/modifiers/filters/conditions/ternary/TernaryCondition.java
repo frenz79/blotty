@@ -12,6 +12,7 @@ import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.modifiers.filters.conditions.Operand;
 import com.blotty.core.modifiers.filters.conditions.ternary.operators.Between;
+import com.blotty.core.modifiers.filters.conditions.ternary.operators.NotBetween;
 import com.blotty.core.rows.Row;
 import com.blotty.core.types.IGenericField;
 
@@ -58,8 +59,12 @@ public class TernaryCondition implements IFilterCondition {
 		return operator;
 	}
 	
-	public static TernaryCondition between( Operand op, Operand low, Operand high ) {
-		return new TernaryCondition(op, new Between(), low, high);		
+	public static TernaryCondition Between( Operand op, Operand low, Operand high ) {
+		return new TernaryCondition(op, Between.build(), low, high);		
+	}
+	
+	public static TernaryCondition NotBetween( Operand op, Operand low, Operand high ) {
+		return new TernaryCondition(op, NotBetween.build(), low, high);		
 	}
 		
 	@Override
