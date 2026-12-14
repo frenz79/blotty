@@ -10,6 +10,7 @@ package com.blotty.core.parsers;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
@@ -282,7 +283,7 @@ public class SQLQueryParser {
 		
 		if ( isIn || isNotIn) {
 			List<Operand> operands = parseOperandList(leftColumn);
-			return new CollectionCondition(Operand.of(leftColumn), isIn?new In():new NotIn(), operands);
+			return new CollectionCondition(Operand.of(leftColumn), isIn?In.build():NotIn.build(), operands);
 		}
 
 		Token operatorToken = expectOperator();
@@ -327,7 +328,8 @@ public class SQLQueryParser {
 		while (match(TokenType.COMMA)) {
 			ret.add(parseOperand(refCol));
 			if(ret.size()>MAX_IN_ARGUMENTS)
-				error("Too many arguments for IN operator. Max supported is:%d".formatted(MAX_IN_ARGUMENTS));
+				throw new IllegalArgumentException(
+					"Too many arguments for IN operator. Max supported is:%d".formatted(MAX_IN_ARGUMENTS));
 		}
 		expect(TokenType.RPAREN);
 		return ret;
@@ -474,7 +476,7 @@ public class SQLQueryParser {
 
 			// keywords
 			String rem = query.substring(i);
-			String upper = rem.toUpperCase();
+			String upper = rem.toUpperCase(Locale.ROOT);
 
 			if (startsWithKeyword(upper, "IS NOT NULL")){
 				result.add(	new Token(TokenType.IS_NOT_NULL,"IS NOT NULL"));
@@ -494,6 +496,11 @@ public class SQLQueryParser {
 			if (startsWithKeyword(upper, "BETWEEN")){    
 				result.add(new Token(TokenType.BETWEEN,	"BETWEEN"));
 				i += "BETWEEN".length();
+				continue;
+			}
+			if (startsWithKeyword(upper, "NOT BETWEEN")){    
+				result.add(new Token(TokenType.NOT_BETWEEN,	"NOT BETWEEN"));
+				i += "NOT BETWEEN".length();
 				continue;
 			}
 			if (startsWithKeyword(upper, "NOT IN")){    

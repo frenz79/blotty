@@ -20,20 +20,34 @@ public class Between extends ITernaryOperator {
 	@Override
 	public PredicateEstimate ternaryPreCheck(ColumnStatistics stats, IGenericField<?> low, IGenericField<?> high ) {		
 		if (stats==null || low.isNull() || !low.isNumeric() || high.isNull() || !high.isNumeric()) return PredicateEstimate.cannotEvaluate();
-		
+		if (low.compareGeneric(high)>0) {
+			return PredicateEstimate.alwaysFalse();
+		}
 		if (!stats.isDirtyMax() && low.compareGeneric(stats.getMaxValue())>0) {
 			return PredicateEstimate.alwaysFalse();
 		}
 		if (!stats.isDirtyMin() && high.compareGeneric(stats.getMinValue())<0) {
 			return PredicateEstimate.alwaysFalse();
 		}
+		if (!stats.isDirtyMin() && !stats.isDirtyMax() 
+			&& low.compareGeneric(stats.getMinValue())<=0
+			&& high.compareGeneric(stats.getMaxValue())>=0
+			&& stats.getNullValues() == 0) {
+			return PredicateEstimate.alwaysTrue();
+		}
 		
-		BigDecimal range = stats.getMaxValue().asBigDecimal().subtract(stats.getMinValue().asBigDecimal());
+		BigDecimal min = stats.getMinValue().asBigDecimal();
+		BigDecimal max = stats.getMaxValue().asBigDecimal();
+		BigDecimal range = max.subtract(min);
 		if (range.signum() == 0) {
 			return PredicateEstimate.cannotEvaluate();
 		}
-		double ratio = high.asBigDecimal()
-				.subtract(low.asBigDecimal())
+
+		BigDecimal effetctiveLow = low.asBigDecimal().max(min);
+		BigDecimal effetctiveHigh = high.asBigDecimal().min(max);
+		
+		double ratio = effetctiveHigh
+				.subtract(effetctiveLow)
 				.divide(range, RoundingMode.HALF_UP
 				).doubleValue();		
 		return PredicateEstimate.passed(BlottyMath.clamp(ratio, 0.0, 1.0));

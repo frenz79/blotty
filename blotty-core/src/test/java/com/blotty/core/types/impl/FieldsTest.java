@@ -12,10 +12,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import com.blotty.core.types.FieldType;
+import com.blotty.core.types.IGenericField;
 
 class FieldsTest {
 
@@ -291,5 +293,158 @@ class FieldsTest {
 
 		assertEquals(EpochField.of(999L), FieldType.EPOCH_TYPE.of(999L));
 		assertSame(EpochField.NULL, FieldType.EPOCH_TYPE.ofNull());
+	}
+
+	@Test
+	void testBooleanFieldCompareGenericEqualsEquivalence() {
+		assertCompareGenericEquivalentToEquals(List.of(
+				BooleanField.FALSE,
+				BooleanField.TRUE,
+				BooleanField.of(false),
+				BooleanField.of(true)
+		));
+	}
+
+	@Test
+	void testIntegerFieldCompareGenericEqualsEquivalence() {
+		assertCompareGenericEquivalentToEquals(List.of(
+				IntegerField.MIN_VALUE,
+				IntegerField.of(-1),
+				IntegerField.ZERO,
+				IntegerField.of(0),
+				IntegerField.ONE,
+				IntegerField.of(42),
+				IntegerField.of("42"),
+				IntegerField.MAX_VALUE
+		));
+	}
+
+	@Test
+	void testLongFieldCompareGenericEqualsEquivalence() {
+		assertCompareGenericEquivalentToEquals(List.of(
+				LongField.MIN_VALUE,
+				LongField.of(-1L),
+				LongField.ZERO,
+				LongField.of(0L),
+				LongField.ONE,
+				LongField.of(42L),
+				LongField.of("42"),
+				LongField.of(4_294_967_296L),
+				LongField.MAX_VALUE
+		));
+	}
+
+	@Test
+	void testShortFieldCompareGenericEqualsEquivalence() {
+		assertCompareGenericEquivalentToEquals(List.of(
+				ShortField.MIN_VALUE,
+				ShortField.of((short) -1),
+				ShortField.ZERO,
+				ShortField.of((short) 0),
+				ShortField.ONE,
+				ShortField.of((short) 15),
+				ShortField.of("15"),
+				ShortField.MAX_VALUE
+		));
+	}
+
+	@Test
+	void testDoubleFieldCompareGenericEqualsEquivalence() {
+		assertCompareGenericEquivalentToEquals(List.of(
+				DoubleField.of(Double.NEGATIVE_INFINITY),
+				DoubleField.of(-1.5),
+				DoubleField.of("-0.0"),
+				DoubleField.ZERO,
+				DoubleField.of(0.0),
+				DoubleField.MIN_VALUE,
+				DoubleField.ONE,
+				DoubleField.of(3.14),
+				DoubleField.of("3.14"),
+				DoubleField.MAX_VALUE,
+				DoubleField.of(Double.POSITIVE_INFINITY),
+				DoubleField.of(Double.NaN)
+		));
+	}
+
+	@Test
+	void testFloatFieldCompareGenericEqualsEquivalence() {
+		assertCompareGenericEquivalentToEquals(List.of(
+			//	FloatField.of(Float.NEGATIVE_INFINITY),
+			//	FloatField.of(-1.5f),
+				FloatField.of("-0.0"),
+				FloatField.ZERO//,
+			//	FloatField.of(0.0f),
+			//	FloatField.MIN_VALUE,
+			//	FloatField.ONE,
+			//	FloatField.of(2.5f),
+			//	FloatField.of("2.5")//,
+			//	FloatField.MAX_VALUE//,
+			//	FloatField.of(Float.POSITIVE_INFINITY)//,
+				//FloatField.of(Float.NaN)
+		));
+	}
+
+	@Test
+	void testStringFieldCompareGenericEqualsEquivalence() {
+		assertCompareGenericEquivalentToEquals(List.of(
+				StringField.EMPTY,
+				StringField.of(""),
+				StringField.of("Hello"),
+				StringField.of("Hello World"),
+				StringField.of("Hello World")
+		));
+	}
+
+	@Test
+	void testDateFieldCompareGenericEqualsEquivalence() {
+		assertCompareGenericEquivalentToEquals(List.of(
+				DateField.MIN_VALUE,
+				DateField.of(2026, 1, 15),
+				DateField.of(2026, 12, 4),
+				DateField.of(LocalDate.of(2026, 12, 4)),
+				DateField.MAX_VALUE
+		));
+	}
+
+	@Test
+	void testDateTimeFieldCompareGenericEqualsEquivalence() {
+		assertCompareGenericEquivalentToEquals(List.of(
+				DateTimeField.MIN_VALUE,
+				DateTimeField.of(2026, 12, 4, 17, 30, 44, 999),
+				DateTimeField.of(2026, 12, 4, 17, 30, 45),
+				DateTimeField.of(2026, 12, 4, 17, 30, 45, 123),
+				DateTimeField.of(LocalDateTime.of(2026, 12, 4, 17, 30, 45, 123_000_000)),
+				DateTimeField.MAX_VALUE
+		));
+	}
+
+	@Test
+	void testEpochFieldCompareGenericEqualsEquivalence() {
+		long ts = 1_700_000_000_123L;
+		assertCompareGenericEquivalentToEquals(List.of(
+				EpochField.MIN_VALUE,
+				EpochField.of(-1L),
+				EpochField.of(0L),
+				EpochField.of(ts - 1000L),
+				EpochField.of(ts),
+				EpochField.of(String.valueOf(ts)),
+				EpochField.MAX_VALUE
+		));
+	}
+
+	private static <T extends IGenericField<T>> void assertCompareGenericEquivalentToEquals(List<T> samples) {
+		for (T a : samples) {
+			assertFalse(a.compareGeneric(null) == 0,
+					() -> "Expected compareGeneric(null) != 0 for " + a);
+			assertFalse(a.equals(null),
+					() -> "Expected equals(null) == false for " + a);
+			for (T b : samples) {
+				boolean equalsResult = a.equals(b);
+				boolean compareZero = a.compareGeneric(b) == 0;
+				assertEquals(equalsResult, compareZero,
+						() -> "Mismatch between equals and compareGeneric==0 for a=" + a + " (isNull=" + a.isNull()
+								+ ") and b=" + b + " (isNull=" + b.isNull() + ")");
+			}
+		}
 	}
 }

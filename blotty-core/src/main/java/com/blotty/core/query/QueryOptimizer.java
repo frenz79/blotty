@@ -15,6 +15,7 @@ import com.blotty.core.modifiers.filters.conditions.NotCondition;
 import com.blotty.core.modifiers.filters.conditions.Operand;
 import com.blotty.core.modifiers.filters.conditions.OrCondition;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
+import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.Equal;
 import com.blotty.core.modifiers.filters.conditions.collection.CollectionCondition;
 import com.blotty.core.types.IGenericField;
@@ -41,20 +42,20 @@ public class QueryOptimizer {
 	 *  - NOT A = 10 AND A = 10
 	 *  - A = A
 	 */
-	
+
 	public QueryDefinition optimize( QueryDefinition queryDef ) {
 		if (queryDef==null || !queryDef.hasFilter()) {
 			return queryDef;
 		}
-		
+
 		IFilterCondition optimized = optimize( queryDef.getFilter().getRoot() );
-		
+
 		return new QueryDefinition(
-			new FilterExpression(optimized),
-			queryDef.getSorter()
-		);
+				new FilterExpression(optimized),
+				queryDef.getSorter()
+				);
 	}
-	
+
 	private IFilterCondition optimize( IFilterCondition condition ) {
 		if (condition instanceof NotCondition not) {
 			return optimizeNotCondition(not.getCondition());
@@ -70,51 +71,35 @@ public class QueryOptimizer {
 		}		
 		return condition;
 	}
-	/*
-	private IFilterCondition optimizeNot(IFilterCondition cond) {
+
+	private IFilterCondition optimizeNotCondition(IFilterCondition cond) {		
+		// NOT NOT A -> A
 		if (cond instanceof NotCondition not) {
-			return optimizeNotCondition(not.getCondition());
-		}		
-		return new NotCondition(cond);
-	}
-	*/
-	private IFilterCondition optimizeNotCondition(IFilterCondition cond) {
-		if (cond instanceof NotCondition not) {
-			IFilterCondition child = optimizeNotCondition(not.getCondition());
-			
-			// NOT NOT A -> A
-			if (child instanceof NotCondition nestedNot) {
-				return optimizeNotCondition(nestedNot.getCondition());
-			}
-			// NOT (A AND B) -> NOT A OR NOT B
-			if (child instanceof AndCondition and) {
-				return optimizeNotCondition(
-					new OrCondition(new NotCondition(and.getLeft()), 
-									new NotCondition(and.getRight())));
-			}
-			// NOT (A OR B) -> NOT A OR NOT B
-			if (child instanceof OrCondition or) {
-				return optimizeNotCondition(
-					new AndCondition(new NotCondition(or.getLeft()), 
-									 new NotCondition(or.getRight())));
-			}
-			// LEAF -> preserve NOT
-			return new NotCondition(child);
+			return optimize(not.getCondition());
 		}
+		// NOT (A AND B) -> NOT A OR NOT B
 		if (cond instanceof AndCondition and) {
-			return optimizeNotCondition(
-				new OrCondition(new NotCondition(and.getLeft()), 
-								new NotCondition(and.getRight())));
+			return optimize(
+					new OrCondition(new NotCondition(and.getLeft()), 
+							new NotCondition(and.getRight())));
 		}
+		// NOT (A OR B) -> NOT A OR NOT B
 		if (cond instanceof OrCondition or) {
-			return optimizeNotCondition(
-				new AndCondition(new NotCondition(or.getLeft()), 
-								 new NotCondition(or.getRight())));
+			return optimize(
+					new AndCondition(new NotCondition(or.getLeft()), 
+							new NotCondition(or.getRight())));
 		}
-		// Unary, Ternary and Collection conditions
-		return cond;
+		// NOT (A > 10) -> A <= 10
+		if (cond instanceof BinaryCondition bc && bc.getOperator().canBeNegated()) {
+			return optimize(
+					new BinaryCondition(
+							bc.getLeft(),
+							(IBinaryOperator) bc.getOperator().negate(),
+							bc.getRight()));
+		}
+		return new NotCondition(optimize(cond));
 	}
-	
+
 	/**
 	 * Ensures that constants are always on the right side (and columns on the left) 
 	 */
@@ -124,7 +109,7 @@ public class QueryOptimizer {
 		}
 		return bc;
 	}
-	
+
 	/**
 	 * Explores all AND conditions flattening the tree and looking for
 	 * contradictions like:
@@ -133,25 +118,25 @@ public class QueryOptimizer {
 	 */	
 	private IFilterCondition optimizeAnd(AndCondition and) {
 		List<IFilterCondition> conditions = new ArrayList<>();
-		
+
 		collectAndConditions(and, conditions);
-		
+
 		List<IFilterCondition> optimized = new ArrayList<>();
 		Map<Column, IGenericField<?>> equalities = new HashMap<>();
-		
+
 		for (IFilterCondition condition : conditions ) {
-			IFilterCondition current = optimizeNotCondition(condition);
-			
+			IFilterCondition current = optimize(condition);
+
 			if (current instanceof AlwaysFalseCondition) {
 				return current;
 			}
-			
+
 			if ( current instanceof BinaryCondition bc && bc.getOperator() instanceof Equal 
 					&& bc.getLeft().isColumn() && bc.getRight().isConst()) {
-				
+
 				Column column = bc.getLeft().getColumn();
 				IGenericField<?> value = bc.getRight().getConst();
-				
+
 				if (equalities.containsKey(column)) {
 					IGenericField<?> previous = equalities.get(column);
 					if (previous.compareGeneric(value)!=0) {
@@ -175,27 +160,27 @@ public class QueryOptimizer {
 	 */
 	private IFilterCondition optimizeOr(OrCondition or) {
 		List<IFilterCondition> conditions = new ArrayList<>();
-		
+
 		collectOrConditions(or, conditions);
-		
+
 		List<IFilterCondition> optimized = new ArrayList<>();
 		Map<Column, List<IGenericField<?>>> equalities = new LinkedHashMap<>();
-		
+
 		for (IFilterCondition condition : conditions ) {
-			IFilterCondition current = optimizeNotCondition(condition);
-			
+			IFilterCondition current = optimize(condition);
+
 			if ( current instanceof BinaryCondition bc && bc.getOperator() instanceof Equal 
 					&& bc.getLeft().isColumn() && bc.getRight().isConst()) {
 				Column column = bc.getLeft().getColumn();
 				IGenericField<?> value = bc.getRight().getConst();
-			
+
 				equalities.computeIfAbsent(column, k -> new ArrayList<>())
-					.add(value);				
+				.add(value);				
 			} else {
 				optimized.add(current);
 			}
 		}
-		
+
 		for (Map.Entry<Column, List<IGenericField<?>>> entry: equalities.entrySet()) {
 			Column column = entry.getKey();
 			List<IGenericField<?>> values = entry.getValue().stream().distinct().toList();
@@ -206,20 +191,31 @@ public class QueryOptimizer {
 				optimized.add(CollectionCondition.In(Operand.of(column), operands));
 			}
 		}
-		return rebuildAndTree(optimized);
+		return rebuildOrTree(optimized);
 	}
-	
+
 	private static IFilterCondition rebuildAndTree(List<IFilterCondition> conditions) {
 		if (conditions.isEmpty())
 			throw new IllegalArgumentException("Empty AND expression");
-		
+
 		IFilterCondition result = conditions.get(0);
 		for (int i=1; i<conditions.size(); i++) {
 			result = new AndCondition(result, conditions.get(i));
 		}
 		return result;
 	}
-	
+
+	private static IFilterCondition rebuildOrTree(List<IFilterCondition> conditions) {
+		if (conditions.isEmpty())
+			throw new IllegalArgumentException("Empty OR expression");
+
+		IFilterCondition result = conditions.get(0);
+		for (int i=1; i<conditions.size(); i++) {
+			result = new OrCondition(result, conditions.get(i));
+		}
+		return result;
+	}
+
 	private static void collectOrConditions(IFilterCondition condition, List<IFilterCondition> result) {
 		if (condition instanceof OrCondition and) {
 			collectOrConditions(and.getLeft(), result);
@@ -228,7 +224,7 @@ public class QueryOptimizer {
 			result.add(condition);
 		}
 	}
-	
+
 	private static void collectAndConditions(IFilterCondition condition, List<IFilterCondition> result) {
 		if (condition instanceof AndCondition and) {
 			collectAndConditions(and.getLeft(), result);

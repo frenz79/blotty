@@ -21,7 +21,7 @@ public class FloatField implements IGenericField<FloatField> {
 	public static final FloatField ONE = new FloatField( 1.0f );
 	public static final FloatField MAX_VALUE = new FloatField( Float.MAX_VALUE );
 	public static final FloatField MIN_VALUE = new FloatField( Float.MIN_VALUE );
-	public static final FloatField NULL = new FloatField( 0.0f ) {
+	public static final FloatField NULL = new FloatField( Float.NaN ) {
 		@Override
 		public boolean isNull() {
 			return true;
