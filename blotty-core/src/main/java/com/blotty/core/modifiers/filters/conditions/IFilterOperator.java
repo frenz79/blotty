@@ -20,6 +20,28 @@ public interface IFilterOperator {
 	public PredicateEstimate preCheck( ColumnStatistics stats, IGenericField<?> ...v );
 	
 	/**
+	 * Swaps the operator while preserving expression meaning.
+	 * Example:
+	 * A > B -> B < A 
+	 */
+	public IFilterOperator invert();
+	
+	public default boolean canBeInverted() {
+		return invert()!=null;
+	}
+	
+	/**
+	 * Logical negation:
+	 * Example:
+	 * A > B -> A <= B
+	 */
+	public IFilterOperator negate();
+	
+	public default boolean canBeNegated() {
+		return negate()!=null;
+	}
+	
+	/**
 	* selectivity :
 	* <0  : unknown / invalid
 	* 0.0 : no rows

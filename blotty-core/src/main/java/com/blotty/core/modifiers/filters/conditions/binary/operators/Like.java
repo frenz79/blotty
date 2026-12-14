@@ -9,11 +9,18 @@
 package com.blotty.core.modifiers.filters.conditions.binary.operators;
 
 import com.blotty.core.columns.ColumnStatistics;
+import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
 import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
 import com.blotty.core.types.IGenericField;
 import com.blotty.core.types.impl.StringField;
 
 public class Like extends IBinaryOperator {
+	
+	private static final Like SINGLETON_INSTANCE = new Like();
+	
+	public static Like build() {
+		return SINGLETON_INSTANCE;
+	}
 	
 	@Override
 	public boolean apply(IGenericField<?> f1, IGenericField<?> f2) {
@@ -30,6 +37,11 @@ public class Like extends IBinaryOperator {
 	
 	@Override
 	public IBinaryOperator invert() {
-		return this;
+		return null;
+	}
+
+	@Override
+	public IFilterOperator negate() {
+		return NotLike.build();
 	}
 }

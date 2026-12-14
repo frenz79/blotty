@@ -9,11 +9,18 @@
 package com.blotty.core.modifiers.filters.conditions.binary.operators;
 
 import com.blotty.core.columns.ColumnStatistics;
+import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
 import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
 import com.blotty.core.types.IGenericField;
 
 public class NotEqual extends IBinaryOperator {
 
+	private static final NotEqual SINGLETON_INSTANCE = new NotEqual();
+	
+	public static NotEqual build() {
+		return SINGLETON_INSTANCE;
+	}
+	
 	@Override
 	public boolean apply(IGenericField<?> f1, IGenericField<?> f2) {
 		return !f1.equals(f2);
@@ -27,5 +34,10 @@ public class NotEqual extends IBinaryOperator {
 	@Override
 	public IBinaryOperator invert() {
 		return this;
+	}
+
+	@Override
+	public IFilterOperator negate() {
+		return Equal.build();
 	}
 }

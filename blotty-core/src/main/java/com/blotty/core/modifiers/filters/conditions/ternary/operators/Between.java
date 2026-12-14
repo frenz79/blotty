@@ -5,11 +5,18 @@ import java.math.RoundingMode;
 
 import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.commons.BlottyMath;
+import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
 import com.blotty.core.modifiers.filters.conditions.ternary.ITernaryOperator;
 import com.blotty.core.types.IGenericField;
 
 public class Between extends ITernaryOperator {
 
+	private static final Between SINGLETON_INSTANCE = new Between();
+	
+	public static Between build() {
+		return SINGLETON_INSTANCE;
+	}
+	
 	@Override
 	public PredicateEstimate ternaryPreCheck(ColumnStatistics stats, IGenericField<?> low, IGenericField<?> high ) {		
 		if (stats==null || low.isNull() || !low.isNumeric() || high.isNull() || !high.isNumeric()) return PredicateEstimate.cannotEvaluate();
@@ -33,12 +40,17 @@ public class Between extends ITernaryOperator {
 	}
 
 	@Override
-	public ITernaryOperator invert() {
-		return this;
+	public boolean apply(IGenericField<?> base, IGenericField<?> low, IGenericField<?> high) {
+		return base.compareGeneric(low)>=0 && base.compareGeneric(high)<=0;
 	}
 
 	@Override
-	public boolean apply(IGenericField<?> base, IGenericField<?> low, IGenericField<?> high) {
-		return base.compareGeneric(low)>=0 && base.compareGeneric(high)<=0;
+	public ITernaryOperator invert() {
+		return null;
+	}
+
+	@Override
+	public IFilterOperator negate() {
+		return NotBetween.build();
 	}
 }

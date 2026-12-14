@@ -1,13 +1,21 @@
 package com.blotty.core.modifiers.filters.conditions.collection.operators;
 
-import java.util.Collection;
+import java.util.List;
 
 import com.blotty.core.columns.ColumnStatistics;
+import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
+import com.blotty.core.modifiers.filters.conditions.Operand;
 import com.blotty.core.modifiers.filters.conditions.collection.ICollectionOperator;
 import com.blotty.core.types.IGenericField;
 
 public class NotIn extends ICollectionOperator {
 
+	private static final NotIn SINGLETON_INSTANCE = new NotIn();
+	
+	public static NotIn build() {
+		return SINGLETON_INSTANCE;
+	}
+	
 	@Override
 	public PredicateEstimate collectionPreCheck(ColumnStatistics stats, IGenericField<?>... v) {
 		if (stats==null) return PredicateEstimate.cannotEvaluate();
@@ -16,12 +24,22 @@ public class NotIn extends ICollectionOperator {
 	}
 
 	@Override
-	public ICollectionOperator invert() {
-		return new In();
+	public boolean apply(IGenericField<?> base, IGenericField<?>[] fields, List<Operand> params) {
+		for ( Operand p : params ) {
+			if ( fields[p.getColumn().getId()].compareGeneric(base)==0 ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	@Override
-	public boolean apply(IGenericField<?> base, Collection<IGenericField<?>> v) {
-		return !v.contains(base);
-	}	
+	public IFilterOperator negate() {
+		return In.build();
+	}
+
+	@Override
+	public ICollectionOperator invert() {
+		return null;
+	}
 }

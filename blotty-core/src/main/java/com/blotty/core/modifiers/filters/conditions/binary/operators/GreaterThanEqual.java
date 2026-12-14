@@ -12,11 +12,18 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 import com.blotty.core.columns.ColumnStatistics;
+import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
 import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
 import com.blotty.core.types.IGenericField;
 
-public class GreaterThanEqual  extends IBinaryOperator {
+public class GreaterThanEqual extends IBinaryOperator {
 
+	private static final GreaterThanEqual SINGLETON_INSTANCE = new GreaterThanEqual();
+	
+	public static GreaterThanEqual build() {
+		return SINGLETON_INSTANCE;
+	}
+	
 	@Override
 	public boolean apply(IGenericField<?> f1, IGenericField<?> f2) {
 		return f1.compareGeneric(f2)>=0;
@@ -48,6 +55,11 @@ public class GreaterThanEqual  extends IBinaryOperator {
 
 	@Override
 	public IBinaryOperator invert() {
-		return new LesserThanEqual();
+		return LesserThanEqual.build();
+	}
+
+	@Override
+	public IFilterOperator negate() {
+		return LesserThan.build();
 	}
 }

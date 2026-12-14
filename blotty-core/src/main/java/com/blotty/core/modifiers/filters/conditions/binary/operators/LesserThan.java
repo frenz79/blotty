@@ -12,11 +12,18 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 import com.blotty.core.columns.ColumnStatistics;
+import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
 import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
 import com.blotty.core.types.IGenericField;
 
 public class LesserThan extends IBinaryOperator {
 
+	private static final LesserThan SINGLETON_INSTANCE = new LesserThan();
+	
+	public static LesserThan build() {
+		return SINGLETON_INSTANCE;
+	}
+	
 	@Override
 	public boolean apply(IGenericField<?> f1, IGenericField<?> f2) {
 		return f1.compareGeneric(f2)<0;
@@ -44,6 +51,11 @@ public class LesserThan extends IBinaryOperator {
 	
 	@Override
 	public IBinaryOperator invert() {
-		return new GreaterThan();
+		return GreaterThan.build();
+	}
+
+	@Override
+	public IFilterOperator negate() {
+		return GreaterThanEqual.build();
 	}
 }

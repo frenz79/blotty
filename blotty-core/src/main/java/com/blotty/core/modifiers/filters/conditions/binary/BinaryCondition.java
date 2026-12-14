@@ -104,4 +104,8 @@ public class BinaryCondition implements IFilterCondition {
 		return "BinaryCondition [leftOperand=" + left + ", rightOperand=" + right + ", operator="
 				+ operator + "]";
 	}
+
+	public BinaryCondition invert() {
+		return new BinaryCondition(right, operator.invert(), left);
+	}
 }

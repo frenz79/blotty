@@ -5,6 +5,7 @@ import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.indexes.AbstractIndex;
+import com.blotty.core.modifiers.filters.conditions.AlwaysFalseCondition;
 import com.blotty.core.modifiers.filters.conditions.AndCondition;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.modifiers.filters.conditions.IFilterOperator.PredicateEstimate;
@@ -40,6 +41,9 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 	private QuerySource buildPlan(IFilterCondition condition, AbstractDataModel model) {
 		if (condition instanceof NotCondition) {
 			return new FullScanSource(condition, model);		
+		}
+		if (condition instanceof AlwaysFalseCondition) {
+			return EmptySource.build();		
 		}
 		if (condition instanceof OrCondition or) {
 			QuerySource lSource = buildPlan( or.getLeft(), model );
@@ -113,7 +117,6 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 				}
 			}
 		}
-
 		// IN, NOT_IN
 		else if (condition instanceof CollectionCondition coll) {
 			ColumnStatistics stats = coll.getBase().getColumn().getStatistics();

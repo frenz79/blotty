@@ -9,6 +9,7 @@ import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.modifiers.filters.conditions.Operand;
 import com.blotty.core.modifiers.filters.conditions.collection.operators.In;
+import com.blotty.core.modifiers.filters.conditions.collection.operators.NotIn;
 import com.blotty.core.rows.Row;
 import com.blotty.core.types.IGenericField;
 
@@ -28,13 +29,19 @@ public class CollectionCondition implements IFilterCondition {
 		}
 		for (Operand p : params) {
 			if (p.isConst()) {
-				if (baseConst==null || baseConst.compareGeneric(p.getConst())==0) {
-					this.paramsConst.add(p.getConst());
+				if (baseConst!=null ) {
+					int compareRes = baseConst.compareGeneric(p.getConst());
+					if (operator instanceof In && compareRes==0) {
+						this.paramsConst.add(p.getConst());
+					} else if (operator instanceof NotIn && compareRes!=0) {
+						this.paramsConst.add(p.getConst());
+					}
 				}
 			} else {
 				this.params.add(p);
 			}
 		}
+		
 	}
 	
 	public CollectionCondition(Operand base, ICollectionOperator operator, Operand... collection ) {
@@ -54,17 +61,11 @@ public class CollectionCondition implements IFilterCondition {
 	public boolean apply(Row row) throws FilterExpressionException {
 	    IGenericField<?>[] fields = row.getFields();
 	    IGenericField<?> baseField = base.isConst() ? base.getConst() : fields[base.getColumn().getId()];
-	    
+	    // Fast check
 	    if (paramsConst.contains(baseField)) {
 	    	return (operator instanceof In)?true:false;
 	    }
-	    	    
-	    Set<IGenericField<?>> values = new HashSet<>(params.size());	    
-	    for( int i=0; i<params.size(); i++ ) {
-	    	Operand c = params.get(i);
-	    	values.add( c.isConst() ? c.getConst() : fields[c.getColumn().getId()] );
-	    }
-	    return operator.apply( baseField, values );
+	    return operator.apply( baseField, row.getFields(), params );
 	}
 
 	@Override
@@ -78,5 +79,21 @@ public class CollectionCondition implements IFilterCondition {
 
 	public List<Operand> getCollection() {
 		return params;
-	}	
+	}
+	
+	public static CollectionCondition In( Operand base, List<Operand> collection ) {
+		return new CollectionCondition( base, new In(), collection);
+	}
+	
+	public static CollectionCondition In( Operand base, Operand... collection ) {
+		return new CollectionCondition( base, new In(), collection);		
+	}
+	
+	public static CollectionCondition NotIn( Operand base, List<Operand> collection ) {
+		return new CollectionCondition( base, new NotIn(), collection);		
+	}
+	
+	public static CollectionCondition NotIn( Operand base, Operand... collection ) {
+		return new CollectionCondition( base, new NotIn(), collection);		
+	}
 }
