@@ -39,10 +39,19 @@ public class IntegerField implements IGenericField<IntegerField> {
 		return of((int)v);
 	}
 	public static IntegerField of(double v) {
+		if (!Double.isFinite(v)
+	            || v < Integer.MIN_VALUE
+	            || v >= 2147483648.0
+	            || v != Math.rint(v)) {
+	
+	        throw new IllegalArgumentException(
+	            "Invalid INTEGER value: " + v
+	        );
+	    }
 		return of((int)v);
 	}
 	public static IntegerField of(long v) {
-		return of((int)v);
+		return of(Math.toIntExact(v));
 	}
 	public static IntegerField of(boolean v) {
 		return of(v?1:0);
@@ -73,13 +82,19 @@ public class IntegerField implements IGenericField<IntegerField> {
 	}
 	
 	@Override
-	public boolean equals( Object other ) {
-		return 
-			this==other
-			|| ( other instanceof IntegerField
-		    	&& value == ((IntegerField)other).value)
-		;
+	public boolean equals(Object other) {
+	    if (this == other) {
+	        return true;
+	    }	
+	    if (!(other instanceof IntegerField f)) {
+	        return false;
+	    }	
+	    if (isNull() || f.isNull()) {
+	        return isNull() && f.isNull();
+	    }	
+	    return value == f.value;
 	}
+
 
 	@Override
 	public String toString() {
@@ -92,8 +107,13 @@ public class IntegerField implements IGenericField<IntegerField> {
 
 	@Override
 	public int compareTo(IntegerField other) {
-		  if (other.isNull()) return 1;
-		  return Integer.compare(this.value, other.value);
+	    if (isNull()) {
+	        return other.isNull() ? 0 : -1;
+	    }
+	    if (other.isNull()) {
+	        return 1;
+	    }
+	    return Integer.compare(value, other.value);
 	}
 	
 	@Override
