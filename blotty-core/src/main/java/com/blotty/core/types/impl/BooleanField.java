@@ -36,7 +36,13 @@ public class BooleanField implements IGenericField<BooleanField> {
 
 	@Override
 	public int compareTo(BooleanField other) {
-	    return Boolean.compare(this.value, other.value);
+	    if (isNull()) {
+	        return other.isNull() ? 0 : -1;
+	    }
+	    if (other.isNull()) {
+	        return 1;
+	    }
+	    return Boolean.compare(value, other.value);
 	}
 		
 	public static BooleanField of(int b) {
@@ -46,6 +52,11 @@ public class BooleanField implements IGenericField<BooleanField> {
 		return (v!=0.0f)?TRUE:FALSE;
 	}
 	public static BooleanField of(double v) {
+		if (!Double.isFinite(v)) {
+	        throw new IllegalArgumentException(
+	            "Invalid boolean numeric value: " + v
+	        );
+	    }
 		return (v!=0.0d)?TRUE:FALSE;
 	}
 	public static BooleanField of(long v) {
@@ -70,14 +81,19 @@ public class BooleanField implements IGenericField<BooleanField> {
 	}
 	
 	@Override
-	public boolean equals( Object other ) {
-		return 
-			this==other
-			|| ( other instanceof BooleanField
-		    	&& value == ((BooleanField)other).value)
-		;
+	public boolean equals(Object other) {
+	    if (this == other) {
+	        return true;
+	    }	
+	    if (!(other instanceof BooleanField f)) {
+	        return false;
+	    }	
+	    if (isNull() || f.isNull()) {
+	        return isNull() && f.isNull();
+	    }	
+	    return value == f.value;
 	}
-
+	
 	@Override
 	public String toString() {
 		return String.valueOf(value);
