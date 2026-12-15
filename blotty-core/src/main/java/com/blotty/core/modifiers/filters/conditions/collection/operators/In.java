@@ -18,9 +18,32 @@ public class In extends ICollectionOperator {
 	
 	@Override
 	public PredicateEstimate collectionPreCheck(ColumnStatistics stats, IGenericField<?>... v) {
-		if (stats==null) return PredicateEstimate.cannotEvaluate();
-		// TODO		
-		return PredicateEstimate.cannotEvaluate();
+		if (v == null || v.length == 0) {
+			return PredicateEstimate.alwaysFalse();
+		}
+		if (stats == null) {
+			return PredicateEstimate.cannotEvaluate();
+		}
+		boolean checkMin = !stats.isDirtyMin() && stats.getMinValue() != null;
+		boolean checkMax = !stats.isDirtyMax() && stats.getMaxValue() != null;
+		if (!checkMin && !checkMax) {
+			return PredicateEstimate.cannotEvaluate();
+		}
+
+		for (IGenericField<?> item : v) {
+			if (item == null || item.isNull()) {
+				if (stats.getNullValues() > 0) {
+					return PredicateEstimate.cannotEvaluate();
+				}
+				continue;
+			}
+			boolean aboveMin = !checkMin || item.compareGeneric(stats.getMinValue()) >= 0;
+			boolean belowMax = !checkMax || item.compareGeneric(stats.getMaxValue()) <= 0;
+			if (aboveMin && belowMax) {
+				return PredicateEstimate.cannotEvaluate();
+			}
+		}
+		return PredicateEstimate.alwaysFalse();
 	}
 
 	@Override
