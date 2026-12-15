@@ -15,7 +15,7 @@ Views are automatically synchronized with their parent model. Whenever rows are 
 - Row-level event propagation
 - Column-level change tracking
 - SQL-like querying language
-- AST-based filter model
+- AST-based filter model with logical query optimization (`QueryOptimizer`)
 - Multi-column sorting
 - Query planner with index selection and cost estimation
 - Incremental index maintenance
@@ -55,7 +55,7 @@ Filtering is internally represented as an Abstract Syntax Tree (AST):
         EQ    GT     COUNTRY='FR'
 ```
 
-The query planner may leverage available indexes to reduce the candidate row set before evaluating the residual filter expression.
+The query planner may leverage available indexes to reduce the candidate row set before evaluating the residual filter expression. Before physical planning, `QueryOptimizer` can also perform logical AST rewrites (such as double-`NOT` elimination, De Morgan's laws, binary operator negation, constant-on-left normalization, `AND` contradiction/duplicate-equality detection, and `OR` equality-to-`IN` simplification).
 
 ---
 
@@ -90,9 +90,9 @@ Additional column attributes allow to enable statistics computation, data cachin
 
 ## Column Types
 
-**String** : internally store as UTF8 byte[]. Supported operators are =, !=, LIKE, NOT LIKE, IS NULL, IS NOT NULL
-**Short**, **Integer**, **Long** : numeric values. Supported operators are =, !=, >, <, >=, <=, IS NULL, IS NOT NULL 
-**Float**, **Double**, **Boolean** : numeric values. Supported operators are =, !=, >, <, >=, <=, IS NULL, IS NOT NULL 
+**String** : internally store as UTF8 byte[]. Supported operators are =, !=, LIKE, NOT LIKE, IN, NOT IN, BETWEEN, NOT BETWEEN, IS NULL, IS NOT NULL
+**Short**, **Integer**, **Long** : numeric values. Supported operators are =, !=, >, <, >=, <=, IN, NOT IN, BETWEEN, NOT BETWEEN, IS NULL, IS NOT NULL 
+**Float**, **Double**, **Boolean** : numeric values. Supported operators are =, !=, >, <, >=, <=, IN, NOT IN, BETWEEN, NOT BETWEEN, IS NULL, IS NOT NULL 
 **Date** : packed value: 12bit Year, 4bit Month, 5bit Day in a 32bit int value
 **DateTime** : packed value: 12bit Year, 4bit Month, 5bit Day, 5bit Hour, 6bit Min, 6bit Sec, 10bit Millis in a 64bit long value
 **Epoch** : java epoch in millis
@@ -232,8 +232,30 @@ QueryDefinition query =
 <
 <=
 LIKE
+IN
+NOT IN
+BETWEEN
+NOT BETWEEN
 IS NULL
 IS NOT NULL
+```
+
+Examples:
+
+```sql
+"COUNTRY" IN ('Italy', 'France', 'Germany')
+"COUNTRY" NOT IN ('Spain', 'Portugal')
+"EMPLOYEES" BETWEEN 100 AND 5000
+"EMPLOYEES" NOT BETWEEN 100 AND 5000
+```
+
+Programmatically, collection and range conditions can be built with `CollectionCondition` and `TernaryCondition`:
+
+```java
+CollectionCondition.In(Operand.of(columns.getColumn("COUNTRY")), Operand.of("Italy"), Operand.of("France"));
+CollectionCondition.NotIn(Operand.of(columns.getColumn("COUNTRY")), Operand.of("Spain"));
+TernaryCondition.Between(Operand.of(columns.getColumn("EMPLOYEES")), Operand.of(100), Operand.of(5000));
+TernaryCondition.NotBetween(Operand.of(columns.getColumn("EMPLOYEES")), Operand.of(100), Operand.of(5000));
 ```
 
 ### Supported Logical Operators
