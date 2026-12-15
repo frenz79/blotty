@@ -26,6 +26,11 @@ public class DoubleField implements IGenericField<DoubleField> {
 		public boolean isNull() {
 			return true;
 		}
+
+		@Override
+		public int hashCode() {
+			return 0;
+		}
 	};
 	
 	public static DoubleField of(String str) {
@@ -68,12 +73,17 @@ public class DoubleField implements IGenericField<DoubleField> {
 	}
 	
 	@Override
-	public boolean equals( Object other ) {
-		return 
-			this==other
-			|| ( other instanceof DoubleField
-		    	&& value == ((DoubleField)other).value)
-		;
+	public boolean equals(Object other) {
+	    if (this == other) {
+	        return true;
+	    }	
+	    if (!(other instanceof DoubleField d)) {
+	        return false;
+	    }	
+	    if (isNull() || d.isNull()) {
+	        return isNull() && d.isNull();
+	    }	
+	    return Double.compare(value, d.value) == 0;
 	}
 
 	@Override
@@ -83,7 +93,13 @@ public class DoubleField implements IGenericField<DoubleField> {
 
 	@Override
 	public int compareTo(DoubleField other) {
-	    return Double.compare(this.value, other.value);
+	    if (isNull()) {
+	        return other.isNull() ? 0 : -1;
+	    }
+	    if (other.isNull()) {
+	        return 1;
+	    }
+	    return Double.compare(value, other.value);
 	}
 	
 	public double getValue() {
@@ -97,6 +113,11 @@ public class DoubleField implements IGenericField<DoubleField> {
 	
 	@Override
 	public BigDecimal asBigDecimal() {
+		 if (isNull() || !Double.isFinite(value)) {
+	        throw new ArithmeticException(
+	            "Cannot convert NULL or non-finite DoubleField to BigDecimal"
+	        );
+	    }
 		return BigDecimal.valueOf(value);
 	}
 }
