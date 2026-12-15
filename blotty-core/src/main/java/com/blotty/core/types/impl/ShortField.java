@@ -37,15 +37,35 @@ public class ShortField implements IGenericField<ShortField> {
 		return new ShortField( Short.valueOf(str) );
 	}
 	public static ShortField of(int v) {
+		if (v < Short.MIN_VALUE || v > Short.MAX_VALUE) {
+	        throw new IllegalArgumentException(
+	            "Value out of SHORT range: " + v
+	        );
+	    }
 		return of((short)v);
 	}
 	public static ShortField of(float v) {
+		if (v < Short.MIN_VALUE || v > Short.MAX_VALUE) {
+	        throw new IllegalArgumentException(
+	            "Value out of SHORT range: " + v
+	        );
+	    }
 		return of((short)v);
 	}
 	public static ShortField of(double v) {
+		if (v < Short.MIN_VALUE || v > Short.MAX_VALUE) {
+	        throw new IllegalArgumentException(
+	            "Value out of SHORT range: " + v
+	        );
+	    }
 		return of((short)v);
 	}
 	public static ShortField of(long v) {
+		if (v < Short.MIN_VALUE || v > Short.MAX_VALUE) {
+	        throw new IllegalArgumentException(
+	            "Value out of SHORT range: " + v
+	        );
+	    }
 		return of((short)v);
 	}
 	public static ShortField of(boolean v) {
