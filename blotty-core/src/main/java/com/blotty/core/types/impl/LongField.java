@@ -23,7 +23,7 @@ public class LongField implements IGenericField<LongField> {
 	public static final LongField ONE_HUNDRED = new LongField( 100l );
 	public static final LongField ONE_THOUSAND = new LongField( 1000l );
 	public static final LongField MAX_VALUE = new LongField( Long.MAX_VALUE );
-	public static final LongField MIN_VALUE = new LongField( Long.MAX_VALUE );
+	public static final LongField MIN_VALUE = new LongField( Long.MIN_VALUE );
 	public static final LongField NULL = new LongField( 0L ) {
 		@Override
 		public boolean isNull() {
@@ -32,13 +32,25 @@ public class LongField implements IGenericField<LongField> {
 	};
 	
 	public static LongField of(String str) {
-		return new LongField( Long.valueOf(str) );
+		return new LongField( Long.parseLong(str) );
 	}
 	public static LongField of(float v) {
 		return of((long)v);
 	}
 	public static LongField of(double v) {
-		return of((long)v);
+	    if (!Double.isFinite(v)) {
+	        throw new IllegalArgumentException(
+	            "Non-finite LONG value: " + v);
+	    }
+	    if (v != Math.rint(v)) {
+	        throw new IllegalArgumentException(
+	            "Fractional LONG value: " + v);
+	    }
+	    if (v < -0x1.0p63 || v >= 0x1.0p63) {
+	        throw new IllegalArgumentException(
+	            "LONG value out of range: " + v);
+	    }
+	    return of((long)v);
 	}
 	public static LongField of(int v) {
 		return of((long)v);
@@ -57,7 +69,13 @@ public class LongField implements IGenericField<LongField> {
 
 	@Override
 	public int compareTo(LongField other) {
-	    return Long.compare(this.value, other.value);
+	    if (isNull()) {
+	        return other.isNull() ? 0 : -1;
+	    }
+	    if (other.isNull()) {
+	        return 1;
+	    }
+	    return Long.compare(value, other.value);
 	}
 	
 	LongField( long v ){
@@ -75,12 +93,17 @@ public class LongField implements IGenericField<LongField> {
 	}
 	
 	@Override
-	public boolean equals( Object other ) {
-		return 
-			this==other
-			|| ( other instanceof LongField
-		    	&& value == ((LongField)other).value)
-		;
+	public boolean equals(Object other) {
+	    if (this == other) {
+	        return true;
+	    }
+	    if (!(other instanceof LongField f)) {
+	        return false;
+	    }
+	    if (isNull() || f.isNull()) {
+	        return isNull() && f.isNull();
+	    }
+	    return value == f.value;
 	}
 
 	@Override
