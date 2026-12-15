@@ -36,12 +36,6 @@ public class BooleanField implements IGenericField<BooleanField> {
 
 	@Override
 	public int compareTo(BooleanField other) {
-	    if (isNull()) {
-	        return other.isNull() ? 0 : -1;
-	    }
-	    if (other.isNull()) {
-	        return 1;
-	    }
 	    return Boolean.compare(value, other.value);
 	}
 		

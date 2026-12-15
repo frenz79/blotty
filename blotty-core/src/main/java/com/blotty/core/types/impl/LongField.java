@@ -69,12 +69,6 @@ public class LongField implements IGenericField<LongField> {
 
 	@Override
 	public int compareTo(LongField other) {
-	    if (isNull()) {
-	        return other.isNull() ? 0 : -1;
-	    }
-	    if (other.isNull()) {
-	        return 1;
-	    }
 	    return Long.compare(value, other.value);
 	}
 	
@@ -94,14 +88,8 @@ public class LongField implements IGenericField<LongField> {
 	
 	@Override
 	public boolean equals(Object other) {
-	    if (this == other) {
-	        return true;
-	    }
 	    if (!(other instanceof LongField f)) {
 	        return false;
-	    }
-	    if (isNull() || f.isNull()) {
-	        return isNull() && f.isNull();
 	    }
 	    return value == f.value;
 	}

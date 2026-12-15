@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.blotty.core.columns.Column;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.modifiers.filters.conditions.Operand;
@@ -16,7 +17,7 @@ import com.blotty.core.types.IGenericField;
 public class CollectionCondition implements IFilterCondition {
 
 	private final Operand base;
-	private final List<Operand> params = new ArrayList<>();
+	private final List<Column> params = new ArrayList<>();
 	private final Set<IGenericField<?>> paramsConst = new HashSet<>();
 	private final ICollectionOperator operator;
 	
@@ -36,9 +37,11 @@ public class CollectionCondition implements IFilterCondition {
 					} else if (operator instanceof NotIn && compareRes!=0) {
 						this.paramsConst.add(p.getConst());
 					}
+				} else {
+					this.paramsConst.add(p.getConst());
 				}
 			} else {
-				this.params.add(p);
+				this.params.add(p.getColumn());
 			}
 		}
 		
@@ -46,11 +49,6 @@ public class CollectionCondition implements IFilterCondition {
 	
 	public CollectionCondition(Operand base, ICollectionOperator operator, Operand... collection ) {
 		this(base, operator, List.of(collection));
-	}
-
-	public CollectionCondition add(Operand o) {
-		this.params.add(o);
-		return this;
 	}
 	
 	public ICollectionOperator getOperator() {
@@ -77,23 +75,23 @@ public class CollectionCondition implements IFilterCondition {
 		return base;
 	}
 
-	public List<Operand> getCollection() {
+	public List<Column> getCollection() {
 		return params;
 	}
 	
 	public static CollectionCondition In( Operand base, List<Operand> collection ) {
-		return new CollectionCondition( base, new In(), collection);
+		return new CollectionCondition( base, In.build(), collection);
 	}
 	
 	public static CollectionCondition In( Operand base, Operand... collection ) {
-		return new CollectionCondition( base, new In(), collection);		
+		return new CollectionCondition( base, In.build(), collection);		
 	}
 	
 	public static CollectionCondition NotIn( Operand base, List<Operand> collection ) {
-		return new CollectionCondition( base, new NotIn(), collection);		
+		return new CollectionCondition( base, NotIn.build(), collection);		
 	}
 	
 	public static CollectionCondition NotIn( Operand base, Operand... collection ) {
-		return new CollectionCondition( base, new NotIn(), collection);		
+		return new CollectionCondition( base, NotIn.build(), collection);		
 	}
 }

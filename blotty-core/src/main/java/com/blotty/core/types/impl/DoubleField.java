@@ -74,14 +74,8 @@ public class DoubleField implements IGenericField<DoubleField> {
 	
 	@Override
 	public boolean equals(Object other) {
-	    if (this == other) {
-	        return true;
-	    }	
 	    if (!(other instanceof DoubleField d)) {
 	        return false;
-	    }	
-	    if (isNull() || d.isNull()) {
-	        return isNull() && d.isNull();
 	    }	
 	    return Double.compare(value, d.value) == 0;
 	}

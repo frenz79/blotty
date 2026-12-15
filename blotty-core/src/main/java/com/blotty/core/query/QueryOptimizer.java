@@ -146,6 +146,7 @@ public class QueryOptimizer {
 					continue;
 				}
 				equalities.put(column, value);
+				optimized.add(current);
 			} else {
 				optimized.add(current);
 			}

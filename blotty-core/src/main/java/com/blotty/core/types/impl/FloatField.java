@@ -69,15 +69,9 @@ public class FloatField implements IGenericField<FloatField> {
 	
 	@Override
 	public boolean equals(Object other) {
-	    if (this == other) {
-    		return true;
-    	}
 	    if (!(other instanceof FloatField f)) {
     	    return false;
     	}
-		if (isNull() || f.isNull()) {
-	        return isNull() && f.isNull();
-	    }
 	    return Float.compare(value, f.value) == 0;
 	}
 

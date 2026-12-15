@@ -95,15 +95,9 @@ public class ShortField implements IGenericField<ShortField> {
 	
 	@Override
 	public boolean equals(Object other) {
-	    if (this == other) {
-	        return true;
-	    }
 	    if (!(other instanceof ShortField f)) {
 	        return false;
-	    }	
-	    if (isNull() || f.isNull()) {
-	        return isNull() && f.isNull();
-	    }	
+	    }
 	    return value == f.value;
 	}
 

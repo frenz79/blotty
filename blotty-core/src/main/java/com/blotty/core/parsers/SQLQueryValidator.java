@@ -1,5 +1,7 @@
 package com.blotty.core.parsers;
 
+import com.blotty.core.commons.exceptions.FilterExpressionException;
+
 public class SQLQueryValidator {
 
 	private static final int MAQ_QUERY_LEN_CHARS = 32000;
@@ -11,26 +13,27 @@ public class SQLQueryValidator {
 	 * - ensures query has a limited length
 	 * - ensures query has a limited depth
 	 * - ensures open/close tags count match
+	 * @throws FilterExpressionException 
 	 * 
 	 */
-	public static String validateQuery( String query ) {
+	public static String validateQuery( String query ) throws FilterExpressionException {
 		if (query==null || query.length()==0 || query.length()>MAQ_QUERY_LEN_CHARS)
-			throw new IllegalArgumentException("Invalid query len, expected 1..%s".formatted(String.valueOf(MAQ_QUERY_LEN_CHARS)));
+			throw new FilterExpressionException("Invalid query len, expected 1..%s".formatted(String.valueOf(MAQ_QUERY_LEN_CHARS)));
 		
 		int openCount = count(query, '(' );
 		int closeCount = count(query, ')' );
 		
 		if (openCount>MAQ_QUERY_DEPTH || closeCount>MAQ_QUERY_DEPTH)
-			throw new IllegalArgumentException("Invalid query depth, max is:%s".formatted(String.valueOf(MAQ_QUERY_DEPTH)));
+			throw new FilterExpressionException("Invalid query depth, max is:%s".formatted(String.valueOf(MAQ_QUERY_DEPTH)));
 
 		if (openCount!=closeCount)
-			throw new IllegalArgumentException("Syntax error, unmatched '(' ')' number");
+			throw new FilterExpressionException("Syntax error, unmatched '(' ')' number");
 	
 		if (count(query, '"' )%2!=0)
-			throw new IllegalArgumentException("Syntax error, '\"' not closed or opened");
+			throw new FilterExpressionException("Syntax error, '\"' not closed or opened");
 		
 		if (count(query, '\'' )%2!=0)
-			throw new IllegalArgumentException("Syntax error,  '\'' not closed or opened");
+			throw new FilterExpressionException("Syntax error,  '\'' not closed or opened");
 		
 		return query;
 	}

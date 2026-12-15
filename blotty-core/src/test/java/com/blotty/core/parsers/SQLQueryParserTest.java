@@ -22,6 +22,12 @@ import com.blotty.core.modifiers.filters.conditions.AndCondition;
 import com.blotty.core.modifiers.filters.conditions.NotCondition;
 import com.blotty.core.modifiers.filters.conditions.OrCondition;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
+import com.blotty.core.modifiers.filters.conditions.collection.CollectionCondition;
+import com.blotty.core.modifiers.filters.conditions.collection.operators.In;
+import com.blotty.core.modifiers.filters.conditions.collection.operators.NotIn;
+import com.blotty.core.modifiers.filters.conditions.ternary.TernaryCondition;
+import com.blotty.core.modifiers.filters.conditions.ternary.operators.Between;
+import com.blotty.core.modifiers.filters.conditions.ternary.operators.NotBetween;
 import com.blotty.core.modifiers.filters.conditions.unary.UnaryCondition;
 import com.blotty.core.query.QueryDefinition;
 import com.blotty.core.rows.Row;
@@ -382,7 +388,7 @@ class SQLQueryParserTest {
     void shouldFailOnMissingSingleQuote() {
 
         assertThrows(
-        		IllegalArgumentException.class,
+        		FilterExpressionException.class,
             () -> parser.parse(
                 columns,
                 "\"NAME\"='PIPPO"));
@@ -392,7 +398,7 @@ class SQLQueryParserTest {
     void shouldFailOnMissingClosingParenthesis() {
 
         assertThrows(
-        	IllegalArgumentException.class,
+        		FilterExpressionException.class,
             () -> parser.parse(
                 columns,
                 "(\"NAME\"='PIPPO'"));
@@ -651,6 +657,75 @@ class SQLQueryParserTest {
         assertInstanceOf(
             AndCondition.class,
             root.getRight());
+    }
+
+    @Test
+    void shouldParseInOperator() throws Exception {
+        QueryDefinition expr = parser.parse(columns, "\"AGE\" IN (10, 18, 20)");
+        CollectionCondition cond = assertInstanceOf(CollectionCondition.class, expr.getFilter().getRoot());
+        assertInstanceOf(In.class, cond.getOperator());
+
+        assertTrue(expr.getFilter().apply(row(18)));
+        assertFalse(expr.getFilter().apply(row(25)));
+    }
+
+    @Test
+    void shouldParseNotInOperator() throws Exception {
+        QueryDefinition expr = parser.parse(columns, "\"AGE\" NOT IN (10, 18, 20)");
+        CollectionCondition cond = assertInstanceOf(CollectionCondition.class, expr.getFilter().getRoot());
+        assertInstanceOf(NotIn.class, cond.getOperator());
+
+        assertFalse(expr.getFilter().apply(row(18)));
+        assertTrue(expr.getFilter().apply(row(25)));
+    }
+
+    @Test
+    void shouldParseInWithStringConstants() throws Exception {
+        QueryDefinition expr = parser.parse(columns, "\"NAME\" IN ('PIPPO', 'PLUTO')");
+        assertInstanceOf(CollectionCondition.class, expr.getFilter().getRoot());
+
+        Row match = Row.newBuilder(columns).set("ID", "1").set("NAME", "PIPPO").set("AGE", "20").set("ACTIVE", "true").build();
+        Row noMatch = Row.newBuilder(columns).set("ID", "2").set("NAME", "TOPOLINO").set("AGE", "20").set("ACTIVE", "true").build();
+
+        assertTrue(expr.getFilter().apply(match));
+        assertFalse(expr.getFilter().apply(noMatch));
+    }
+
+    @Test
+    void shouldRejectInvalidInSyntax() {
+        assertThrows(FilterExpressionException.class, () -> parser.parse(columns, "\"AGE\" IN ()"));
+        assertThrows(FilterExpressionException.class, () -> parser.parse(columns, "\"AGE\" IN (10, 20"));
+    }
+
+    @Test
+    void shouldParseBetweenOperator() throws Exception {
+        QueryDefinition expr = parser.parse(columns, "\"AGE\" BETWEEN 18 AND 30");
+        TernaryCondition cond = assertInstanceOf(TernaryCondition.class, expr.getFilter().getRoot());
+        assertInstanceOf(Between.class, cond.getOperator());
+
+        assertFalse(expr.getFilter().apply(row(17)));
+        assertTrue(expr.getFilter().apply(row(18)));
+        assertTrue(expr.getFilter().apply(row(25)));
+        assertTrue(expr.getFilter().apply(row(30)));
+        assertFalse(expr.getFilter().apply(row(31)));
+    }
+
+    @Test
+    void shouldParseNotBetweenOperator() throws Exception {
+        QueryDefinition expr = parser.parse(columns, "\"AGE\" NOT BETWEEN 18 AND 30");
+        TernaryCondition cond = assertInstanceOf(TernaryCondition.class, expr.getFilter().getRoot());
+        assertInstanceOf(NotBetween.class, cond.getOperator());
+
+        assertTrue(expr.getFilter().apply(row(17)));
+        assertFalse(expr.getFilter().apply(row(18)));
+        assertFalse(expr.getFilter().apply(row(25)));
+        assertFalse(expr.getFilter().apply(row(30)));
+        assertTrue(expr.getFilter().apply(row(31)));
+    }
+
+    @Test
+    void shouldRejectInvalidBetweenSyntax() {
+        assertThrows(FilterExpressionException.class, () -> parser.parse(columns, "\"AGE\" BETWEEN 18 30"));
     }
 
 }
