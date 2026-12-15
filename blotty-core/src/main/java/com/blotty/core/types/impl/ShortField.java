@@ -26,6 +26,11 @@ public class ShortField implements IGenericField<ShortField> {
 		public boolean isNull() {
 			return true;
 		}
+
+		@Override
+		public int hashCode() {
+			return Integer.MIN_VALUE;
+		}
 	};
 	
 	public static ShortField of(String str) {
@@ -69,12 +74,17 @@ public class ShortField implements IGenericField<ShortField> {
 	}
 	
 	@Override
-	public boolean equals( Object other ) {
-		return 
-			this==other
-			|| ( other instanceof ShortField
-		    	&& value == ((ShortField)other).value)
-		;
+	public boolean equals(Object other) {
+	    if (this == other) {
+	        return true;
+	    }
+	    if (!(other instanceof ShortField f)) {
+	        return false;
+	    }	
+	    if (isNull() || f.isNull()) {
+	        return isNull() && f.isNull();
+	    }	
+	    return value == f.value;
 	}
 
 	@Override
@@ -84,7 +94,13 @@ public class ShortField implements IGenericField<ShortField> {
 
 	@Override
 	public int compareTo(ShortField other) {
-	    return Short.compare(this.value, ((ShortField)other).value);
+	    if (isNull()) {
+	        return other.isNull() ? 0 : -1;
+	    }
+	    if (other.isNull()) {
+	        return 1;
+	    }	
+	    return Short.compare(value, other.value);
 	}
 	
 	public short getValue() {
