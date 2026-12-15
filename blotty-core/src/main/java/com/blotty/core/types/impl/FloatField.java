@@ -68,12 +68,17 @@ public class FloatField implements IGenericField<FloatField> {
 	}
 	
 	@Override
-	public boolean equals( Object other ) {
-		return 
-			this==other
-			|| ( other instanceof FloatField
-		    	&& value == ((FloatField)other).value)
-		;
+	public boolean equals(Object other) {
+	    if (this == other) {
+    		return true;
+    	}
+	    if (!(other instanceof FloatField f)) {
+    	    return false;
+    	}
+		if (isNull() || f.isNull()) {
+	        return isNull() && f.isNull();
+	    }
+	    return Float.compare(value, f.value) == 0;
 	}
 
 	@Override
@@ -93,6 +98,11 @@ public class FloatField implements IGenericField<FloatField> {
 	
 	@Override
 	public BigDecimal asBigDecimal() {
+		 if (isNull() || !Float.isFinite(value)) {
+	        throw new ArithmeticException(
+	            "Cannot convert non-finite or NULL FloatField to BigDecimal"
+	        );
+	    }
 		return BigDecimal.valueOf(value);
 	}
 }
