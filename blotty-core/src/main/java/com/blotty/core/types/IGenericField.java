@@ -27,6 +27,12 @@ public interface IGenericField<T extends IGenericField<T>> extends Comparable<T>
 	}
 	
 	public default int compareGeneric(IGenericField<?> v) {
+		if (v != null && getType() != v.getType()) {
+	        throw new IllegalArgumentException(
+	            "Cannot compare %s with %s"
+	                .formatted(getType(), v.getType())
+	        );
+	    }
 		if (this==v) return 0;
 		if (v==null || v.isNull()) return 1;
 		if (this.isNull()) return -1;
