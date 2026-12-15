@@ -369,18 +369,18 @@ class FieldsTest {
 	@Test
 	void testFloatFieldCompareGenericEqualsEquivalence() {
 		assertCompareGenericEquivalentToEquals(List.of(
-			//	FloatField.of(Float.NEGATIVE_INFINITY),
-			//	FloatField.of(-1.5f),
+				FloatField.of(Float.NEGATIVE_INFINITY),
+				FloatField.of(-1.5f),
 				FloatField.of("-0.0"),
-				FloatField.ZERO//,
-			//	FloatField.of(0.0f),
-			//	FloatField.MIN_VALUE,
-			//	FloatField.ONE,
-			//	FloatField.of(2.5f),
-			//	FloatField.of("2.5")//,
-			//	FloatField.MAX_VALUE//,
-			//	FloatField.of(Float.POSITIVE_INFINITY)//,
-				//FloatField.of(Float.NaN)
+				FloatField.ZERO,
+				FloatField.of(0.0f),
+				FloatField.MIN_VALUE,
+				FloatField.ONE,
+				FloatField.of(2.5f),
+				FloatField.of("2.5"),
+				FloatField.MAX_VALUE,
+				FloatField.of(Float.POSITIVE_INFINITY),
+				FloatField.of(Float.NaN)
 		));
 	}
 
@@ -432,6 +432,25 @@ class FieldsTest {
 		));
 	}
 
+	@Test
+	void testHashSetConsistency() {
+	    Set<IGenericField<?>> values = new HashSet<>();
+	    values.add(DoubleField.of(3.14));
+	    assertTrue(
+	        values.contains(DoubleField.of("3.14"))
+	    );
+	}
+
+	@Test
+	void testTreeMapConsistency() {
+	    TreeMap<IGenericField<?>, String> map = new TreeMap<>();
+	    map.put(IntegerField.of(10), "TEN");
+	    assertEquals(
+	        "TEN",
+	        map.get(IntegerField.of("10"))
+	    );
+	}
+	
 	private static <T extends IGenericField<T>> void assertCompareGenericEquivalentToEquals(List<T> samples) {
 		for (T a : samples) {
 			assertFalse(a.compareGeneric(null) == 0,
@@ -441,6 +460,13 @@ class FieldsTest {
 			for (T b : samples) {
 				boolean equalsResult = a.equals(b);
 				boolean compareZero = a.compareGeneric(b) == 0;
+				if (a.equals(b)) {
+				    assertEquals(
+				        a.hashCode(),
+				        b.hashCode(),
+				        "Equal fields must have equal hash codes"
+				    );
+				}
 				assertEquals(equalsResult, compareZero,
 						() -> "Mismatch between equals and compareGeneric==0 for a=" + a + " (isNull=" + a.isNull()
 								+ ") and b=" + b + " (isNull=" + b.isNull() + ")");
