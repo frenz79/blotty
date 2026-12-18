@@ -17,18 +17,20 @@ import com.blotty.core.types.IGenericField;
 public class CollectionCondition implements IFilterCondition {
 
 	private final Operand base;
+	private final List<Operand> operands = new ArrayList<>();
 	private final List<Column> params = new ArrayList<>();
 	private final Set<IGenericField<?>> paramsConst = new HashSet<>();
 	private final ICollectionOperator operator;
 	
-	public CollectionCondition(Operand base, ICollectionOperator operator, List<Operand> params) {
+	public CollectionCondition(Operand base, ICollectionOperator operator, List<Operand> operands) {
 		this.base = base;
 		this.operator = operator;
+		this.operands.addAll(operands);
 		IGenericField<?> baseConst = null;
 		if (base.isConst()) {
 			baseConst = base.getConst();
 		}
-		for (Operand p : params) {
+		for (Operand p : operands) {
 			if (p.isConst()) {
 				if (baseConst!=null ) {
 					int compareRes = baseConst.compareGeneric(p.getConst());
@@ -44,7 +46,18 @@ public class CollectionCondition implements IFilterCondition {
 				this.params.add(p.getColumn());
 			}
 		}
-		
+	}
+	
+	public List<Column> getParams() {
+		return params;
+	}
+	
+	public Set<IGenericField<?>> getConstParams() {
+		return paramsConst;
+	}
+	
+	public List<Operand> getOperands() {
+		return operands;
 	}
 	
 	public CollectionCondition(Operand base, ICollectionOperator operator, Operand... collection ) {
@@ -75,10 +88,6 @@ public class CollectionCondition implements IFilterCondition {
 		return base;
 	}
 
-	public List<Column> getCollection() {
-		return params;
-	}
-	
 	public static CollectionCondition In( Operand base, List<Operand> collection ) {
 		return new CollectionCondition( base, In.build(), collection);
 	}

@@ -77,4 +77,8 @@ public class CircularRingBuffer<E> {
 	public int size(){
 		return size;
 	}
+
+	public void close() {
+		//
+	}
 }

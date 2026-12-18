@@ -273,4 +273,10 @@ public class LOBRowsModel extends AbstractRowsModel {
 		// TODO Auto-generated method stub
 		return false;
 	}
+
+	@Override
+	public void close() {
+		// TODO Auto-generated method stub
+		
+	}
 }

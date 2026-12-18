@@ -52,6 +52,17 @@ public abstract class AbstractDataModel {
 		this(UUID.randomUUID().toString(), rowsModel, Executors.newScheduledThreadPool(1));
 	}
 
+	public void close() {
+		if (columnsModel!=null)
+			columnsModel.close();
+		if (rowsModel!=null)
+			rowsModel.close();
+		if (indexes!=null)
+			indexes.clear();
+		if (functionsRegistry!=null)
+			functionsRegistry.close();
+	}
+	
 	public Row getRow(int i) {
 		return rowsModel.getRow(i);
 	}

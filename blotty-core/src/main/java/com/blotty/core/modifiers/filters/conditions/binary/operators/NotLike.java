@@ -10,6 +10,7 @@ package com.blotty.core.modifiers.filters.conditions.binary.operators;
 
 import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
+import com.blotty.core.modifiers.filters.conditions.IFilterOperator.PredicateEstimate;
 import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
 import com.blotty.core.types.IGenericField;
 import com.blotty.core.types.impl.StringField;
@@ -30,6 +31,7 @@ public class NotLike extends IBinaryOperator {
 	
 	@Override
 	public PredicateEstimate binaryPreCheck(ColumnStatistics stats,IGenericField<?> v) {
+		if (stats==null) return PredicateEstimate.cannotEvaluate();
 		return PredicateEstimate.passed(1.0);
 	}
 	

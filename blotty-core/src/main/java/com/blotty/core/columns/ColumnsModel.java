@@ -115,4 +115,11 @@ public class ColumnsModel {
 		
 		return true;			
 	}
+
+	public void close() {
+		columns.clear();
+		columnsId = null;
+		key = null;
+		computedColumns.clear();
+	}
 }

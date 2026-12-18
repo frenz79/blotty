@@ -119,14 +119,10 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 		}
 		// IN, NOT_IN
 		else if (condition instanceof CollectionCondition coll) {
-			ColumnStatistics stats = coll.getBase().getColumn().getStatistics();
+			ColumnStatistics stats = coll.getBase().isColumn() ? coll.getBase().getColumn().getStatistics() : null;
 
-			if (coll.getCollection().isEmpty()) {
-				return EmptySource.build();
-			}
-
-			if (stats!=null) {
-				PredicateEstimate est = coll.getOperator().preCheck(stats, coll.getCollection().toArray(new IGenericField<?>[0]));
+			if (stats!=null && coll.getParams().isEmpty()) {
+				PredicateEstimate est = coll.getOperator().preCheck(stats, coll.getConstParams().toArray(new IGenericField<?>[0]));
 				switch(est.result()) {
 				case ALWAYS_FALSE: return EmptySource.build();
 				case ALWAYS_TRUE: return new FullSource(model);
@@ -154,6 +150,11 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 	}
 
 	private QuerySource buildLeaf(IFilterCondition condition, AbstractDataModel model, int estimatedRows) {
+		// When too many rows are eligible, FullScan is often cheaper
+		if (estimatedRows >= model.getRowsCount()*FULLSCAN_THRESHOLD) {
+			return new FullScanSource(condition, model);
+		}
+				
 		if (model.hasIndexes()) {
 			AbstractIndex<?> bestIndex = null;
 			int bestCardinality = Integer.MAX_VALUE;
@@ -169,17 +170,17 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 				}
 			}		
 			if (bestIndex!=null) {
-				return new IndexSource(bestIndex, condition);
+				if (bestCardinality < model.getRowsCount()*FULLSCAN_THRESHOLD) {
+					return new IndexSource(bestIndex, condition);
+				}
+				return new FullScanSource(condition, model);
 			}
 		}
 		// No estimation available
 		if (estimatedRows<0) {
 			return new FullScanSource(condition, model);
 		}
-		// When too many rows are eligible, FullScan is cheaper
-		if (estimatedRows >= model.getRowsCount()*FULLSCAN_THRESHOLD) {
-			return new FullScanSource(condition, model);
-		}
+		
 		// No clear direction..
 		return new PartialSource(condition, model, estimatedRows);
 	}

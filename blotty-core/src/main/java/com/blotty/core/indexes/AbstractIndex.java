@@ -21,6 +21,7 @@ import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
+import com.blotty.core.modifiers.filters.conditions.collection.CollectionCondition;
 import com.blotty.core.modifiers.filters.conditions.ternary.TernaryCondition;
 import com.blotty.core.rows.Row;
 import com.blotty.core.rows.Row.RowChange;
@@ -51,11 +52,28 @@ public abstract class AbstractIndex<S extends IndexStatistics> {
 		this.wlock = lock.writeLock();
 	}
 	
+	protected IGenericField<?> getKey(IFilterCondition c){
+		if (c instanceof BinaryCondition bc) {
+			return getKey(bc);
+		}
+		if (c instanceof TernaryCondition tc) {
+			return getKey(tc);
+		}
+		if (c instanceof CollectionCondition cc) {
+			return getKey(cc);
+		}
+		throw new IllegalArgumentException("Invalid condition index");
+	}
+	
 	protected IGenericField<?> getKey(BinaryCondition c){
 		return c.getRight().isConst() ? c.getRight().getConst() : c.getLeft().getConst();
 	}
 	
 	protected IGenericField<?> getKey(TernaryCondition c){
+		return c.getBase().getConst();
+	}
+	
+	protected IGenericField<?> getKey(CollectionCondition c){
 		return c.getBase().getConst();
 	}
 	

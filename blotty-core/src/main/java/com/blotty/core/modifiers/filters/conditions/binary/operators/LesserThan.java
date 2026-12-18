@@ -32,7 +32,7 @@ public class LesserThan extends IBinaryOperator {
 	@Override
 	public PredicateEstimate binaryPreCheck(ColumnStatistics stats,IGenericField<?> v) {
 		if (stats==null || v.isNull() || !v.isNumeric()) return PredicateEstimate.cannotEvaluate();
-		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())>=0) {
+		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<=0) {
 			return PredicateEstimate.alwaysFalse();
 		}
 		if (!stats.isDirtyMax() && v.compareGeneric(stats.getMaxValue())>0) {

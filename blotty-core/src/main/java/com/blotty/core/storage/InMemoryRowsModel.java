@@ -43,6 +43,17 @@ public class InMemoryRowsModel extends AbstractRowsModel {
 	}
 
 	@Override
+	public void close() {
+		wlock.lock();
+		try {
+			this.rowsByKey.clear();
+			this.rows.clear();
+		} finally {
+			wlock.unlock();
+		}
+	}
+	
+	@Override
 	public void delRow( Row row ) throws RowsModelException {
 		IGenericField<?> key = getKey(row);
 		wlock.lock();
@@ -77,10 +88,9 @@ public class InMemoryRowsModel extends AbstractRowsModel {
 		IGenericField<?> key = getKey(row);
 		wlock.lock();
 		try {
-			if ( this.rowsByKey.containsKey(key) ) {
+			if (this.rowsByKey.putIfAbsent(key, row) != null) {
 				throw new RowsModelException(String.format("Duplicated key:%s", key));
 			}
-			this.rowsByKey.put(key, row);
 			this.rows.add(row);
 		} finally {
 			wlock.unlock();
@@ -93,10 +103,9 @@ public class InMemoryRowsModel extends AbstractRowsModel {
 		try {
 			for ( Row row : rows ) {
 				IGenericField<?> key = getKey(row);
-				if ( this.rowsByKey.containsKey(key) ) {
+				if (this.rowsByKey.remove(key) == null) {
 					throw new RowsModelException(String.format("Duplicated key:%s", key));
 				}
-				this.rowsByKey.put(key, row);
 				this.rows.add(row);
 			}
 		} finally {

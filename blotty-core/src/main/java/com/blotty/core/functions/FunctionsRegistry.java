@@ -87,4 +87,11 @@ public class FunctionsRegistry {
 	public List<ComputeResult> getLastComputeErrors(){
 		return computeErrorsQueue.toList();
 	}
+
+	public void close() {
+		functions.clear();
+		computeErrorsQueue.close();
+		rowsModel.close();
+		this.initialized = false;
+	}
 }

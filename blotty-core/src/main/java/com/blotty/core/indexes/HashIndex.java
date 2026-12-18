@@ -18,6 +18,8 @@ import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.Equal;
+import com.blotty.core.modifiers.filters.conditions.collection.CollectionCondition;
+import com.blotty.core.modifiers.filters.conditions.collection.operators.In;
 import com.blotty.core.rows.Row;
 import com.blotty.core.types.IGenericField;
 
@@ -37,31 +39,63 @@ public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 	
 	@Override
 	public int estimatedCardinality(IFilterCondition c) {
-		IGenericField<?> key = getKey((BinaryCondition)c);
-		Map<Object,Row> rows = index.get(key);
-		return rows==null?0:rows.size();
+		int cardinality = 0;
+		if (c instanceof BinaryCondition bc) {
+			IGenericField<?> key = getKey(bc);
+			Map<Object,Row> rows = index.get(key);
+			cardinality = rows==null?0:rows.size();
+		}
+		else if (c instanceof CollectionCondition cc) {
+			for ( IGenericField<?> key : cc.getConstParams()) {
+				Map<Object,Row> rows = index.get(key);
+				cardinality += rows==null?0:rows.size();
+			}
+		}
+		return cardinality;
 	}
 	
 	@Override
 	public void stream(IFilterCondition c, IConsumer<Row> iConsumer) throws RowsModelException, FilterExpressionException {
 		rLock.lock();
 		try {
-			IGenericField<?> key = getKey((BinaryCondition)c);
-			Map<Object,Row> rows = index.get(key);
-			if (rows!=null && !rows.isEmpty()){
-				for ( Row r : rows.values() ) {
-					if (!iConsumer.stream(r)) {
-						return;
-					}
+			if (c instanceof BinaryCondition bc) {
+				if (!dispatch( getKey(bc), iConsumer )) {
+					return;
 				}
 			}
+			else if (c instanceof CollectionCondition cc) {
+				// Stream all constants
+				for ( IGenericField<?> key : cc.getConstParams()) {
+					if (!dispatch( key, iConsumer )) {
+						return;
+					}
+				}				
+			}			
 		} finally {
 			rLock.unlock();
 		}
 	}
+	
+	private boolean dispatch(IGenericField<?> key, IConsumer<Row> iConsumer) throws RowsModelException, FilterExpressionException {
+	    Map<Object, Row> rows = index.get(key);
+	    if (rows != null && !rows.isEmpty()) {
+	        for (Row r : rows.values()) {
+	            if (!iConsumer.stream(r)) {
+	                return false;
+	            }
+	        }
+	    }
+	    return true;
+	}
 
 	@Override
 	public boolean supports(IFilterCondition c) {
+		if (c instanceof CollectionCondition cc) {
+		    return cc.getOperator() == In.build()
+		        && cc.getBase().isColumn()
+		        && cc.getBase().getColumn().equals(getColumn())
+		        && cc.getParams().isEmpty();
+		}
 		if (!(c instanceof BinaryCondition bc)) {
 			return false;
 		}

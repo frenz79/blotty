@@ -123,4 +123,9 @@ public class DataModelView extends AbstractDataModel implements IListener<Abstra
 	public Row getRow( IGenericField<?> key ) {
 		return getRowsModel().getRow( key );
 	}
+
+	public void close() {
+		super.close();
+		parentDataModel.close();
+	}
 }

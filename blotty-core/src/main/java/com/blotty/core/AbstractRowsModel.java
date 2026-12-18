@@ -32,6 +32,7 @@ public abstract class AbstractRowsModel {
 	public abstract Row getRow(int position);
 	public abstract Row getRow(IGenericField<?> key);
 	public abstract boolean equivalent(AbstractRowsModel rowsModel);
+	public abstract void close();
 	
 	public AbstractRowsModel(ColumnsModel columnsModel) {
 		super();
@@ -44,5 +45,5 @@ public abstract class AbstractRowsModel {
 	
 	public IGenericField<?> getKey( Row row ) {
 		return row.getFields()[ columnsModel.getKey().getId() ];
-	}
+	}	
 }

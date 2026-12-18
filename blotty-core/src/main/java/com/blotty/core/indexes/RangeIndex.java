@@ -28,8 +28,8 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 	private final TreeMap<IGenericField<?>,List<Row>> index = new TreeMap<>();
 	public static String INDEX_NAME = "RANGE_INDEX";
 	
-	public RangeIndex(Column column, RangeIndexStatistics statistics) {
-		super(column, statistics);
+	public RangeIndex(Column column) {
+		super(column, new RangeIndexStatistics());
 	}
 
 	@Override
@@ -148,7 +148,7 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 				return bc.getRight().getColumn().equals(getColumn());
 			}
 		} else if (c instanceof TernaryCondition tc) {
-			if (!(tc.getOperator() instanceof Between) && !(tc.getOperator() instanceof NotBetween)) {
+			if (!(tc.getOperator() instanceof Between) /*&& !(tc.getOperator() instanceof NotBetween)*/) {
 				return false;
 			}
 			if (!tc.getBase().isColumn()) {
