@@ -31,7 +31,7 @@ import com.blotty.core.modifiers.filters.FilterExpression;
 import com.blotty.core.modifiers.filters.conditions.Operand;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
 import com.blotty.core.modifiers.sorters.SorterConditionChain;
-import com.blotty.core.modifiers.sorters.SorterExpressionBuilder;
+import com.blotty.core.modifiers.sorters.SorterExpression;
 import com.blotty.core.parsers.SQLQueryParser;
 import com.blotty.core.query.QueryDefinition;
 import com.blotty.core.query.v2.QueryPlannerV2;
@@ -234,7 +234,7 @@ public class DataModelStressTest {
 		}
 
 		// Multi-column sorting: DEPARTMENT AscNullLast, poi AGE DescNullLast
-		SorterConditionChain sorter = new SorterExpressionBuilder(columnsModel)
+		SorterConditionChain sorter = SorterExpression.newBuilder(columnsModel)
 				.AscNullLast("DEPARTMENT")
 				.DescNullLast("AGE")
 				.build();
@@ -351,7 +351,7 @@ public class DataModelStressTest {
 				.begin(BinaryCondition.Equal(Operand.of(columnsModel.getColumn("ACTIVE")), Operand.of(true)))
 				.build();
 
-		SorterConditionChain sorter = new SorterExpressionBuilder(columnsModel)
+		SorterConditionChain sorter = SorterExpression.newBuilder(columnsModel)
 				.AscNullLast("AGE")
 				.build();
 

@@ -41,6 +41,11 @@ public enum TokenType {
     COMMA,
     
     ORDER_BY,
+    ASC,
+    DESC,
+    NULL_FIRST,
+    NULL_LAST,
+    
     LIMIT,
     
     EOF

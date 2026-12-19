@@ -15,8 +15,13 @@ public class QueryDefinition {
 	
 	private FilterExpression filter;
 	private SorterConditionChain sorter;
+	private int limit;
 	
 	public QueryDefinition(FilterExpression filter, SorterConditionChain sorter) {
+		this(filter, sorter, Integer.MAX_VALUE );
+	}
+	
+	public QueryDefinition(FilterExpression filter, SorterConditionChain sorter, int limit) {
 		super();
 		this.filter = filter;
 		this.sorter = sorter;
@@ -48,6 +53,19 @@ public class QueryDefinition {
 	
 	public boolean hasFilter() {
 		return filter!=null;
+	}
+
+	public int getLimit() {
+		return limit;
+	}
+
+	public void setLimit(int limit) {
+		this.limit = limit;
+	}
+
+	@Override
+	public String toString() {
+		return "QueryDefinition [filter=" + filter + ", sorter=" + sorter + ", limit=" + limit + "]";
 	}
 	
 }

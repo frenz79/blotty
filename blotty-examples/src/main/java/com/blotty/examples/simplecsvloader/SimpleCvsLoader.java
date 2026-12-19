@@ -13,7 +13,7 @@ import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.modifiers.filters.FilterExpression;
 import com.blotty.core.modifiers.filters.conditions.Operand;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
-import com.blotty.core.modifiers.sorters.SorterExpressionBuilder;
+import com.blotty.core.modifiers.sorters.SorterExpression;
 import com.blotty.core.parsers.SQLQueryParser;
 import com.blotty.core.query.QueryDefinition;
 import com.blotty.core.query.v2.QueryPlannerV2;
@@ -70,7 +70,7 @@ public class SimpleCvsLoader {
 		System.out.println(sqlFilteredView.dumpToString());
 						
 		sqlFilteredView.sort(
-			new SorterExpressionBuilder(colModel)
+				SorterExpression.newBuilder(colModel)
 				.AscNullLast("Number of employees") 
 				.DescNullLast("Industry")
 				.build()	

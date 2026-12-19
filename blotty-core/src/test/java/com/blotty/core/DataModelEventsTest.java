@@ -33,8 +33,7 @@ import com.blotty.core.indexes.HashIndex;
 import com.blotty.core.modifiers.filters.FilterExpression;
 import com.blotty.core.modifiers.filters.conditions.Operand;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
-import com.blotty.core.modifiers.filters.conditions.binary.operators.Equal;
-import com.blotty.core.modifiers.sorters.SorterExpressionBuilder;
+import com.blotty.core.modifiers.sorters.SorterExpression;
 import com.blotty.core.query.QueryDefinition;
 import com.blotty.core.query.v2.QueryPlannerV2;
 import com.blotty.core.rows.AbstractRowEvent;
@@ -91,7 +90,7 @@ class DataModelEventsTest {
 		// Unfiltered sorted view
 		DataModelView view = model.createView(
 			"sortedView",
-			new QueryDefinition(null, new SorterExpressionBuilder(colModel).AscNullLast("SCORE").build())
+			new QueryDefinition(null, SorterExpression.newBuilder(colModel).AscNullLast("SCORE").build())
 		);
 
 		// 1. INSERT (ADD)

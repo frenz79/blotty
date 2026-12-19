@@ -9,7 +9,7 @@ import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.modifiers.filters.FilterExpression;
 import com.blotty.core.modifiers.filters.conditions.Operand;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
-import com.blotty.core.modifiers.sorters.SorterExpressionBuilder;
+import com.blotty.core.modifiers.sorters.SorterExpression;
 import com.blotty.core.query.QueryDefinition;
 import com.blotty.core.query.v2.QueryPlannerV2;
 import com.blotty.core.rows.Row;
@@ -33,7 +33,7 @@ class DataModelViewTest {
 		// View sorted AscNullLast on VAL
 		DataModelView view = dataModel.createView("V1",
 				new QueryDefinition(null,
-				new SorterExpressionBuilder(colModel).AscNullLast("VAL").build()));
+				SorterExpression.newBuilder(colModel).AscNullLast("VAL").build()));
 
 		assertEquals(2, view.getRowsCount());
 		assertEquals(IntegerField.of(10), view.getRow(0).getFields()[colModel.getColumn("VAL").getId()]);
@@ -68,7 +68,7 @@ class DataModelViewTest {
 				FilterExpression.newBuilder().begin(
 						BinaryCondition.GreaterThanEqual(Operand.of(colModel.getColumn("SCORE")), Operand.of(80))
 				).build(),
-				new SorterExpressionBuilder(colModel).DescNullLast("SCORE").build()));
+				SorterExpression.newBuilder(colModel).DescNullLast("SCORE").build()));
 
 		assertEquals(2, view.getRowsCount());
 		assertEquals("Bob", view.getRow(0).getFields()[colModel.getColumn("NAME").getId()].toString());

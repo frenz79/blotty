@@ -38,6 +38,8 @@ import com.blotty.core.modifiers.filters.conditions.ternary.TernaryCondition;
 import com.blotty.core.modifiers.filters.conditions.unary.UnaryCondition;
 import com.blotty.core.modifiers.filters.conditions.unary.operators.IsNotNull;
 import com.blotty.core.modifiers.filters.conditions.unary.operators.IsNull;
+import com.blotty.core.modifiers.sorters.SorterConditionChain;
+import com.blotty.core.modifiers.sorters.SorterExpression;
 import com.blotty.core.query.QueryDefinition;
 
 /**
@@ -99,21 +101,18 @@ public class SQLQueryParser {
 		this.pos = 0;
 		IFilterCondition root = parseOr();
 		
+		SorterConditionChain sorter = null;
+		int limit = Integer.MAX_VALUE;
+		
 		if (match(TokenType.ORDER_BY)) {
-			Column col = getColumn(leftToken.value());
-			List<Operand> operands = parseOperandList(col);
-			// TODO -> 
-			return null;
+			sorter = parserOrderBy();
 		}
 		if (match(TokenType.LIMIT)) {
-			Column col = getColumn(leftToken.value());
-			Operand maxNum = parseOperand(leftColumn);
-			// TODO -> 
-			return null;
+			limit = parseLimit();
 		}
 		
 		expect(TokenType.EOF);
-		return new QueryDefinition( new FilterExpression(root), null /* impl sorters */ );
+		return new QueryDefinition( new FilterExpression(root), sorter, limit );
 	}
 
 	//------------------------------------------------------------
@@ -145,6 +144,59 @@ public class SQLQueryParser {
 	//
 	//      (A OR B) AND C
 	//------------------------------------------------------------
+
+	private SorterConditionChain parserOrderBy() throws FilterExpressionException {
+		SorterExpression.Builder bld = SorterExpression.newBuilder(columns);
+		do {
+			Token token = expect(TokenType.COLUMN);
+			String colName = token.value();
+			// Validation -> throws IllegalArgumentException if column doesn't exist
+			getColumn(colName);
+			// Defaults
+			boolean asc = true;
+			boolean nullFirst = false;
+			
+			if (match(TokenType.ASC)) {
+				asc = true;
+			} else if (match(TokenType.DESC)) {
+				asc = false;
+			}
+
+			if (match(TokenType.NULL_FIRST)) {
+				nullFirst = true;
+			} else if (match(TokenType.NULL_LAST)) {
+				nullFirst = false;
+			}
+			
+			if (asc) {
+				if (nullFirst) {
+					bld.AscNullFirst(colName);
+				} else {
+					bld.AscNullLast(colName);
+				}
+			} else {
+				if (nullFirst) {
+					bld.DescNullFirst(colName);
+				} else {
+					bld.DescNullLast(colName);
+				}
+			}
+		} while(match(TokenType.COMMA));
+		return bld.build();
+	}
+
+	private int parseLimit() throws FilterExpressionException {
+		Token token = expect(TokenType.LITERAL);
+		try {
+			int limit = Integer.parseInt(token.value());
+			if (limit <=0 ) {
+				throw error("Invalid LIMIT value, must be > 0");
+			}
+			return limit;
+		} catch (Exception ex) {
+			throw error("Invalid LIMIT value:"+token.value());
+		}
+	}
 
 	/**
 	 * Parses OR expressions.
@@ -542,6 +594,37 @@ public class SQLQueryParser {
 				i += 3;
 				continue;
 			}
+			if (startsWithKeyword(upper, "ORDER BY")){ 
+				result.add(	new Token(TokenType.ORDER_BY,"ORDER BY"));
+				i += "ORDER BY".length();
+				continue;
+			}
+			if (startsWithKeyword(upper, "ASC")){ 
+				result.add(	new Token(TokenType.ASC,"ASC"));
+				i += "ASC".length();
+				continue;
+			}
+			if (startsWithKeyword(upper, "DESC")){ 
+				result.add(	new Token(TokenType.DESC,"DESC"));
+				i += "DESC".length();
+				continue;
+			}
+			if (startsWithKeyword(upper, "NULL FIRST")){ 
+				result.add(	new Token(TokenType.NULL_FIRST,"NULL FIRST"));
+				i += "NULL FIRST".length();
+				continue;
+			}
+			if (startsWithKeyword(upper, "NULL LAST")){ 
+				result.add(	new Token(TokenType.NULL_LAST,"NULL LAST"));
+				i += "NULL LAST".length();
+				continue;
+			}
+			if (startsWithKeyword(upper, "LIMIT")){ 
+				result.add(	new Token(TokenType.LIMIT,"LIMIT"));
+				i += "LIMIT".length();
+				continue;
+			}
+			
 			if (startsWithKeyword(upper, "TRUE")){
 				result.add(	new Token(TokenType.LITERAL,"true"));
 				i += 4;

@@ -38,7 +38,7 @@ import com.blotty.core.modifiers.filters.conditions.unary.UnaryCondition;
 import com.blotty.core.modifiers.filters.conditions.unary.operators.IsNotNull;
 import com.blotty.core.modifiers.filters.conditions.unary.operators.IsNull;
 import com.blotty.core.modifiers.sorters.SorterConditionChain;
-import com.blotty.core.modifiers.sorters.SorterExpressionBuilder;
+import com.blotty.core.modifiers.sorters.SorterExpression;
 import com.blotty.core.parsers.SQLQueryParser;
 import com.blotty.core.query.models.EmptySource;
 import com.blotty.core.query.models.FullScanSource;
@@ -143,7 +143,7 @@ class ComplexQueryTest {
 			.and(new UnaryCondition(Operand.of(notesCol), new IsNotNull()))
 			.build();
 
-		SorterConditionChain sorter = new SorterExpressionBuilder(colModel)
+		SorterConditionChain sorter = SorterExpression.newBuilder(colModel)
 			.DescNullLast("AGE")
 			.build();
 
@@ -193,7 +193,7 @@ class ComplexQueryTest {
 			colModel,
 			"\"DEPT\" = 'ENG' AND (\"SALARY\" >= 90000.0 OR \"AGE\" < 25) AND \"ACTIVE\" = true"
 		);
-		query.setSorter(new SorterExpressionBuilder(colModel).AscNullLast("PK").build());
+		query.setSorter(SorterExpression.newBuilder(colModel).AscNullLast("PK").build());
 
 		DataModelView noIdxView = noIdxModel.createView("sqlNoIdx", query);
 		DataModelView idxView = idxModel.createView("sqlIdx", query);

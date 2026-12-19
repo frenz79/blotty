@@ -46,7 +46,7 @@ class SorterExpressionBuilderTest {
 		//System.out.println(sqlFilteredView.dumpToString());
 
 		sqlFilteredView.sort(
-				new SorterExpressionBuilder(colModel)
+				SorterExpression.newBuilder(colModel)
 				.DescNullLast("COL_3")
 				.build()	
 				);	
@@ -63,7 +63,7 @@ class SorterExpressionBuilderTest {
 		assertEquals("K5", sqlFilteredView.getRow(sqlFilteredView.getRowsCount()-1).getFields() [colModel.getKey().getId()].toString());
 		
 		sqlFilteredView.sort(
-				new SorterExpressionBuilder(colModel)
+				SorterExpression.newBuilder(colModel)
 				.DescNullFirst("COL_3")
 				.build()	
 				);
@@ -80,7 +80,7 @@ class SorterExpressionBuilderTest {
 		assertEquals("K5", sqlFilteredView.getRow( 0).getFields() [colModel.getKey().getId()].toString());
 		
 		sqlFilteredView.sort(
-				new SorterExpressionBuilder(colModel)
+				SorterExpression.newBuilder(colModel)
 				.AscNullLast("COL_3")
 				.build()	
 				);		
@@ -97,7 +97,7 @@ class SorterExpressionBuilderTest {
 		assertEquals("K5", sqlFilteredView.getRow( sqlFilteredView.getRowsCount()-1).getFields() [colModel.getKey().getId()].toString());
 				
 		sqlFilteredView.sort(
-				new SorterExpressionBuilder(colModel)
+				SorterExpression.newBuilder(colModel)
 				.AscNullFirst("COL_3")
 				.build()	
 				);	

@@ -20,7 +20,7 @@ import com.blotty.core.commons.exceptions.RowsTypeException;
 import com.blotty.core.modifiers.filters.FilterExpression;
 import com.blotty.core.modifiers.filters.conditions.Operand;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
-import com.blotty.core.modifiers.sorters.SorterExpressionBuilder;
+import com.blotty.core.modifiers.sorters.SorterExpression;
 import com.blotty.core.query.QueryDefinition;
 import com.blotty.core.query.v2.QueryPlannerV2;
 import com.blotty.core.rows.Row;
@@ -86,11 +86,10 @@ public class MainViewController {
 		
 		DataModelView sortedView = dataModel.createView("Sort:"+col.getName(), 
 				new QueryDefinition(null,(ascending)?				
-				new SorterExpressionBuilder(dataModel.getColumnsModel())
+					SorterExpression.newBuilder(dataModel.getColumnsModel())
 					.AscNullLast(col.getName()) 
 					.build()
-				:
-				new SorterExpressionBuilder(dataModel.getColumnsModel())
+				:	SorterExpression.newBuilder(dataModel.getColumnsModel())
 					.DescNullLast(col.getName()) 
 					.build())
 		);
