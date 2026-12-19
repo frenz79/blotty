@@ -103,7 +103,7 @@ public class InMemoryRowsModel extends AbstractRowsModel {
 		try {
 			for ( Row row : rows ) {
 				IGenericField<?> key = getKey(row);
-				if (this.rowsByKey.remove(key) == null) {
+				if (this.rowsByKey.putIfAbsent(key, row) != null) {
 					throw new RowsModelException(String.format("Duplicated key:%s", key));
 				}
 				this.rows.add(row);

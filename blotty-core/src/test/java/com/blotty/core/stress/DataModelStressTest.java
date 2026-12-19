@@ -397,7 +397,7 @@ public class DataModelStressTest {
 	
 	@Test
 	@Order(8)
-	@DisplayName("8. Benchmark Inserimento Batch Singolo Thread")
+	@DisplayName("8. Benchmark Single Threaded insertion")
 	void testSingleThreadBatchInsertion() throws Exception {
 		int totalRecords = 50_000;
 		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2());

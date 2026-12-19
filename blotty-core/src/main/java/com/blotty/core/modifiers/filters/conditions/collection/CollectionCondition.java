@@ -2,6 +2,7 @@ package com.blotty.core.modifiers.filters.conditions.collection;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -66,7 +67,7 @@ public class CollectionCondition implements IFilterCondition {
 				this.paramsConst = Set.of(paramsConstList.toArray(new IGenericField<?>[0]));
 			}
 		} else {
-			this.paramsConst = null;			
+			this.paramsConst = Collections.emptyList();			
 		}
 	}
 
