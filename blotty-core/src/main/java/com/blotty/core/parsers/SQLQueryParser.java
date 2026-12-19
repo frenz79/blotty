@@ -98,6 +98,20 @@ public class SQLQueryParser {
 		this.tokens = tokenize(SQLQueryValidator.validateQuery(query));
 		this.pos = 0;
 		IFilterCondition root = parseOr();
+		
+		if (match(TokenType.ORDER_BY)) {
+			Column col = getColumn(leftToken.value());
+			List<Operand> operands = parseOperandList(col);
+			// TODO -> 
+			return null;
+		}
+		if (match(TokenType.LIMIT)) {
+			Column col = getColumn(leftToken.value());
+			Operand maxNum = parseOperand(leftColumn);
+			// TODO -> 
+			return null;
+		}
+		
 		expect(TokenType.EOF);
 		return new QueryDefinition( new FilterExpression(root), null /* impl sorters */ );
 	}

@@ -23,7 +23,7 @@ public class CollectionCondition implements IFilterCondition {
 	private final ICollectionOperator operator;
 	
 	public CollectionCondition(Operand base, ICollectionOperator operator, List<Operand> operands) {
-		this.base = base;
+		this.base = base;	
 		this.operator = operator;
 		this.operands.addAll(operands);
 		IGenericField<?> baseConst = null;

@@ -40,5 +40,8 @@ public enum TokenType {
 
     COMMA,
     
+    ORDER_BY,
+    LIMIT,
+    
     EOF
 }

@@ -18,10 +18,10 @@ import com.blotty.core.commons.exceptions.ColumnsModelException;
 
 public class ColumnsModel {
 
-	private Map<String,Column> columns = new HashMap<>(64);
+	private final Map<String,Column> columns = new HashMap<>(64);
 	private Column[] columnsId;
 	private Column key;
-	private List<Column> computedColumns = new ArrayList<>();
+	private final List<Column> computedColumns = new ArrayList<>();
 	
 	private ColumnsModel(){
 	}

@@ -19,7 +19,6 @@ import com.blotty.core.modifiers.filters.conditions.binary.operators.LesserThan;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.LesserThanEqual;
 import com.blotty.core.modifiers.filters.conditions.ternary.TernaryCondition;
 import com.blotty.core.modifiers.filters.conditions.ternary.operators.Between;
-import com.blotty.core.modifiers.filters.conditions.ternary.operators.NotBetween;
 import com.blotty.core.rows.Row;
 import com.blotty.core.types.IGenericField;
 

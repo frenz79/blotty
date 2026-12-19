@@ -81,7 +81,7 @@ public class StringField implements IGenericField<StringField> {
 
 	@Override
 	public int compareTo(StringField other) {
-		return Arrays.compare(value, other.value);
+		return hash==other.hash?0:Arrays.compare(value, other.value);
 	}
 
 	public boolean contains(StringField other) {

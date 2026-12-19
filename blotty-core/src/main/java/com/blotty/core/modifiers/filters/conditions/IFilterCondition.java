@@ -12,10 +12,20 @@ import java.util.List;
 
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.rows.Row;
+import com.blotty.core.types.IGenericField;
 
 public interface IFilterCondition {
 
 	public boolean apply( Row row ) throws FilterExpressionException;
 
 	default List<IFilterCondition> children() { return List.of(); }
+	
+	default Operand resolveConst(Operand colOperand, Operand constOperand) {
+		if (colOperand.isColumn() && colOperand.getColumn().isCacheable() && constOperand.isConst()) {
+			IGenericField<?> current = constOperand.getConst();
+			IGenericField<?> resolved = colOperand.getColumn().resolveCachedField(current);
+			return (resolved == current) ? constOperand : new Operand(resolved, Operand.Type.CONST);
+		}
+		return constOperand;
+	}
 }
