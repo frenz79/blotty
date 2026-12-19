@@ -121,7 +121,7 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 		else if (condition instanceof CollectionCondition coll) {
 			ColumnStatistics stats = coll.getBase().isColumn() ? coll.getBase().getColumn().getStatistics() : null;
 
-			if (stats!=null && coll.getParams().isEmpty()) {
+			if (stats!=null && coll.hasParametricParams()) {
 				PredicateEstimate est = coll.getOperator().preCheck(stats, coll.getConstParams().toArray(new IGenericField<?>[0]));
 				switch(est.result()) {
 				case ALWAYS_FALSE: return EmptySource.build();

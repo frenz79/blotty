@@ -1,11 +1,10 @@
 package com.blotty.core.modifiers.filters.conditions.collection;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
-import com.blotty.core.columns.Column;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.modifiers.filters.conditions.Operand;
@@ -16,10 +15,11 @@ import com.blotty.core.types.IGenericField;
 
 public class CollectionCondition implements IFilterCondition {
 
+	private static final int PARAMS_CONST_THRESHOLD = 4;
 	private final Operand base;
 	private final List<Operand> operands = new ArrayList<>();
-	private final List<Column> params = new ArrayList<>();
-	private final Set<IGenericField<?>> paramsConst = new HashSet<>();
+	private final int[] paramsColsIds;
+	private final Collection<IGenericField<?>> paramsConst;
 	private final ICollectionOperator operator;
 	
 	public CollectionCondition(Operand base, ICollectionOperator operator, List<Operand> operands) {
@@ -27,6 +27,8 @@ public class CollectionCondition implements IFilterCondition {
 		this.operator = operator;
 		this.operands.addAll(operands);
 		IGenericField<?> baseConst = null;
+		List<Integer> paramsColsIdsList = new ArrayList<>();
+		List<IGenericField<?>> paramsConstList = new ArrayList<>();
 		if (base.isConst()) {
 			baseConst = base.getConst();
 		}
@@ -35,24 +37,40 @@ public class CollectionCondition implements IFilterCondition {
 				if (baseConst!=null ) {
 					int compareRes = baseConst.compareGeneric(p.getConst());
 					if (operator instanceof In && compareRes==0) {
-						this.paramsConst.add(p.getConst());
+						paramsConstList.add(p.getConst());
 					} else if (operator instanceof NotIn && compareRes!=0) {
-						this.paramsConst.add(p.getConst());
+						paramsConstList.add(p.getConst());
 					}
 				} else {
-					this.paramsConst.add(p.getConst());
+					paramsConstList.add(p.getConst());
 				}
 			} else {
-				this.params.add(p.getColumn());
+				//this.params.add(p.getColumn());
+				paramsColsIdsList.add(p.getColumn().getId());
 			}
 		}
+		
+		// Move all data in the final place
+		if (!paramsColsIdsList.isEmpty()) {
+			this.paramsColsIds = new int[paramsColsIdsList.size()];
+			for (int i=0;i<paramsColsIdsList.size();i++) {
+				this.paramsColsIds[i] = paramsColsIdsList.get(i);	
+			}
+		} else {
+			this.paramsColsIds = null;
+		}
+		if (!paramsConstList.isEmpty()) {
+			if (paramsConstList.size()<PARAMS_CONST_THRESHOLD) {
+				this.paramsConst = paramsConstList;
+			} else {
+				this.paramsConst = Set.of(paramsConstList.toArray(new IGenericField<?>[0]));
+			}
+		} else {
+			this.paramsConst = null;			
+		}
 	}
-	
-	public List<Column> getParams() {
-		return params;
-	}
-	
-	public Set<IGenericField<?>> getConstParams() {
+
+	public Collection<IGenericField<?>> getConstParams() {
 		return paramsConst;
 	}
 	
@@ -75,13 +93,15 @@ public class CollectionCondition implements IFilterCondition {
 	    // Fast check
 	    if (paramsConst.contains(baseField)) {
 	    	return (operator instanceof In)?true:false;
+	    } else if (!hasParametricParams()) {
+	    	return (operator instanceof In)?false:true;
 	    }
-	    return operator.apply( baseField, row.getFields(), params );
+	    return operator.apply( baseField, fields, paramsColsIds );
 	}
 
 	@Override
 	public String toString() {
-		return "CollectionCondition [base=" + base + ", collection=" + params + ", operator=" + operator + "]";
+		return "CollectionCondition [base=" + base + ", paramsColsIds=" + paramsColsIds + ", operator=" + operator + "]";
 	}
 
 	public Operand getBase() {
@@ -102,5 +122,8 @@ public class CollectionCondition implements IFilterCondition {
 	
 	public static CollectionCondition NotIn( Operand base, Operand... collection ) {
 		return new CollectionCondition( base, NotIn.build(), collection);		
+	}
+	public boolean hasParametricParams() {
+		return paramsColsIds!=null && paramsColsIds.length>0;
 	}
 }

@@ -1,8 +1,5 @@
 package com.blotty.core.modifiers.filters.conditions.collection.operators;
 
-import java.util.List;
-
-import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
 import com.blotty.core.modifiers.filters.conditions.collection.ICollectionOperator;
@@ -33,9 +30,9 @@ public class NotIn extends ICollectionOperator {
 	}
 
 	@Override
-	public boolean apply(IGenericField<?> base, IGenericField<?>[] fields, List<Column> params) {
-		for ( Column p : params ) {
-			if ( fields[p.getId()].compareGeneric(base)==0 ) {
+	public boolean apply(IGenericField<?> base, IGenericField<?>[] fields, int[] colsIds) {
+		for ( int id : colsIds ) {
+			if ( fields[id].compareGeneric(base)==0 ) {
 				return false;
 			}
 		}

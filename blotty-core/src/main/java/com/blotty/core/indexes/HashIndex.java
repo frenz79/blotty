@@ -94,7 +94,7 @@ public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 		    return cc.getOperator() == In.build()
 		        && cc.getBase().isColumn()
 		        && cc.getBase().getColumn().equals(getColumn())
-		        && cc.getParams().isEmpty();
+		        && cc.hasParametricParams();
 		}
 		if (!(c instanceof BinaryCondition bc)) {
 			return false;
