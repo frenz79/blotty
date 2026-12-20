@@ -22,14 +22,13 @@ public class QueryDefinition {
 	}
 	
 	public QueryDefinition(FilterExpression filter, SorterConditionChain sorter, int limit) {
-		super();
 		this.filter = filter;
 		this.sorter = sorter;
 		this.limit = limit;
 	}
 	
 	public QueryDefinition() {
-		super();
+		this(null, null, Integer.MAX_VALUE );
 	}
 	
 	public FilterExpression getFilter() {

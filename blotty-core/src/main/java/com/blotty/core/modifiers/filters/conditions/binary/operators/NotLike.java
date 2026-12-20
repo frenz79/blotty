@@ -16,6 +16,8 @@ import com.blotty.core.types.impl.StringField;
 
 public class NotLike extends IBinaryOperator {
 
+	public static final char WILDCHAR = '%';
+	
 	private static final NotLike SINGLETON_INSTANCE = new NotLike();
 	
 	public static NotLike build() {
@@ -25,8 +27,21 @@ public class NotLike extends IBinaryOperator {
 	@Override
 	public boolean apply(IGenericField<?> f1, IGenericField<?> f2) {
 	    if (f1.isNull() || f2.isNull()) return false;
-	    return !((StringField)f1).contains((StringField)f2);
+	    StringField str2 = (StringField)f2;
+	    StringField str1 = (StringField)f1;
+	    
+	    // 'test%'
+	    if (str2.endsWith(WILDCHAR)) {
+	    	return !str1.startsWith(str2, 0, str2.length()-1 );
+	    }
+	    // '%test'
+	    if (str2.startsWith(WILDCHAR)) {
+	    	return !str1.endsWith(str2, 1, str2.length()-1 );
+	    }
+	    // default interpreted as '%test%'
+	    return !((StringField)f1).contains(str2);
 	}
+	
 	
 	@Override
 	public PredicateEstimate binaryPreCheck(ColumnStatistics stats,IGenericField<?> v) {
