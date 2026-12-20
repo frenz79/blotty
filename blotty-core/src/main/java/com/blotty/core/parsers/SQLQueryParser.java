@@ -556,7 +556,7 @@ public class SQLQueryParser {
 			}
 			if (startsWithKeyword(upper, "LIKE")){
 				result.add(	new Token(TokenType.LIKE,"LIKE"));
-				i += 4;
+				i += "LIKE".length();
 				continue;
 			}
 			if (startsWithKeyword(upper, "BETWEEN")){    
@@ -581,17 +581,17 @@ public class SQLQueryParser {
 			}
 			if (startsWithKeyword(upper, "AND")){
 				result.add(	new Token(TokenType.AND,"AND"));
-				i += 3;
+				i += "AND".length();
 				continue;
 			}
 			if (startsWithKeyword(upper, "OR")){    
 				result.add(new Token(TokenType.OR,"OR"));
-				i += 2;
+				i += "OR".length();
 				continue;
 			}
 			if (startsWithKeyword(upper, "NOT")){ 
 				result.add(	new Token(TokenType.NOT,"NOT"));
-				i += 3;
+				i += "NOT".length();
 				continue;
 			}
 			if (startsWithKeyword(upper, "ORDER BY")){ 
@@ -627,17 +627,17 @@ public class SQLQueryParser {
 			
 			if (startsWithKeyword(upper, "TRUE")){
 				result.add(	new Token(TokenType.LITERAL,"true"));
-				i += 4;
+				i += "TRUE".length();
 				continue;
 			}
 			if (startsWithKeyword(upper, "FALSE")){    
 				result.add(	new Token(TokenType.LITERAL,"false"));
-				i += 5;
+				i += "FALSE".length();
 				continue;
 			}
 			if (startsWithKeyword(upper, "NULL")){    
 				result.add(new Token(TokenType.LITERAL,	"NULL"));
-				i += 4;
+				i += "NULL".length();
 				continue;
 			}
 
