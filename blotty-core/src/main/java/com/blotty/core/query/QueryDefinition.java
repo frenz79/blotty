@@ -25,6 +25,7 @@ public class QueryDefinition {
 		super();
 		this.filter = filter;
 		this.sorter = sorter;
+		this.limit = limit;
 	}
 	
 	public QueryDefinition() {

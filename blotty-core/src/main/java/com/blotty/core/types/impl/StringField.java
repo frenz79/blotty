@@ -84,6 +84,34 @@ public class StringField implements IGenericField<StringField> {
 		return hash==other.hash?0:Arrays.compare(value, other.value);
 	}
 
+	public int length() {
+		return value.length;
+	}
+	
+	public boolean endsWith(char c) {
+		return value.length>0 && value[value.length-1] == c;
+	}
+	
+	public boolean startsWith(char c) {
+		return value.length>0 && value[0] == c;
+	}
+	
+	public boolean startsWith(StringField str, int start) {
+		return startsWith(str, start, str.length());
+	}
+	
+	public boolean startsWith(StringField str, int start, int len) {
+		return value.length>=len && Arrays.equals(value, 0, len, str.value, start, len);
+	}
+	
+	public boolean endsWith(StringField str, int start) {
+		return endsWith(str, start, str.length());
+	}
+	
+	public boolean endsWith(StringField str, int start, int len) {
+		return value.length>=len && Arrays.equals(value, 0-len, len, str.value, start, len);
+	}
+	
 	public boolean contains(StringField other) {
 	    if (other == null) {
 	        return false;
