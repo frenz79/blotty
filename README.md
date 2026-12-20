@@ -90,12 +90,12 @@ Additional column attributes allow to enable statistics computation, data cachin
 
 ## Column Types
 
-**String** : internally store as UTF8 byte[]. Supported operators are =, !=, LIKE, NOT LIKE, IN, NOT IN, BETWEEN, NOT BETWEEN, IS NULL, IS NOT NULL
-**Short**, **Integer**, **Long** : numeric values. Supported operators are =, !=, >, <, >=, <=, IN, NOT IN, BETWEEN, NOT BETWEEN, IS NULL, IS NOT NULL 
-**Float**, **Double**, **Boolean** : numeric values. Supported operators are =, !=, >, <, >=, <=, IN, NOT IN, BETWEEN, NOT BETWEEN, IS NULL, IS NOT NULL 
-**Date** : packed value: 12bit Year, 4bit Month, 5bit Day in a 32bit int value
-**DateTime** : packed value: 12bit Year, 4bit Month, 5bit Day, 5bit Hour, 6bit Min, 6bit Sec, 10bit Millis in a 64bit long value
-**Epoch** : java epoch in millis
+- **String** : internally store as UTF8 byte[]. Supported operators are =, !=, LIKE, NOT LIKE, IN, NOT IN, BETWEEN, NOT BETWEEN, IS NULL, IS NOT NULL
+- **Short**, **Integer**, **Long** : numeric values. Supported operators are =, !=, >, <, >=, <=, IN, NOT IN, BETWEEN, NOT BETWEEN, IS NULL, IS NOT NULL 
+- **Float**, **Double**, **Boolean** : numeric values. Supported operators are =, !=, >, <, >=, <=, IN, NOT IN, BETWEEN, NOT BETWEEN, IS NULL, IS NOT NULL 
+- **Date** : packed value: 12bit Year, 4bit Month, 5bit Day in a 32bit int value
+- **DateTime** : packed value: 12bit Year, 4bit Month, 5bit Day, 5bit Hour, 6bit Min, 6bit Sec, 10bit Millis in a 64bit long value
+- **Epoch** : java epoch in millis
 
 ## Computable Columns
 
