@@ -30,16 +30,22 @@ public class NotLike extends IBinaryOperator {
 	    StringField str2 = (StringField)f2;
 	    StringField str1 = (StringField)f1;
 	    
+	    boolean wildCharEnd = str2.endsWith(WILDCHAR);
+	    boolean wildCharStart = str2.startsWith(WILDCHAR);
+	    
+	    if (wildCharEnd && wildCharStart) {
+	    	return !str1.contains(str2, 1, str2.length()-2);	
+	    }
+	    if (!wildCharEnd && !wildCharStart) {
+		    // default interpreted as '%test%'
+		    return !str1.contains(str2);	
+	    }	    
 	    // 'test%'
-	    if (str2.endsWith(WILDCHAR)) {
+	    if (wildCharEnd) {
 	    	return !str1.startsWith(str2, 0, str2.length()-1 );
 	    }
 	    // '%test'
-	    if (str2.startsWith(WILDCHAR)) {
-	    	return !str1.endsWith(str2, 1, str2.length()-1 );
-	    }
-	    // default interpreted as '%test%'
-	    return !((StringField)f1).contains(str2);
+	   	return !str1.endsWith(str2, 1, str2.length()-1 );
 	}
 	
 	

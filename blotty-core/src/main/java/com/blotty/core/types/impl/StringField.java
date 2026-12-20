@@ -101,7 +101,7 @@ public class StringField implements IGenericField<StringField> {
 	}
 	
 	public boolean startsWith(StringField str, int start, int len) {
-		return value.length>=len && Arrays.equals(value, 0, len, str.value, start, len);
+		return value.length>=len && Arrays.equals(value, 0, len, str.value, start, start+len);
 	}
 	
 	public boolean endsWith(StringField str, int start) {
@@ -109,18 +109,25 @@ public class StringField implements IGenericField<StringField> {
 	}
 	
 	public boolean endsWith(StringField str, int start, int len) {
-		return value.length>=len && Arrays.equals(value, 0-len, len, str.value, start, len);
+		return value.length>=len && Arrays.equals(value, value.length-len, value.length, str.value, start, start+len);
 	}
 	
 	public boolean contains(StringField other) {
-	    if (other == null) {
+		if (other == null) {
+	        return false;
+	    }
+	    return contains(other, 0, other.length());
+	}
+	
+	public boolean contains(StringField other, int start, int len) {
+		if (other == null) {
 	        return false;
 	    }
 	
 	    byte[] haystack = value;
 	    byte[] needle = other.value;
 	
-	    int n = needle.length;
+	    int n = len;//needle.length;
 	    int h = haystack.length;
 	
 	    if (n == 0) {
@@ -130,14 +137,14 @@ public class StringField implements IGenericField<StringField> {
 	        return false;
 	    }
 	
-	    byte first = needle[0];
+	    byte first = needle[start];
 	
 	    outer:
 	    for (int i = 0; i <= h - n; i++) {
 	       if (haystack[i] != first) {
 	            continue;
 	        }	
-	        for (int j = 1; j < n; j++) {
+	        for (int j = start+1; j < n; j++) {
 	            if (haystack[i + j] != needle[j]) {
 	                continue outer;
 	            }
