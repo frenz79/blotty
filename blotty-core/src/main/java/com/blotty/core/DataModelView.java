@@ -10,6 +10,7 @@ package com.blotty.core;
 
 import java.util.concurrent.ScheduledExecutorService;
 
+import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.IListener;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
@@ -45,11 +46,17 @@ public class DataModelView extends AbstractDataModel implements IListener<Abstra
 	private void populate() throws RowsModelException, FilterExpressionException {
 		QueryPlan queryPlan = queryPlanner.plan(queryDef, parentDataModel);
 		IFilterCondition residual = queryPlan.getResidualFilter();
-		queryPlan.getSource().apply( row -> {
-			if (residual == null || residual.apply(row)) {
-				addRow( row );
-			}
-			return true;
+		
+		queryPlan.getSource().apply( new IConsumer<Row>() {
+			int rowsLimit = queryDef.getLimit();
+			
+			@Override
+			public boolean stream(Row row) throws RowsModelException, FilterExpressionException {
+				if (residual == null || residual.apply(row)) {
+					addRow( row );
+				}
+				return --rowsLimit>0;
+			}			
 		});
 				
 		if ( queryDef.hasSorter() ) {
