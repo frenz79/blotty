@@ -52,30 +52,50 @@ public class DataModel extends AbstractDataModel {
 	
 	@Override
 	public AbstractDataModel delRow(Row r) throws RowsModelException {
-		super.delRow(r);
-		fireDataModelChanged( new RowEvent(RowAction.DEL, r) );
-		return this;
+		lock(true);
+		try {
+			super.delRow(r);
+			fireDataModelChanged( new RowEvent(RowAction.DEL, r) );
+			return this;
+		} finally {
+			unLock(true);
+		}
 	}
 	
 	@Override
 	public RowChange updRow(Row r, boolean trackChanges) throws RowsModelException, RowsTypeException {
-		RowChange changes = super.updRow(r, trackChanges);
-		fireDataModelChanged( new RowEvent(RowAction.UPD, r, changes) );
-		return changes;
+		lock(true);
+		try {
+			RowChange changes = super.updRow(r, trackChanges);
+			fireDataModelChanged( new RowEvent(RowAction.UPD, r, changes) );
+			return changes;
+		} finally {
+			unLock(true);
+		}
 	}
 	
 	@Override
 	public AbstractDataModel addRow(Row r) throws RowsModelException, RowsTypeException {
-		super.addRow(r);
-		fireDataModelChanged( new RowEvent(RowAction.ADD, r) );
-		return this;
+		lock(true);
+		try {
+			super.addRow(r);
+			fireDataModelChanged( new RowEvent(RowAction.ADD, r) );
+			return this;
+		} finally {
+			unLock(true);
+		}
 	}
 	
 	@Override
 	public AbstractDataModel addRows(Row ...rows) throws RowsModelException, RowsTypeException {
-		super.addRows(rows);
-		fireDataModelChanged( new RowEventBatch(RowAction.ADD) );
-		return this;
+		lock(true);
+		try {
+			super.addRows(rows);
+			fireDataModelChanged( new RowEventBatch(RowAction.ADD) );
+			return this;
+		} finally {
+			unLock(true);
+		}
 	}	
 	
 	private void fireDataModelChanged( AbstractRowEvent event ) {

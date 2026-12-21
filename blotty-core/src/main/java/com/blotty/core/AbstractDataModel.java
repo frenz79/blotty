@@ -63,6 +63,16 @@ public abstract class AbstractDataModel {
 		this(UUID.randomUUID().toString(), rowsModel, scheduler);
 	}
 	
+	public void lock(boolean w) {
+		if (w)wLock.lock();
+		else  rLock.lock();
+	}
+
+	public void unLock(boolean w) {
+		if (w)wLock.unlock();
+		else  rLock.unlock();
+	}
+
 	public void close() {
 		wLock.lock();
 		try {
@@ -80,16 +90,10 @@ public abstract class AbstractDataModel {
 		void execute() throws RowsModelException, FilterExpressionException;
 	}
 	
-	public void withReadLock(LockedOperation r) {
+	public void withReadLock(LockedOperation r) throws RowsModelException, FilterExpressionException {
 		rLock.lock();
 		try {
-			try {
-				r.execute();
-			} catch (RowsModelException e) {
-				e.printStackTrace();
-			} catch (FilterExpressionException e) {
-				e.printStackTrace();
-			}
+			r.execute();
 		} finally {
 			rLock.unlock();
 		}

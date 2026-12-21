@@ -52,18 +52,15 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 		this.rowsModel = new InMemoryRowsModel(parentDataModel.getColumnsModel());
 		
 		parentDataModel.withReadLock( () -> {
-			try {
-				populate();
-				this.parentDataModel.addRowsListener(id, this);
-			} catch (RowsModelException | FilterExpressionException e) {
-				e.printStackTrace();
-			}			
+			populate();
+			this.parentDataModel.addRowsListener(id, this);
 		});
 	}
 
 	public void close() {
 		// unregister the listener
 		parentDataModel.delRowsListener(id);
+		rowsModel.close();
 	}
 	
 	public void stream( IConsumer<Row> c ) throws RowsModelException, FilterExpressionException {
