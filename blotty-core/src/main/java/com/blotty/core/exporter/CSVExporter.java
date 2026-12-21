@@ -99,7 +99,7 @@ public class CSVExporter implements Exporter {
 			model.stream(row -> {
 				records.clear();
 				for (int i = 0; i < colsCount; i++) {
-					records.add(row.getFields()[i].toString());
+					records.add(row.getField(i).toString());
 				}
 				try {
 					printer.printRecord(records);

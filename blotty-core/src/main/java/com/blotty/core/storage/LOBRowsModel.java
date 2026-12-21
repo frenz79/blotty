@@ -55,14 +55,14 @@ public class LOBRowsModel extends AbstractRowsModel {
 		private final int[] endBuffPos;
 		
 		public RowDump(Row row, StorageEntry storageEntry ) throws IOException {
-			this.startBuffPos = new int[row.getFields().length];
-			this.endBuffPos = new int[row.getFields().length];
+			this.startBuffPos = new int[0];// new int[row.getFields().length];
+			this.endBuffPos = new int[0]; //new int[row.getFields().length];
 			this.storageId = storageEntry.id;
 			storeRow( row, storageEntry );
 		}
 
 		private void storeRow( Row row, StorageEntry storageEntry ) throws IOException {
-			int i = 0;
+			int i = 0;/*
 			for ( IGenericField field : row.getFields() ) {
 				startBuffPos[i] = storageEntry.position();
 				int len = storageEntry.store( field );
@@ -72,7 +72,7 @@ public class LOBRowsModel extends AbstractRowsModel {
 					throw new IOException("No space left");
 				}
 				i++;
-			}
+			}*/
 			if ( (++counter)%1000==0 ) {
 				System.out.println("Stored:"+counter);
 			}

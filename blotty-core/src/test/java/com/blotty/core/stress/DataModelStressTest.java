@@ -386,8 +386,8 @@ public class DataModelStressTest {
 
 		// Verifica che la vista sia rimasta coerentemente ordinata
 		for (int i = 0; i < view.getRowsCount() - 1; i++) {
-			int ageCurrent = ((IntegerField) view.getRow(i).getFields()[columnsModel.getColumn("AGE").getId()]).getValue();
-			int ageNext = ((IntegerField) view.getRow(i + 1).getFields()[columnsModel.getColumn("AGE").getId()]).getValue();
+			int ageCurrent = ((IntegerField) view.getRow(i).getField(columnsModel.getColumn("AGE"))).getValue();
+			int ageNext = ((IntegerField) view.getRow(i + 1).getField(columnsModel.getColumn("AGE"))).getValue();
 			assertTrue(ageCurrent <= ageNext, "La vista dinamica deve mantenere l'ordinamento!");
 		}
 

@@ -48,9 +48,8 @@ public class BinaryCondition implements IFilterCondition {
 	    if (left.isConst() && right.isConst()) {
 	    	throw new FilterExpressionException("Both operand cannot be constants");
 	    }
-	    IGenericField<?>[] fields = row.getFields();
-	    IGenericField<?> leftField = left.isConst() ? left.getConst() : fields[left.getColumn().getId()];
-	    IGenericField<?> rightField = right.isConst() ? right.getConst() : fields[right.getColumn().getId()];
+	    IGenericField<?> leftField = left.isConst() ? left.getConst() : row.getField(left.getColumn());
+	    IGenericField<?> rightField = right.isConst() ? right.getConst() : row.getField(right.getColumn());
 	    return operator.apply( leftField, rightField );
 	}
 

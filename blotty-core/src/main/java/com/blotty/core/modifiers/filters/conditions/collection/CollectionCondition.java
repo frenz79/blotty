@@ -89,15 +89,14 @@ public class CollectionCondition implements IFilterCondition {
 
 	@Override
 	public boolean apply(Row row) throws FilterExpressionException {
-	    IGenericField<?>[] fields = row.getFields();
-	    IGenericField<?> baseField = base.isConst() ? base.getConst() : fields[base.getColumn().getId()];
+	    IGenericField<?> baseField = base.isConst() ? base.getConst() : row.getField(base.getColumn());
 	    // Fast check
 	    if (paramsConst.contains(baseField)) {
 	    	return (operator instanceof In)?true:false;
 	    } else if (!hasParametricParams()) {
 	    	return (operator instanceof In)?false:true;
 	    }
-	    return operator.apply( baseField, fields, paramsColsIds );
+	    return operator.apply( baseField, row, paramsColsIds );
 	}
 
 	@Override

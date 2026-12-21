@@ -13,6 +13,7 @@ import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.CircularRingBuffer;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
+import com.blotty.core.commons.exceptions.RowsTypeException;
 import com.blotty.core.functions.FunctionHandler.ComputeResult;
 import com.blotty.core.functions.FunctionHandler.ComputeStrategy;
 
@@ -61,7 +62,11 @@ public class FunctionsRegistry {
 					rowsModel.stream( row -> {
 						// Row has mutable fields that are changed directly from compute() func
 						// Errors are traced into registry
-						fa.internalCompute(row.getFields());
+						try {
+							fa.internalCompute(row);
+						} catch (RowsTypeException e) {
+							traceError(ComputeResult.error(e));
+						}
 						return true;
 					});
 				} catch (Exception e) {

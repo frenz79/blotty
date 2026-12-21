@@ -13,8 +13,9 @@ public class LoggingUtils {
 	public static String dumpToString(String modelId, ColumnsModel columnsModel, AbstractRowsModel rowsModel) throws RowsModelException, FilterExpressionException {
 		StringBuilder ret = new StringBuilder("Model name:").append(modelId).append("\n");
 
+		int colsCount = columnsModel.getColumnsCount();
 		int colsSize = 0;
-		for ( int i=0; i<columnsModel.getColumnsCount(); i++ ) {
+		for ( int i=0; i<colsCount; i++ ) {
 			Column c = columnsModel.getColumn(i);
 			if ( c.getName().length()>colsSize ) {
 				colsSize = c.getName().length();
@@ -22,7 +23,7 @@ public class LoggingUtils {
 		}
 
 		ret.append("|");
-		for ( int i=0; i<columnsModel.getColumnsCount(); i++ ) {
+		for ( int i=0; i<colsCount; i++ ) {
 			Column c = columnsModel.getColumn(i);
 			ret.append(c.getName());
 			for ( int j=c.getName().length(); j<colsSize; j++ ) {
@@ -37,15 +38,16 @@ public class LoggingUtils {
 			ret.append("-");
 		}
 		ret.append("\n");
-		final int colsCount = colsSize;
+		final int maxColsSize = colsSize;
 		rowsModel.stream(new IConsumer<Row>() {
 			@Override
 			public boolean stream(Row r) throws RowsModelException {
 				ret.append("|");
-				for ( IGenericField<?> f : r.getFields() ) {
+				for ( int i=0; i<colsCount; i++ ) {
+					IGenericField<?> f = r.getField(i);
 					String str = f.toString();
 					ret.append(str);
-					for ( int i=str.length(); i<colsCount; i++ ) {
+					for ( int pad=str.length(); pad<maxColsSize; pad++ ) {
 						ret.append(" ");
 					}
 					ret.append("|");

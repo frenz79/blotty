@@ -122,7 +122,7 @@ class ComplexQueryTest {
 	private Set<String> extractKeys(DataModelView view) {
 		Set<String> keys = new HashSet<>();
 		for (int i = 0; i < view.getRowsCount(); i++) {
-			keys.add(view.getRow(i).getFields()[pkCol.getId()].toString());
+			keys.add(view.getRow(i).getField(pkCol).toString());
 		}
 		return keys;
 	}
@@ -156,8 +156,8 @@ class ComplexQueryTest {
 		assertEquals(Set.of("1", "8"), extractKeys(noIdxView));
 		assertEquals(extractKeys(noIdxView), extractKeys(idxView));
 		assertEquals(2, idxView.getRowsCount());
-		assertEquals("1", idxView.getRow(0).getFields()[pkCol.getId()].toString());
-		assertEquals("8", idxView.getRow(1).getFields()[pkCol.getId()].toString());
+		assertEquals("1", idxView.getRow(0).getField(pkCol).toString());
+		assertEquals("8", idxView.getRow(1).getField(pkCol).toString());
 	}
 
 	@Test
@@ -202,9 +202,9 @@ class ComplexQueryTest {
 		assertEquals(Set.of("1", "2", "8"), extractKeys(noIdxView));
 		assertEquals(extractKeys(noIdxView), extractKeys(idxView));
 		assertEquals(3, idxView.getRowsCount());
-		assertEquals("1", idxView.getRow(0).getFields()[pkCol.getId()].toString());
-		assertEquals("2", idxView.getRow(1).getFields()[pkCol.getId()].toString());
-		assertEquals("8", idxView.getRow(2).getFields()[pkCol.getId()].toString());
+		assertEquals("1", idxView.getRow(0).getField(pkCol).toString());
+		assertEquals("2", idxView.getRow(1).getField(pkCol).toString());
+		assertEquals("8", idxView.getRow(2).getField(pkCol).toString());
 	}
 
 	@Test

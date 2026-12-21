@@ -17,6 +17,7 @@ import com.blotty.core.commons.IListener;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
+import com.blotty.core.commons.exceptions.RowsTypeException;
 import com.blotty.core.query.AbstractQueryPlanner;
 import com.blotty.core.query.QueryDefinition;
 import com.blotty.core.rows.AbstractRowEvent;
@@ -57,21 +58,21 @@ public class DataModel extends AbstractDataModel {
 	}
 	
 	@Override
-	public RowChange updRow(Row r, boolean trackChanges) throws RowsModelException {
+	public RowChange updRow(Row r, boolean trackChanges) throws RowsModelException, RowsTypeException {
 		RowChange changes = super.updRow(r, trackChanges);
 		fireDataModelChanged( new RowEvent(RowAction.UPD, r, changes) );
 		return changes;
 	}
 	
 	@Override
-	public AbstractDataModel addRow(Row r) throws RowsModelException {
+	public AbstractDataModel addRow(Row r) throws RowsModelException, RowsTypeException {
 		super.addRow(r);
 		fireDataModelChanged( new RowEvent(RowAction.ADD, r) );
 		return this;
 	}
 	
 	@Override
-	public AbstractDataModel addRows(Row ...rows) throws RowsModelException {
+	public AbstractDataModel addRows(Row ...rows) throws RowsModelException, RowsTypeException {
 		super.addRows(rows);
 		fireDataModelChanged( new RowEventBatch(RowAction.ADD) );
 		return this;

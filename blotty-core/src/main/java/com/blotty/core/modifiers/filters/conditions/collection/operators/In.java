@@ -3,6 +3,7 @@ package com.blotty.core.modifiers.filters.conditions.collection.operators;
 import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
 import com.blotty.core.modifiers.filters.conditions.collection.ICollectionOperator;
+import com.blotty.core.rows.Row;
 import com.blotty.core.types.IGenericField;
 
 public class In extends ICollectionOperator {
@@ -44,9 +45,9 @@ public class In extends ICollectionOperator {
 	}
 
 	@Override
-	public boolean apply(IGenericField<?> base, IGenericField<?>[] fields, int[] colsIds) {
+	public boolean apply(IGenericField<?> base, Row row, int[] colsIds) {
 		for ( int id : colsIds ) {
-			if ( fields[id].compareGeneric(base)==0 ) {
+			if ( row.getField(id).compareGeneric(base)==0 ) {
 				return true;
 			}
 		}

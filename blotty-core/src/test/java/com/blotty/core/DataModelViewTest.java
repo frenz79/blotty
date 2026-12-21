@@ -38,17 +38,17 @@ class DataModelViewTest {
 				SorterExpression.newBuilder(colModel).AscNullLast("VAL").build()));
 
 		assertEquals(2, view.getRowsCount());
-		assertEquals(IntegerField.of(10), view.getRow(0).getFields()[colModel.getColumn("VAL").getId()]);
-		assertEquals(IntegerField.of(30), view.getRow(1).getFields()[colModel.getColumn("VAL").getId()]);
+		assertEquals(IntegerField.of(10), view.getRow(0).getField(colModel.getColumn("VAL")));
+		assertEquals(IntegerField.of(30), view.getRow(1).getField(colModel.getColumn("VAL")));
 
 		// Add a new row to parent model that should be sorted in between (VAL = 20)
 		dataModel.addRow( Row.newBuilder(colModel).setValues("K3", "20") );
 	
 		// View should automatically receive K3 and re-sort dynamically
 		assertEquals(3, view.getRowsCount());
-		assertEquals(IntegerField.of(10), view.getRow(0).getFields()[colModel.getColumn("VAL").getId()]);
-		assertEquals(IntegerField.of(20), view.getRow(1).getFields()[colModel.getColumn("VAL").getId()]);
-		assertEquals(IntegerField.of(30), view.getRow(2).getFields()[colModel.getColumn("VAL").getId()]);
+		assertEquals(IntegerField.of(10), view.getRow(0).getField(colModel.getColumn("VAL")));
+		assertEquals(IntegerField.of(20), view.getRow(1).getField(colModel.getColumn("VAL")));
+		assertEquals(IntegerField.of(30), view.getRow(2).getField(colModel.getColumn("VAL")));
 	}
 
 	@Test
@@ -73,7 +73,7 @@ class DataModelViewTest {
 				SorterExpression.newBuilder(colModel).DescNullLast("SCORE").build()));
 
 		assertEquals(2, view.getRowsCount());
-		assertEquals("Bob", view.getRow(0).getFields()[colModel.getColumn("NAME").getId()].toString());
-		assertEquals("Alice", view.getRow(1).getFields()[colModel.getColumn("NAME").getId()].toString());
+		assertEquals("Bob", view.getRow(0).getField(colModel.getColumn("NAME")).toString());
+		assertEquals("Alice", view.getRow(1).getField(colModel.getColumn("NAME")).toString());
 	}
 }

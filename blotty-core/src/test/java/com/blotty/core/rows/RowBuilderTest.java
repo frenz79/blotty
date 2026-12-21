@@ -40,12 +40,12 @@ class RowBuilderTest {
 		Row r1 = model.getRowsModel().getRow(0);
 		Row r2 = model.getRowsModel().getRow(1);
 
-		assertEquals("1", r1.getFields()[0].toString());
-		assertEquals("John", r1.getFields()[1].toString());
-		assertEquals("Doe", r1.getFields()[2].toString());
+		assertEquals("1", r1.getField(0).toString());
+		assertEquals("John", r1.getField(1).toString());
+		assertEquals("Doe", r1.getField(2).toString());
 
-		assertEquals("2", r2.getFields()[0].toString());
-		assertEquals("Jane", r2.getFields()[1].toString());
-		assertEquals("Smith", r2.getFields()[2].toString());
+		assertEquals("2", r2.getField(0).toString());
+		assertEquals("Jane", r2.getField(1).toString());
+		assertEquals("Smith", r2.getField(2).toString());
 	}
 }

@@ -10,6 +10,8 @@ import java.util.concurrent.ScheduledFuture;
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
+import com.blotty.core.commons.exceptions.RowsTypeException;
+import com.blotty.core.rows.Row;
 import com.blotty.core.rows.Row.RowChange;
 import com.blotty.core.types.IGenericField;
 
@@ -118,19 +120,19 @@ public class FunctionHandler {
 				|| (computeStrategy==ComputeStrategy.ON_DEP_CHANGE && dependencyChanged(changes));
 	}
 
-	public ComputeResult compute( IGenericField<?>[] rowValues,	RowChange changes ) {
+	public ComputeResult compute( Row row,	RowChange changes ) throws RowsTypeException {
 		if (!initialized) {
 			throw new IllegalArgumentException("Function not initialized");
 		}
 		if (toBeComputed(changes)) {
-			return internalCompute(rowValues);
+			return internalCompute(row);
 		}
 		return COMPUTE_RESULT_NOOP;			
 	}
 
 	// Called by PERIODIC task
-	ComputeResult internalCompute( IGenericField<?>[] rowValues ) {
-		ComputeResult cmpResult = doCompute(rowValues);
+	ComputeResult internalCompute( Row row ) throws RowsTypeException {
+		ComputeResult cmpResult = doCompute(row);
 		if (!cmpResult.result()) {
 			if (registry!=null) {
 				registry.traceError(cmpResult);
@@ -145,18 +147,21 @@ public class FunctionHandler {
 				throw new IllegalArgumentException("Function:%s returned type:%s instead of the correct type:%s"
 					.formatted(funcId, String.valueOf(cmpResult.value().getType()), String.valueOf(targetColumn.getType())));
 			} else {
-				rowValues[targetColumn.getId()] = cmpResult.value();
+				IGenericField<?> ret = cmpResult.value();
+				if (ret!=null) {
+					row.set(targetColumn, ret);
+				}
 			}			
 		}
 		return cmpResult;
 	}
 	
-	private final ComputeResult doCompute( IGenericField<?>[] rowValues ) {
+	private final ComputeResult doCompute( Row row ) {
 		long startTime = System.nanoTime();
 		IGenericField<?> result = null;
 		Exception exception = null;
 		try {
-			result = this.computeFunc.compute(rowValues, columnsModel);
+			result = this.computeFunc.compute(row, columnsModel);
 		} catch (Exception ex) {
 			exception = ex;
 		} 

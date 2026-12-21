@@ -48,10 +48,9 @@ public class TernaryCondition implements IFilterCondition {
 		    throw new FilterExpressionException("Base operand cannot be constants");
 		}
 		
-	    IGenericField<?>[] fields = row.getFields();
-	    IGenericField<?> op = fields[base.getColumn().getId()];
-	    IGenericField<?> lowField = low.isConst() ? low.getConst() : fields[low.getColumn().getId()];
-	    IGenericField<?> highField = high.isConst() ? high.getConst() : fields[high.getColumn().getId()];
+	    IGenericField<?> op = row.getField(base.getColumn());
+	    IGenericField<?> lowField = low.isConst() ? low.getConst() : row.getField(low.getColumn());
+	    IGenericField<?> highField = high.isConst() ? high.getConst() : row.getField(high.getColumn());
 	    return operator.apply(op, lowField, highField );
 	}
 

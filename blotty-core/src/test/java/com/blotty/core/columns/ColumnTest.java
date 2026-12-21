@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import com.blotty.core.functions.ComputeFunc;
 import com.blotty.core.functions.FunctionHandler;
-import com.blotty.core.functions.FunctionsRegistry;
+import com.blotty.core.rows.Row;
 import com.blotty.core.types.IGenericField;
 import com.blotty.core.types.impl.DoubleField;
 
@@ -17,9 +17,9 @@ public class ColumnTest {
 		FunctionHandler fa = FunctionHandler.newBuilder("MID_PRICE_FUNC", new ComputeFunc<IGenericField<?>>() {
 			
 			@Override
-			public IGenericField<?> compute(IGenericField<?>[] rowValues, ColumnsModel colsModel) {
-				IGenericField<?> bidPrice = rowValues[colsModel.getColumn("BID_PRICE").getId()];
-				IGenericField<?> askPrice = rowValues[colsModel.getColumn("ASK_PRICE").getId()];
+			public IGenericField<?> compute(Row row, ColumnsModel colsModel) {
+				IGenericField<?> bidPrice = row.getField(colsModel.getColumn("BID_PRICE"));
+				IGenericField<?> askPrice = row.getField(colsModel.getColumn("ASK_PRICE"));
 				return DoubleField.of( mean(bidPrice.asBigDecimal(), askPrice.asBigDecimal()) );
 			}
 			

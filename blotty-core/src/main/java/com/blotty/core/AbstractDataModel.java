@@ -21,6 +21,7 @@ import com.blotty.core.commons.LoggingUtils;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
+import com.blotty.core.commons.exceptions.RowsTypeException;
 import com.blotty.core.functions.FunctionsRegistry;
 import com.blotty.core.indexes.AbstractIndex;
 import com.blotty.core.rows.Row;
@@ -63,7 +64,7 @@ public abstract class AbstractDataModel {
 		return rowsModel.getRow(i);
 	}
 
-	private void updateIndexesAndStats(Row ...rows) {
+	private void updateIndexesAndStats(Row ...rows) throws RowsTypeException {
 		int colsCount = getColumnsModel().getColumnsCount();
 		RowChange rw = RowChange.allChanged(colsCount);
 		
@@ -73,34 +74,33 @@ public abstract class AbstractDataModel {
 			}
 			for ( int i=0; i<colsCount; i++) {
 				Column col = getColumnsModel().getColumn(i);
-				if (col.isEnabledStats()) {
-					IGenericField<?> oldValue = r.getFields()[i];
-					col.getStatistics().add(oldValue);
+				if (col.isEnabledStats()) {					
+					col.getStatistics().add(r.getField(col));
 				}
 				if (col.isComputable()) {
-					col.getComputeFunction().compute(r.getFields(), rw);
+					col.getComputeFunction().compute(r, rw);
 				}
 			}
 		}
 	}
 
-	public AbstractDataModel addRow(Row r) throws RowsModelException {
+	public AbstractDataModel addRow(Row r) throws RowsModelException, RowsTypeException {
 		rowsModel.addRow(r);
 		updateIndexesAndStats(r);
 		return this;
 	}
 
-	public AbstractDataModel addRows(Row ...r) throws RowsModelException {
+	public AbstractDataModel addRows(Row ...r) throws RowsModelException, RowsTypeException {
 		rowsModel.addRows(r);
 		updateIndexesAndStats(r);
 		return this;
 	}
 
-	public AbstractDataModel addRow(Row.Builder r) throws RowsModelException {
+	public AbstractDataModel addRow(Row.Builder r) throws RowsModelException, RowsTypeException {
 		return addRow(r.build());
 	}
 
-	public RowChange updRow(Row r, boolean trackChanges) throws RowsModelException {
+	public RowChange updRow(Row r, boolean trackChanges) throws RowsModelException, RowsTypeException {
 		// Check to be done before mutating the row!
 		if (!trackChanges && !indexes.isEmpty()) {
 			throw new RowsModelException("Cannot refresh indexes when trackChanges is disabled");
@@ -116,7 +116,7 @@ public abstract class AbstractDataModel {
 			for ( Column computedCol : getColumnsModel().getComputedColumns() ) {
 				// Row has mutable fields that are changed directly from compute() func
 				// Errors are traced into registry
-				computedCol.getComputeFunction().compute(storedRow.getFields(), changes);
+				computedCol.getComputeFunction().compute(storedRow, changes);
 			}
 		}	
 
@@ -130,7 +130,7 @@ public abstract class AbstractDataModel {
 				Column col = getColumnsModel().getColumn(colId);
 				if (col.isEnabledStats()) {
 					IGenericField<?> oldValue = changes.oldValues().get(changes.resolveId(colId));
-					col.getStatistics().upd(storedRow.getFields()[colId], oldValue);
+					col.getStatistics().upd(storedRow.getField(col), oldValue);
 				}				
 			}
 
@@ -151,7 +151,7 @@ public abstract class AbstractDataModel {
 		for ( int i=0; i<getColumnsModel().getColumnsCount(); i++) {
 			Column col = getColumnsModel().getColumn(i);
 			if (col.isEnabledStats()) {
-				IGenericField<?> oldValue = r.getFields()[i];
+				IGenericField<?> oldValue = r.getField(col);
 				col.getStatistics().del(oldValue);
 			}
 		}

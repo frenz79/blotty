@@ -2,6 +2,7 @@ package com.blotty.core.modifiers.filters.conditions.collection;
 
 import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
+import com.blotty.core.rows.Row;
 import com.blotty.core.types.IGenericField;
 
 public abstract class ICollectionOperator implements IFilterOperator {
@@ -15,7 +16,7 @@ public abstract class ICollectionOperator implements IFilterOperator {
 	
 	public abstract ICollectionOperator invert();
 	
-	public abstract boolean apply(IGenericField<?> base, IGenericField<?>[] fields, int[] colsIds);
+	public abstract boolean apply(IGenericField<?> base, Row row, int[] colsIds);
 
 	@Override
 	public PredicateEstimate preCheck(ColumnStatistics stats, IGenericField<?>... v ) {

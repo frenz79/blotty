@@ -44,6 +44,6 @@ public abstract class AbstractRowsModel {
 	}
 	
 	public IGenericField<?> getKey( Row row ) {
-		return row.getFields()[ columnsModel.getKey().getId() ];
+		return row.getKeyField();
 	}	
 }

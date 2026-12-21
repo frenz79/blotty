@@ -112,7 +112,7 @@ public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 	}
 
 	private Object rowKey(Row r) {
-		IGenericField<?> pk = getRowKey(r);
+		IGenericField<?> pk = r.getKeyField();
 		return pk != null ? pk : r;
 	}
 

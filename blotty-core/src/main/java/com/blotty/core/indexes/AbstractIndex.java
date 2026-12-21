@@ -84,7 +84,7 @@ public abstract class AbstractIndex<S extends IndexStatistics> {
 			model.stream( new IConsumer<Row>() {			
 				@Override
 				public boolean stream(Row r) throws RowsModelException {
-					_insert(getKey(r), r);
+					_insert(r.getField(getColumn()), r);
 					return true;
 				}
 			});
@@ -100,10 +100,9 @@ public abstract class AbstractIndex<S extends IndexStatistics> {
 	public void update(Row r, RowChange change) {
 		wlock.lock();
 		try {
-			int colId = getColumn().getId();
-			
+			int colId = getColumn().getId();			
 			if ( change.isModified(colId) ) {
-				IGenericField<?> newK = r.getFields()[colId];
+				IGenericField<?> newK = r.getField(getColumn());
 				IGenericField<?> oldK = change.oldValues().get(change.resolveId(colId));
 				
 				if (oldK.equals(newK)) {
@@ -121,7 +120,7 @@ public abstract class AbstractIndex<S extends IndexStatistics> {
 	public void delete(Row r) {
 		wlock.lock();
 		try {			
-			_delete( getKey(r), r );
+			_delete( r.getField(getColumn()), r );
 		} finally {
 			wlock.unlock();
 		}
@@ -130,7 +129,7 @@ public abstract class AbstractIndex<S extends IndexStatistics> {
 	public void insert(Row r) {
 		wlock.lock();
 		try {			
-			_insert( getKey(r), r );
+			_insert( r.getField(getColumn()), r );
 		} finally {
 			wlock.unlock();
 		}
@@ -159,12 +158,6 @@ public abstract class AbstractIndex<S extends IndexStatistics> {
 		}
 	}
 	
-	private IGenericField<?> getKey(Row r) {
-		return r.getFields()[getColumn().getId()];
-	}
-	protected IGenericField<?> getRowKey(Row r) {
-		return keyColumnId >= 0 ? r.getFields()[keyColumnId] : null;
-	}
 	public S getStatistics() {
 		return statistics;
 	}

@@ -101,8 +101,8 @@ class DataModelEventsTest {
 
 		assertEquals(2, model.getRowsCount());
 		assertEquals(2, view.getRowsCount());
-		assertEquals(IntegerField.of(10), view.getRow(0).getFields()[scoreCol.getId()]);
-		assertEquals(IntegerField.of(30), view.getRow(1).getFields()[scoreCol.getId()]);
+		assertEquals(IntegerField.of(10), view.getRow(0).getField(scoreCol));
+		assertEquals(IntegerField.of(30), view.getRow(1).getField(scoreCol));
 
 		assertEquals(2, events.size());
 		assertEquals(RowAction.ADD, events.get(0).getAction());
@@ -120,8 +120,8 @@ class DataModelEventsTest {
 		//TODO:restoreme assertEquals(2, categoryIndex.lookup(new BinaryCondition(Operand.of(categoryCol), new Equal(), Operand.of("BETA"))).size());
 
 		// View should reflect updated score and re-sort (K1=5 before K2=10)
-		assertEquals(IntegerField.of(5), view.getRow(0).getFields()[scoreCol.getId()]);
-		assertEquals(IntegerField.of(10), view.getRow(1).getFields()[scoreCol.getId()]);
+		assertEquals(IntegerField.of(5), view.getRow(0).getField(scoreCol));
+		assertEquals(IntegerField.of(10), view.getRow(1).getField(scoreCol));
 		assertEquals(3, events.size());
 		assertEquals(RowAction.UPD, events.get(2).getAction());
 		assertNotNull(((RowEvent) events.get(2)).getRowChange());
@@ -158,7 +158,7 @@ class DataModelEventsTest {
 		model.addRow(buildRow("K1", "ALPHA", 10));
 		model.addRow(buildRow("K2", "BETA", 20));
 		assertEquals(1, alphaView.getRowsCount());
-		assertEquals("K1", alphaView.getRow(0).getFields()[pkCol.getId()].toString());
+		assertEquals("K1", alphaView.getRow(0).getField(pkCol).toString());
 
 		// Batch insert fires RowEventBatch
 		model.addRows(buildRow("K3", "ALPHA", 30), buildRow("K4", "GAMMA", 40));

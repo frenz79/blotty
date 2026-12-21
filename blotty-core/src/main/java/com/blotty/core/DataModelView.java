@@ -29,6 +29,13 @@ import com.blotty.core.rows.RowEventBatch;
 import com.blotty.core.storage.InMemoryRowsModel;
 import com.blotty.core.types.IGenericField;
 
+/**
+ * Rows are mutable and shared with parent.
+ * View must only track:
+ * - streaming limit
+ * - ordering
+ * - visibility based on filtering 
+ */
 public class DataModelView implements IListener<AbstractRowEvent> {
 
 	private final QueryDefinition queryDef;
@@ -57,9 +64,9 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 	
 	public void stream( IConsumer<Row> c ) throws RowsModelException, FilterExpressionException {
 		if (!queryDef.hasLimit()) {
-			parentDataModel.stream(c);
+			rowsModel.stream(c);
 		} else {
-			parentDataModel.stream( new IConsumer<Row>() {
+			rowsModel.stream( new IConsumer<Row>() {
 				int limit = queryDef.getLimit();
 				
 				@Override
@@ -117,16 +124,16 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 			}
 			break;
 		case UPD:
-			IGenericField<?> key = row.getFields()[keyColId];
-			Row prevRow = getRow(key);
-			
+			IGenericField<?> key = row.getKeyField();
+			Row prevRow = getRow(key);			
 			boolean filterPassed = filter==null || filter.apply(row);
 			
 			if (filterPassed) {					
 				if (prevRow==null){
 					rowsModel.addRow(row);
 				} else {
-					rowsModel.updRow(row, false);
+					// Data already updated in parent
+					// rowsModel.updRow(row, false);
 				}
 				applySort = true;
 			} else if (prevRow!=null) {
