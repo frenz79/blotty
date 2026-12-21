@@ -11,6 +11,7 @@ package com.blotty.core.columns;
 import java.util.Arrays;
 import java.util.BitSet;
 
+import com.blotty.core.commons.BlottyMath;
 import com.blotty.core.types.FieldType;
 import com.blotty.core.types.IGenericField;
 
@@ -171,17 +172,18 @@ public class ColumnStatistics {
 		for (int v: distribution) {
 			deviation += Math.abs(v-mean);
 		}
-		return 1.0d - ((deviation/((double)DISTRIBUTION_SIZE))/mean);
+		double score = 1.0d - ((deviation/((double)DISTRIBUTION_SIZE))/mean);
+		return BlottyMath.clamp(score, 0.0, 1.0);
 	}
 
 	public double getMinFrequency() {
 		int notNull = getNotNullValues();
-		return notNull==0?0:((double)minCount)/notNull;
+		return notNull==0 || isDirtyMin()?0:((double)minCount)/notNull;
 	}
 	
 	public double getMaxFrequency() {
 		int notNull = getNotNullValues();
-		return notNull==0?0:((double)maxCount)/notNull;
+		return notNull==0 || isDirtyMax()?0:((double)maxCount)/notNull;
 	}
 	
 	/**

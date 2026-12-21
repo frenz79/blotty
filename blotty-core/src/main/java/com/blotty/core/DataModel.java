@@ -91,7 +91,11 @@ public class DataModel extends AbstractDataModel {
 		lock(true);
 		try {
 			super.addRows(rows);
-			fireDataModelChanged( new RowEventBatch(RowAction.ADD) );
+			RowEventBatch rb = new RowEventBatch(RowAction.ADD);
+			for ( Row r: rows ) {
+				rb.addEvent(new RowEvent(RowAction.ADD, r));
+			}
+			fireDataModelChanged( rb );
 			return this;
 		} finally {
 			unLock(true);
