@@ -13,6 +13,9 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock;
 
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
@@ -37,6 +40,9 @@ public abstract class AbstractDataModel {
 	private final FunctionsRegistry functionsRegistry;
 	private final ScheduledExecutorService scheduler;
 	
+	private final ReadLock rLock;
+	private final WriteLock wLock;
+	
 	public AbstractDataModel( String id, AbstractRowsModel rowsModel, ScheduledExecutorService scheduler ) throws ColumnsModelException {
 		this.id = id;
 		this.columnsModel = rowsModel.getColumnsModel();
@@ -44,6 +50,10 @@ public abstract class AbstractDataModel {
 		this.indexes = new CopyOnWriteArrayList<>();
 		this.scheduler = scheduler;
 		
+		ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
+		this.rLock = lock.readLock();
+		this.wLock = lock.writeLock();
+
 		// Build and initialize..
 		this.functionsRegistry = new FunctionsRegistry(scheduler, rowsModel)		
 			.initialize(columnsModel);
@@ -54,10 +64,24 @@ public abstract class AbstractDataModel {
 	}
 	
 	public void close() {
-		columnsModel.close();
-		rowsModel.close();
-		indexes.clear();
-		functionsRegistry.close();
+		wLock.lock();
+		try {
+			columnsModel.close();
+			rowsModel.close();
+			indexes.clear();
+			functionsRegistry.close();
+		} finally {
+			wLock.unlock();
+		}
+	}
+	
+	public void withReadLock(Runnable r) {
+		rLock.lock();
+		try {
+			r.run();
+		} finally {
+			rLock.unlock();
+		}
 	}
 	
 	public Row getRow(int i) {

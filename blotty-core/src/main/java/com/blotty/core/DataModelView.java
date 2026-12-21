@@ -43,23 +43,27 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 	private final AbstractQueryPlanner queryPlanner;
 	private final String id;
 	private final AbstractRowsModel rowsModel;
-	private final int keyColId;
 	
 	public DataModelView(String id, QueryDefinition queryDef, DataModel parentDataModel, AbstractQueryPlanner queryPlanner, ScheduledExecutorService scheduler) throws RowsModelException, FilterExpressionException, ColumnsModelException {
 		this.id = id;
 		this.queryDef = queryDef;
 		this.parentDataModel = parentDataModel;
 		this.queryPlanner = queryPlanner;
-		this.keyColId = parentDataModel.getColumnsModel().getKey().getId();
 		this.rowsModel = new InMemoryRowsModel(parentDataModel.getColumnsModel());
-		populate();
-		this.parentDataModel.addRowsListener(id, this);
+		
+		parentDataModel.withReadLock( () -> {
+			try {
+				populate();
+				this.parentDataModel.addRowsListener(id, this);
+			} catch (RowsModelException | FilterExpressionException e) {
+				e.printStackTrace();
+			}			
+		});
 	}
 
 	public void close() {
 		// unregister the listener
 		parentDataModel.delRowsListener(id);
-		this.rowsModel.close();
 	}
 	
 	public void stream( IConsumer<Row> c ) throws RowsModelException, FilterExpressionException {
@@ -82,7 +86,7 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 		IFilterCondition residual = queryPlan.getResidualFilter();
 		
 		queryPlan.getSource().apply( new IConsumer<Row>() {
-						
+					
 			@Override
 			public boolean stream(Row row) throws RowsModelException, FilterExpressionException {
 				if (residual == null || residual.apply(row)) {

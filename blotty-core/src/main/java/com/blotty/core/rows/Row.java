@@ -28,15 +28,14 @@ import com.blotty.core.types.IGenericField;
  * and cached after initialization.
  */
 public class Row {
-	private static final int KEY_NOT_INITIALIZED = Integer.MAX_VALUE;
 
-	private int hashCode = KEY_NOT_INITIALIZED;
+	private int hashCode = -1;
 	private IGenericField<?> key;
 	private final IGenericField<?>[] fields;
 	
 	Row( ColumnsModel colModel ) throws RowsTypeException {
 		this.fields = new IGenericField[ colModel.getColumnsCount()-1 ];
-		for (int i=1; i<this.fields.length; i++) {
+		for (int i=1; i<colModel.getColumnsCount(); i++) {
 			this.fields[i-1] = colModel.getColumn(i).nullField(); 
 		}
 	}
@@ -115,8 +114,11 @@ public class Row {
 			throw new RowsTypeException(String.format("Row with type:%s cannot set with type:%s",c.getType(),f.getType() ));
 		}
 		if (c.isKey()) {
-			if (this.hashCode!=KEY_NOT_INITIALIZED) {
-				throw new RowsTypeException("Key has already been set and cannot be modified!");
+			if (this.key!=null) {
+				throw new RowsTypeException("PK has already been set and cannot be modified!");
+			}
+			if (f.isNull()) {
+				throw new RowsTypeException("PK cannot be null!");
 			}
 			this.key = f;
 			this.hashCode = f.hashCode();
@@ -215,7 +217,7 @@ public class Row {
 		}
 		
 		public Row build() throws RowsModelException {
-			if (row.hashCode==KEY_NOT_INITIALIZED) {
+			if (row.key==null) {
 				throw new RowsModelException("Primary key has not been set");
 			}
 			return row;
