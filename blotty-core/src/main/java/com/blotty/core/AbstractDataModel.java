@@ -75,10 +75,21 @@ public abstract class AbstractDataModel {
 		}
 	}
 	
-	public void withReadLock(Runnable r) {
+	@FunctionalInterface
+	public interface LockedOperation {
+		void execute() throws RowsModelException, FilterExpressionException;
+	}
+	
+	public void withReadLock(LockedOperation r) {
 		rLock.lock();
 		try {
-			r.run();
+			try {
+				r.execute();
+			} catch (RowsModelException e) {
+				e.printStackTrace();
+			} catch (FilterExpressionException e) {
+				e.printStackTrace();
+			}
 		} finally {
 			rLock.unlock();
 		}
@@ -89,22 +100,27 @@ public abstract class AbstractDataModel {
 	}
 
 	private void updateIndexesAndStats(Row ...rows) throws RowsTypeException {
-		int colsCount = getColumnsModel().getColumnsCount();
-		RowChange rw = RowChange.allChanged(colsCount);
-		
-		for ( Row r : rows ) {
-			for ( AbstractIndex<?> idx : indexes ) {
-				idx.insert(r);
-			}
-			for ( int i=0; i<colsCount; i++) {
-				Column col = getColumnsModel().getColumn(i);
-				if (col.isEnabledStats()) {					
-					col.getStatistics().add(r.getField(col));
+		wLock.lock();
+		try {
+			int colsCount = getColumnsModel().getColumnsCount();
+			RowChange rw = RowChange.allChanged(colsCount);
+			
+			for ( Row r : rows ) {
+				for ( AbstractIndex<?> idx : indexes ) {
+					idx.insert(r);
 				}
-				if (col.isComputable()) {
-					col.getComputeFunction().compute(r, rw);
+				for ( int i=0; i<colsCount; i++) {
+					Column col = getColumnsModel().getColumn(i);
+					if (col.isEnabledStats()) {					
+						col.getStatistics().add(r.getField(col));
+					}
+					if (col.isComputable()) {
+						col.getComputeFunction().compute(r, rw);
+					}
 				}
 			}
+		} finally {
+			wLock.unlock();
 		}
 	}
 
@@ -168,18 +184,23 @@ public abstract class AbstractDataModel {
 			throw new RowsModelException(String.format("Cannot find row with key:%s", rowsModel.getKey(delRow)));
 		}
 
-		rowsModel.delRow(r);
-		for ( AbstractIndex<?> idx : indexes ) {
-			idx.delete(r);
-		}		
-		for ( int i=0; i<getColumnsModel().getColumnsCount(); i++) {
-			Column col = getColumnsModel().getColumn(i);
-			if (col.isEnabledStats()) {
-				IGenericField<?> oldValue = r.getField(col);
-				col.getStatistics().del(oldValue);
+		wLock.lock();
+		try {
+			rowsModel.delRow(r);
+			for ( AbstractIndex<?> idx : indexes ) {
+				idx.delete(r);
+			}		
+			for ( int i=0; i<getColumnsModel().getColumnsCount(); i++) {
+				Column col = getColumnsModel().getColumn(i);
+				if (col.isEnabledStats()) {
+					IGenericField<?> oldValue = r.getField(col);
+					col.getStatistics().del(oldValue);
+				}
 			}
+			return this;
+		} finally {
+			wLock.unlock();
 		}
-		return this;
 	}
 
 	public int getRowsCount() {
@@ -203,16 +224,31 @@ public abstract class AbstractDataModel {
 	}
 
 	public void addIndex(AbstractIndex<?> i) throws RowsModelException, FilterExpressionException {
-		this.indexes.add(i);
-		i.build(rowsModel);
+		wLock.lock();
+		try {
+			this.indexes.add(i);
+			i.build(rowsModel);
+		} finally {
+			wLock.unlock();
+		}
 	}
 
 	public List<AbstractIndex<?>> getIndexes() {
-		return indexes;
+		rLock.lock();
+		try {
+			return indexes;
+		} finally {
+			rLock.unlock();
+		}
 	}
 
 	public boolean hasIndexes() {
-		return !indexes.isEmpty();
+		rLock.lock();
+		try {
+			return !indexes.isEmpty();
+		} finally {
+			rLock.unlock();
+		}
 	}
 
 	public String dumpToString() throws RowsModelException, FilterExpressionException {
