@@ -15,16 +15,24 @@ import com.blotty.core.types.IGenericField;
 
 public class FloatField implements IGenericField<FloatField> {
 
-	private float value;
+	private final float value;
 	
 	public static final FloatField ZERO = new FloatField( 0.0f );
 	public static final FloatField ONE = new FloatField( 1.0f );
 	public static final FloatField MAX_VALUE = new FloatField( Float.MAX_VALUE );
-	public static final FloatField MIN_VALUE = new FloatField( Float.MIN_VALUE );
+	public static final FloatField MIN_VALUE = new FloatField( -Float.MAX_VALUE );
 	public static final FloatField NULL = new FloatField( Float.NaN ) {
 		@Override
 		public boolean isNull() {
 			return true;
+		}
+		@Override
+		public String toString() {
+			return "";
+		}
+		@Override
+		public int hashCode() {
+			return 0;
 		}
 	};
 	
@@ -72,6 +80,9 @@ public class FloatField implements IGenericField<FloatField> {
 	    if (!(other instanceof FloatField f)) {
     	    return false;
     	}
+	    if (isNull() || f.isNull()) {
+	    	return isNull() && f.isNull();
+	    }
 	    return Float.compare(value, f.value) == 0;
 	}
 

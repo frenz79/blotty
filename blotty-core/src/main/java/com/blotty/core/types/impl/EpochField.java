@@ -18,7 +18,7 @@ import com.blotty.core.types.IGenericField;
 
 public class EpochField implements IGenericField<EpochField> {
 
-	private long value;
+	private final long value;
 
 	public static final EpochField MAX_VALUE = new EpochField( Long.MAX_VALUE );
 	public static final EpochField MIN_VALUE = new EpochField( Long.MIN_VALUE );
@@ -27,6 +27,14 @@ public class EpochField implements IGenericField<EpochField> {
 		@Override
 		public boolean isNull() {
 			return true;
+		}
+		@Override
+		public String toString() {
+			return "";
+		}
+		@Override
+		public int hashCode() {
+			return 0;
 		}
 	};
 	
@@ -66,11 +74,13 @@ public class EpochField implements IGenericField<EpochField> {
 	
 	@Override
 	public boolean equals( Object other ) {
-		return 
-			this==other
-			|| ( other instanceof EpochField
-		    	&& value == ((EpochField)other).value)
-		;
+		if (!(other instanceof EpochField f)) {
+    	    return false;
+    	}
+		if (isNull() || f.isNull()) {
+	    	return isNull() && f.isNull();
+	    }
+		return value == f.value;
 	}
 
 	@Override

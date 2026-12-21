@@ -234,16 +234,13 @@ public abstract class AbstractDataModel {
 	// Internally used by the query planner
 	// List must not be modified by the caller
 	public List<AbstractIndex<?>> getIndexes() {
+		// No lock needed for CopyOnWrite
 		return indexes;
 	}
 
 	public boolean hasIndexes() {
-		rLock.lock();
-		try {
-			return !indexes.isEmpty();
-		} finally {
-			rLock.unlock();
-		}
+		// No lock needed for CopyOnWrite
+		return !indexes.isEmpty();
 	}
 
 	public String dumpToString() throws RowsModelException, FilterExpressionException {

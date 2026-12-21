@@ -15,7 +15,7 @@ import com.blotty.core.types.IGenericField;
 
 public class LongField implements IGenericField<LongField> {
 
-	private long value;
+	private final long value;
 	
 	public static final LongField ZERO = new LongField( 0l );
 	public static final LongField ONE = new LongField( 1l );
@@ -28,6 +28,14 @@ public class LongField implements IGenericField<LongField> {
 		@Override
 		public boolean isNull() {
 			return true;
+		}
+		@Override
+		public String toString() {
+			return "";
+		}
+		@Override
+		public int hashCode() {
+			return 0;
 		}
 	};
 	
@@ -90,6 +98,9 @@ public class LongField implements IGenericField<LongField> {
 	public boolean equals(Object other) {
 	    if (!(other instanceof LongField f)) {
 	        return false;
+	    }
+	    if (isNull() || f.isNull()) {
+	    	return isNull() && f.isNull();
 	    }
 	    return value == f.value;
 	}

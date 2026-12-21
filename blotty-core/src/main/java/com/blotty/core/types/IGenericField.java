@@ -34,8 +34,10 @@ public interface IGenericField<T extends IGenericField<T>> extends Comparable<T>
 	        );
 	    }
 		if (this==v) return 0;
+		if (this.isNull()) {
+			return (v==null || v.isNull())?0:-1;
+		}
 		if (v==null || v.isNull()) return 1;
-		if (this.isNull()) return -1;
 		return compareTo((T)v);
 	}
 

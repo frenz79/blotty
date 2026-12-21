@@ -15,7 +15,7 @@ import com.blotty.core.types.IGenericField;
 
 public class BooleanField implements IGenericField<BooleanField> {
 
-	private boolean value;
+	private final boolean value;
 	
 	public static final BooleanField TRUE = new BooleanField( true );
 	public static final BooleanField FALSE = new BooleanField( false );
@@ -23,6 +23,14 @@ public class BooleanField implements IGenericField<BooleanField> {
 		@Override
 		public boolean isNull() {
 			return true;
+		}
+		@Override
+		public String toString() {
+			return "";
+		}
+		@Override
+		public int hashCode() {
+			return 0;
 		}
 	};
 	
