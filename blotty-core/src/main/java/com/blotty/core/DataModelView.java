@@ -52,8 +52,9 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 		this.rowsModel = new InMemoryRowsModel(parentDataModel.getColumnsModel());
 		
 		// Additional defense.
-		// Query parser already blocks limits <=0an
-		if (queryDef.getLimit()<=0) {
+		// Query parser already blocks limits <=0
+		// Default limit is Integer.MAX_VALUE
+		if (queryDef.hasLimit() && queryDef.getLimit()<=0) {
 			throw new IllegalArgumentException("Invalid LIMIT value <=0. Must be between 1 and %d".formatted(Integer.MAX_VALUE));
 		}
 		
@@ -74,6 +75,8 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 		}
 	}
 	
+	// non atomic rows streaming:
+	// no locks here, parent can modify rows while the are consumed for best efficiency
 	public void stream( IConsumer<Row> c ) throws RowsModelException, FilterExpressionException {
 		if (!queryDef.hasLimit()) {
 			rowsModel.stream(c);
@@ -133,7 +136,7 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 		}
 	}
 	
-	private boolean handleEvent(RowEvent event, boolean skipNotSort) throws FilterExpressionException, RowsModelException {
+	private boolean handleEvent(RowEvent event, boolean skipSort) throws FilterExpressionException, RowsModelException {
 		Row row = event.getRow();
 		FilterExpression filter = queryDef.getFilter();
 		SorterConditionChain sorter = queryDef.getSorter();
@@ -156,7 +159,8 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 				} else {
 					// Data already updated in parent
 					// rowsModel.updRow(row, false);
-				}
+				}				
+				// TODO:#OPTIMIZATION, check if updated columns are the sorted ones 
 				applySort = true;
 			} else if (prevRow!=null) {
 				rowsModel.delRow(prevRow);
@@ -164,14 +168,14 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 			break;
 		case DEL:
 			if (prevRow!=null) {
-				rowsModel.delRow(row);
+				rowsModel.delRow(prevRow);
 			}
 			break;			
 		default:
 			break;
 		}
 		
-		if (sorter != null && applySort && !skipNotSort) {
+		if (sorter != null && applySort && !skipSort) {
 			rowsModel.sort(sorter);
 		}		
 		return applySort;
@@ -182,11 +186,14 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 	}
 
 	public void sort(SorterConditionChain sorter) {
-		this.queryDef.setSorter( sorter );
+		parentDataModel.lock(false);
 		try {
-			rowsModel.sort(sorter);
+			this.queryDef.setSorter( sorter );
+			this.rowsModel.sort(sorter);
 		} catch (RowsModelException e) {
 			throw new RuntimeException("Error during sorting", e);
+		} finally {
+			parentDataModel.unLock(false);
 		}
 	}
 
