@@ -9,7 +9,6 @@
 package com.blotty.core;
 
 import java.util.BitSet;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -233,10 +232,11 @@ public abstract class AbstractDataModel {
 	}
 
 	// Internally used by the query planner
+	// List must not be modified by the caller
 	public List<AbstractIndex<?>> getIndexes() {
 		rLock.lock();
 		try {
-			return Collections.unmodifiableList(indexes);
+			return indexes;
 		} finally {
 			rLock.unlock();
 		}

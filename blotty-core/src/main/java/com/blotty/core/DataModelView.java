@@ -51,6 +51,10 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 		this.queryPlanner = queryPlanner;
 		this.rowsModel = new InMemoryRowsModel(parentDataModel.getColumnsModel());
 		
+		if (queryDef.getLimit()==0) {
+			throw new IllegalArgumentException("Invalid LIMIT value 0. Must be between 1 and %d".formatted(Integer.MAX_VALUE));
+		}
+		
 		parentDataModel.withReadLock( () -> {
 			populate();
 			this.parentDataModel.addRowsListener(id, this);
@@ -58,9 +62,14 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 	}
 
 	public void close() {
-		// unregister the listener
-		parentDataModel.delRowsListener(id);
-		rowsModel.close();
+		parentDataModel.lock(true);
+		try {
+			// unregister the listener
+			parentDataModel.delRowsListener(id);
+			rowsModel.close();
+		} finally {
+			parentDataModel.unLock(true);
+		}
 	}
 	
 	public void stream( IConsumer<Row> c ) throws RowsModelException, FilterExpressionException {
@@ -122,6 +131,7 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 		FilterExpression filter = queryDef.getFilter();
 		SorterConditionChain sorter = queryDef.getSorter();
 		boolean applySort = false;
+		Row prevRow = getRow(row.getKeyField());
 		
 		switch( event.getAction() ) {
 		case ADD:
@@ -130,9 +140,7 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 				applySort = true;
 			}
 			break;
-		case UPD:
-			IGenericField<?> key = row.getKeyField();
-			Row prevRow = getRow(key);			
+		case UPD:						
 			boolean filterPassed = filter==null || filter.apply(row);
 			
 			if (filterPassed) {					
@@ -148,7 +156,9 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 			}
 			break;
 		case DEL:
-			rowsModel.delRow(row);
+			if (prevRow!=null) {
+				rowsModel.delRow(row);
+			}
 			break;			
 		default:
 			break;
