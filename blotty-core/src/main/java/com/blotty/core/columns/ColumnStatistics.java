@@ -82,14 +82,14 @@ public class ColumnStatistics {
 		} else if (cmpMax>0) {
 			maxValue = val;
 			maxCount = 1;
-		} else {
-			int cmpMin = val.compareGeneric(minValue);
-			if (cmpMin==0) {		
-				minCount++;
-			} else if (cmpMin<0) {
-				minValue = val;
-				minCount = 1;
-			}
+		} 
+		
+		int cmpMin = val.compareGeneric(minValue);
+		if (cmpMin==0) {		
+			minCount++;
+		} else if (cmpMin<0) {
+			minValue = val;
+			minCount = 1;
 		}
 	}
 	
@@ -118,48 +118,8 @@ public class ColumnStatistics {
 		if(newV.compareGeneric(oldV)==0) {
 			return;
 		}
-		if (newV.isNull() && !oldV.isNull()) {
-			nullValues++;
-			setUnsetDistributionStats(oldV, false);
-			return;
-		} 
-		if (!newV.isNull() && oldV.isNull()) {
-			nullValues--;
-			setUnsetDistributionStats(newV, true);
-			return;
-		}
-		
-		setUnsetDistributionStats(oldV, false);
-		setUnsetDistributionStats(newV, true);
-		
-		if (maxCount!=DIRTY_VALUE) { 
-			if(newV.compareGeneric(maxValue)>0) {
-				maxCount = 1;
-				maxValue = newV;
-				return;
-			}
-			if (newV.compareGeneric(maxValue)<0 && oldV.compareGeneric(maxValue)==0) {
-				maxCount--;
-				if (maxCount==0) {
-					maxCount = DIRTY_VALUE;
-				}
-				return;
-			}
-		}		
-		if (minCount!=DIRTY_VALUE) {
-			if (newV.compareGeneric(minValue)<0) {
-				minCount = 1;
-				minValue = newV;
-				return;
-			} 
-			if (newV.compareGeneric(minValue)>0 && oldV.compareGeneric(minValue)==0) {
-				minCount--;
-				if (minCount==0) {
-					minCount = DIRTY_VALUE;
-				}
-				return;
-			}
-		}
+		del(oldV);
+		add(newV);
 	}
 	
 	public double getBucketOccupancy() {
@@ -200,9 +160,13 @@ public class ColumnStatistics {
 	 * higher (>0.9) -> high uniformity
 	 */
 	public double getUniformityScore() {
-		if (getNotNullValues()==0) return 0.0d;
+		int notNull = getNotNullValues();
 		
-		double mean = getNotNullValues() / (double)DISTRIBUTION_SIZE;
+		if (notNull==0) {
+			return 0.0d;
+		}
+		
+		double mean = notNull / (double)DISTRIBUTION_SIZE;
 		double deviation = 0.0d;
 		for (int v: distribution) {
 			deviation += Math.abs(v-mean);

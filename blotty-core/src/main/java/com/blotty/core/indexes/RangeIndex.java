@@ -48,8 +48,12 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 	}
 	
 	private int estimatedCardinality(TernaryCondition c) {
-		NavigableMap<IGenericField<?>, List<Row>> navMap = getNavMap(
-			c.getLow().getConst(), c.getHigh().getConst(), c);
+		IGenericField<?> low = c.getLow().getConst();
+		IGenericField<?> high = c.getHigh().getConst();
+		if (low.isNull() || high.isNull()) {
+			return 0;
+		}
+		NavigableMap<IGenericField<?>, List<Row>> navMap = getNavMap(low, high, c);
 		if (navMap==null) return 0;
 		
 		int count = 0;
@@ -63,6 +67,9 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 	
 	private int estimatedCardinality(BinaryCondition c) {
 		IGenericField<?> key = getKey((BinaryCondition)c);
+		if (key.isNull()) {
+			return 0;
+		}
 		BinaryCondition bc = (BinaryCondition)c;
 		
 		if (bc.getOperator() instanceof Equal) {
@@ -107,6 +114,9 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 		try {
 			if (c instanceof BinaryCondition bc) {
 				IGenericField<?> key = getKey(bc);
+				if (key.isNull()) {
+					return;
+				}
 				if (bc.getOperator() instanceof Equal) {
 					stream( index.get(key), iConsumer );					
 					return;
@@ -116,6 +126,9 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 			else if (c instanceof TernaryCondition tc) {
 				IGenericField<?> low = getKey(tc.getLow());
 				IGenericField<?> high = getKey(tc.getHigh());
+				if (low.isNull() || high.isNull()) {
+					return;
+				}
 				stream( getNavMap(low, high, tc), iConsumer );
 			}
 		} finally {
@@ -160,6 +173,9 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 
 	@Override
 	protected void _insert(IGenericField<?> key, Row r) {
+		if (key.isNull()) {
+			return;
+		}
 		index.computeIfAbsent(
 		        key,
 		        k -> new ArrayList<>())
@@ -171,6 +187,9 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 
 	@Override
 	protected void _delete(IGenericField<?> key, Row r) {
+		if (key.isNull()) {
+			return;
+		}
 		List<Row> rows = index.get(key);
 		if (rows==null || rows.isEmpty()) {
 			index.remove(key);

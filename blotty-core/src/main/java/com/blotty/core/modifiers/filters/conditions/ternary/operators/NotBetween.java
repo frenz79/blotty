@@ -33,6 +33,9 @@ public class NotBetween extends ITernaryOperator {
 
 	@Override
 	public boolean apply(IGenericField<?> base, IGenericField<?> low, IGenericField<?> high) {
+		if (base.isNull() || low.isNull() || high.isNull()) {
+			return false;
+		}
 		return base.compareGeneric(low)<0 || base.compareGeneric(high)>0;
 	}
 

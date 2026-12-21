@@ -36,6 +36,4 @@ public abstract class AbstractRowEvent {
 	public String toString() {
 		return "AbstractRowEvent [action=" + action + ", eventTime=" + eventTime + "]";
 	}
-	
-	
 }

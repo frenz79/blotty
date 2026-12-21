@@ -26,12 +26,15 @@ public class LesserThanEqual extends IBinaryOperator {
 	
 	@Override
 	public boolean apply(IGenericField<?> f1, IGenericField<?> f2) {
+		if (f1.isNull() || f2.isNull()) {
+			return false;
+		}
 		return f1.compareGeneric(f2)<=0;
 	}
 	
 	@Override
 	public PredicateEstimate binaryPreCheck(ColumnStatistics stats,IGenericField<?> v) {
-		if (stats==null || v.isNull()) return PredicateEstimate.cannotEvaluate();
+		if (stats==null || v.isNull() || !v.isNumeric()) return PredicateEstimate.cannotEvaluate();
 		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<0) {
 			return PredicateEstimate.alwaysFalse();
 		}
@@ -42,21 +45,24 @@ public class LesserThanEqual extends IBinaryOperator {
 		if (!stats.isDirtyMin() && !stats.isDirtyMax()) {
 			BigDecimal bdMaxStats = stats.getMaxValue().asBigDecimal();
 			BigDecimal bdMinStats = stats.getMinValue().asBigDecimal();
-			ratio = v.asBigDecimal().subtract(bdMinStats)
-				.divide(bdMaxStats.subtract(bdMinStats), RoundingMode.HALF_UP)
-				.doubleValue();
+			BigDecimal span = bdMaxStats.subtract(bdMinStats);
+			if (span.signum()>0) {
+				// Avoid NPE
+				ratio = v.asBigDecimal().subtract(bdMinStats)
+					.divide(span, RoundingMode.HALF_UP)
+					.doubleValue();
+			}
 		}
 		return PredicateEstimate.passed(ratio);
 	}
 	
 	@Override
 	public IBinaryOperator invert() {
-		return new GreaterThanEqual();
+		return GreaterThanEqual.build();
 	}
 
 	@Override
 	public IFilterOperator negate() {
-		// TODO Auto-generated method stub
-		return null;
+		return GreaterThan.build();
 	}
 }

@@ -26,6 +26,9 @@ public class GreaterThanEqual extends IBinaryOperator {
 	
 	@Override
 	public boolean apply(IGenericField<?> f1, IGenericField<?> f2) {
+		if (f1.isNull() || f2.isNull()) {
+			return false;
+		}
 		return f1.compareGeneric(f2)>=0;
 	}
 	
@@ -43,7 +46,8 @@ public class GreaterThanEqual extends IBinaryOperator {
 			BigDecimal bdMaxStats = stats.getMaxValue().asBigDecimal();
 			BigDecimal bdMinStats = stats.getMinValue().asBigDecimal();
 			BigDecimal span = bdMaxStats.subtract(bdMinStats);
-			if (span.signum() > 0) {
+			if (span.signum()>0) {
+				// Avoid NPE
 				ratio = bdMaxStats.subtract(v.asBigDecimal())
 					.divide(span, 6, RoundingMode.HALF_UP)
 					.doubleValue();

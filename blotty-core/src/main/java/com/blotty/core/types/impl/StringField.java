@@ -90,7 +90,7 @@ public class StringField implements IGenericField<StringField> {
 
 	@Override
 	public int compareTo(StringField other) {
-		return hash==other.hash?0:Arrays.compareUnsigned(value, other.value);
+		return Arrays.compareUnsigned(value, other.value);
 	}
 
 	public int length() {

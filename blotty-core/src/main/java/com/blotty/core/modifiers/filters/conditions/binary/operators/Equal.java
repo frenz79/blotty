@@ -23,6 +23,9 @@ public class Equal extends IBinaryOperator {
 	
 	@Override
 	public boolean apply(IGenericField<?> f1, IGenericField<?> f2) {
+		if (f1.isNull() || f2.isNull()) {
+			return false;
+		}
 		return f1.equals(f2);
 	}
 	

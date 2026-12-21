@@ -46,8 +46,12 @@ public class In extends ICollectionOperator {
 
 	@Override
 	public boolean apply(IGenericField<?> base, Row row, int[] colsIds) {
+		if (base.isNull()) {
+			return false;
+		}
 		for ( int id : colsIds ) {
-			if ( row.getField(id).compareGeneric(base)==0 ) {
+			IGenericField<?> val = row.getField(id);
+			if (!val.isNull() && val.compareGeneric(base)==0 ) {
 				return true;
 			}
 		}
