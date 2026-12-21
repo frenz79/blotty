@@ -51,8 +51,10 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 		this.queryPlanner = queryPlanner;
 		this.rowsModel = new InMemoryRowsModel(parentDataModel.getColumnsModel());
 		
-		if (queryDef.getLimit()==0) {
-			throw new IllegalArgumentException("Invalid LIMIT value 0. Must be between 1 and %d".formatted(Integer.MAX_VALUE));
+		// Additional defense.
+		// Query parser already blocks limits <=0an
+		if (queryDef.getLimit()<=0) {
+			throw new IllegalArgumentException("Invalid LIMIT value <=0. Must be between 1 and %d".formatted(Integer.MAX_VALUE));
 		}
 		
 		parentDataModel.withReadLock( () -> {
@@ -113,7 +115,7 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 			if (event instanceof RowEventBatch batch) {
 				handleEvent(batch);
 			} else if (event instanceof RowEvent evt) {
-				handleEvent(evt);
+				handleEvent(evt, false);
 			}
 		} catch ( Exception ex ) {
 			throw new RuntimeException(ex);
@@ -121,12 +123,17 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 	}
 
 	private void handleEvent(RowEventBatch batch) throws FilterExpressionException, RowsModelException {
+		boolean applySort = false;
 		for (RowEvent e : batch.getRowEvents()) {
-			handleEvent(e);
+			applySort |= handleEvent(e, true);
+		}
+		
+		if (queryDef.getSorter() != null && applySort) {
+			rowsModel.sort(queryDef.getSorter());
 		}
 	}
 	
-	private void handleEvent(RowEvent event) throws FilterExpressionException, RowsModelException {
+	private boolean handleEvent(RowEvent event, boolean skipNotSort) throws FilterExpressionException, RowsModelException {
 		Row row = event.getRow();
 		FilterExpression filter = queryDef.getFilter();
 		SorterConditionChain sorter = queryDef.getSorter();
@@ -164,9 +171,10 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 			break;
 		}
 		
-		if (sorter != null && applySort) {
+		if (sorter != null && applySort && !skipNotSort) {
 			rowsModel.sort(sorter);
-		}
+		}		
+		return applySort;
 	}
 
 	public DataModel getParentDataModel() {

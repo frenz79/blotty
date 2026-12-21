@@ -234,12 +234,7 @@ public abstract class AbstractDataModel {
 	// Internally used by the query planner
 	// List must not be modified by the caller
 	public List<AbstractIndex<?>> getIndexes() {
-		rLock.lock();
-		try {
-			return indexes;
-		} finally {
-			rLock.unlock();
-		}
+		return indexes;
 	}
 
 	public boolean hasIndexes() {
