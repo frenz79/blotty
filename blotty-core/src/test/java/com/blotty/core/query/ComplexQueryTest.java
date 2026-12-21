@@ -85,7 +85,7 @@ class ComplexQueryTest {
 	}
 
 	private DataModel createPopulatedModel(boolean withIndexes) throws Exception {
-		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 
 		model.addRow(buildRow("1", "ENG", "DEV", 24, 55000.0, true, "Junior Java"));
 		model.addRow(buildRow("2", "ENG", "PRINCIPAL", 42, 120000.0, true, "Tech Lead"));
@@ -322,7 +322,7 @@ class ComplexQueryTest {
 			.build();
 
 		QueryPlannerV2 v2 = new QueryPlannerV2();
-		DataModel model = new DataModel(new InMemoryRowsModel(statsCols), v2);
+		DataModel model = new DataModel(new InMemoryRowsModel(statsCols), v2, Executors.newSingleThreadScheduledExecutor());
 		model.addRow(Row.newBuilder(statsCols).set("PK", "1").set("DEPT", "ENG").set("ROLE", "DEV").set("AGE", "25").set("NOTES", "ok").build());
 		model.addRow(Row.newBuilder(statsCols).set("PK", "2").set("DEPT", "SALES").set("ROLE", "REP").set("AGE", "40").set("NOTES", "ok").build());
 		model.addIndex(new HashIndex(statsCols.getColumn("DEPT")));
@@ -379,8 +379,8 @@ class ComplexQueryTest {
 	void testQueryPlannerV2ComplexQueryFasterWithIndexesThanWithout() throws Exception {
 		QueryPlannerV2 v2 = new QueryPlannerV2();
 		int totalRows = 100_000;
-		DataModel noIdxModel = new DataModel(new InMemoryRowsModel(colModel), v2);
-		DataModel idxModel = new DataModel(new InMemoryRowsModel(colModel), v2);
+		DataModel noIdxModel = new DataModel(new InMemoryRowsModel(colModel), v2, Executors.newSingleThreadScheduledExecutor());
+		DataModel idxModel = new DataModel(new InMemoryRowsModel(colModel), v2, Executors.newSingleThreadScheduledExecutor());
 
 		String[] depts = { "ENG", "SALES", "MARKETING", "HR", "FINANCE" };
 		String[] roles = { "DEV", "QA", "REP", "MANAGER", "ANALYST" };

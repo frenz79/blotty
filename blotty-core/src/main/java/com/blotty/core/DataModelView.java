@@ -43,19 +43,40 @@ public class DataModelView extends AbstractDataModel implements IListener<Abstra
 		this.parentDataModel.addRowsListener(id, this);
 	}
 
+	public void close() {
+		// unregister the listener
+		parentDataModel.delRowsListener(getId());
+	}
+	
+	@Override
+	public void stream( IConsumer<Row> c ) throws RowsModelException, FilterExpressionException {
+		if (!queryDef.hasLimit()) {
+			super.stream(c);
+		} else {
+			super.stream( new IConsumer<Row>() {
+				int limit = queryDef.getLimit();
+				
+				@Override
+				public boolean stream(Row item) throws RowsModelException, FilterExpressionException {
+					c.stream(item);
+					return --limit>0;
+				}				
+			});
+		}		
+	}
+	
 	private void populate() throws RowsModelException, FilterExpressionException {
 		QueryPlan queryPlan = queryPlanner.plan(queryDef, parentDataModel);
 		IFilterCondition residual = queryPlan.getResidualFilter();
 		
 		queryPlan.getSource().apply( new IConsumer<Row>() {
-			int rowsLimit = queryDef.getLimit();
-			
+						
 			@Override
 			public boolean stream(Row row) throws RowsModelException, FilterExpressionException {
 				if (residual == null || residual.apply(row)) {
 					addRow( row );
 				}
-				return --rowsLimit>0;
+				return true;
 			}			
 		});
 				
@@ -81,28 +102,43 @@ public class DataModelView extends AbstractDataModel implements IListener<Abstra
 		Row row = event.getRow();
 		FilterExpression filter = queryDef.getFilter();
 		SorterConditionChain sorter = queryDef.getSorter();
+		boolean applySort = false;
+		
 		switch( event.getAction() ) {
 		case ADD:
 			if (filter == null || filter.apply(row)) {
 				addRow(row);
-				if (sorter != null) {
-					getRowsModel().sort(sorter);
-				}
+				applySort = true;
 			}
 			break;
 		case UPD:
-			if (filter == null || filter.apply(row)) {
+			if (filter == null) {
 				updRow(row, false);
-				if (sorter != null) {
-					getRowsModel().sort(sorter);
+				applySort = true;
+			} else {
+				IGenericField<?> key = row.getFields()[getColumnsModel().getKey().getId()];
+				Row prevRow = getRow(key);
+				
+				boolean filterPassed = filter.apply(row);
+				if (filterPassed) {					
+					if (prevRow!=null){
+						delRow(row);
+					} else {
+						updRow(row, false);
+					}
+					applySort = true;
 				}
 			}
 			break;
 		case DEL:
-			getRowsModel().delRow(row);
+			delRow(row);
 			break;			
 		default:
 			break;
+		}
+		
+		if (sorter != null && applySort) {
+			getRowsModel().sort(sorter);
 		}
 	}
 
@@ -129,10 +165,5 @@ public class DataModelView extends AbstractDataModel implements IListener<Abstra
 
 	public Row getRow( IGenericField<?> key ) {
 		return getRowsModel().getRow( key );
-	}
-
-	public void close() {
-		super.close();
-		parentDataModel.close();
 	}
 }

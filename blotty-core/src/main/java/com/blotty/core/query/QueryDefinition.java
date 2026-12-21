@@ -62,6 +62,10 @@ public class QueryDefinition {
 	public void setLimit(int limit) {
 		this.limit = limit;
 	}
+	
+	public boolean hasLimit() {
+		return limit!=Integer.MAX_VALUE;
+	}
 
 	@Override
 	public String toString() {

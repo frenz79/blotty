@@ -85,7 +85,7 @@ public class DataModelStressTest {
 	@DisplayName("1. Benchmark Inserimento Sequenziale Singolo Thread")
 	void testSingleThreadInsertion() throws Exception {
 		int totalRecords = 50_000;
-		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 
 		long start = System.nanoTime();
 		for (int i = 0; i < totalRecords; i++) {
@@ -107,7 +107,7 @@ public class DataModelStressTest {
 		int recordsPerThread = 10_000;
 		int totalRecords = threadsCount * recordsPerThread;
 
-		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		ExecutorService executor = Executors.newFixedThreadPool(threadsCount);
 		CountDownLatch startLatch = new CountDownLatch(1);
 		CountDownLatch endLatch = new CountDownLatch(threadsCount);
@@ -151,7 +151,7 @@ public class DataModelStressTest {
 	@DisplayName("3. Stress Collisione Chiavi Concorrente (Atomicità wlock)")
 	void testConcurrentDuplicateKeyCollisions() throws Exception {
 		int threadsCount = 20;
-		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		ExecutorService executor = Executors.newFixedThreadPool(threadsCount);
 		CountDownLatch startLatch = new CountDownLatch(1);
 		CountDownLatch endLatch = new CountDownLatch(threadsCount);
@@ -192,7 +192,7 @@ public class DataModelStressTest {
 	@DisplayName("4. Benchmark Filtering & SQL Query Parsing su Large Dataset")
 	void testFilteringPerformance() throws Exception {
 		int totalRecords = 50_000;
-		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		for (int i = 0; i < totalRecords; i++) {
 			model.addRow(createSampleRow(columnsModel, "ROW_" + i, i));
 		}
@@ -228,7 +228,7 @@ public class DataModelStressTest {
 	@DisplayName("5. Benchmark Sorting Multi-Colonna e Verifica Invariante di Ordinamento")
 	void testSortingPerformanceAndCorrectness() throws Exception {
 		int totalRecords = 20_000;
-		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		for (int i = 0; i < totalRecords; i++) {
 			model.addRow(createSampleRow(columnsModel, "S_" + i, i));
 		}
@@ -265,7 +265,7 @@ public class DataModelStressTest {
 		int numReaders = 4;
 		int durationSeconds = 3;
 
-		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 
 		// Prepopolamento base
 		for (int i = 0; i < 5000; i++) {
@@ -344,7 +344,7 @@ public class DataModelStressTest {
 	@Order(7)
 	@DisplayName("7. Stress Aggiornamento Dinamico della View con Scrittori Paralleli")
 	void testDataModelViewDynamicUpdatesConcurrently() throws Exception {
-		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 
 		// Vista con filtro (Solo Active=true) e ordinata per AGE
 		FilterExpression filter = FilterExpression.newBuilder()
@@ -400,7 +400,7 @@ public class DataModelStressTest {
 	@DisplayName("8. Benchmark Single Threaded insertion")
 	void testSingleThreadBatchInsertion() throws Exception {
 		int totalRecords = 50_000;
-		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 
 		long start = System.nanoTime();
 		Row[] rows = new Row[totalRecords];
@@ -423,7 +423,7 @@ public class DataModelStressTest {
 	@DisplayName("9. Benchmark Filtering & SQL Query Parsing su Large Dataset using Index")
 	void testFilteringPerformanceWithIndex() throws Exception {
 		int totalRecords = 50_000;
-		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		for (int i = 0; i < totalRecords; i++) {
 			model.addRow(createSampleRow(columnsModel, "ROW_" + i, i));
 		}

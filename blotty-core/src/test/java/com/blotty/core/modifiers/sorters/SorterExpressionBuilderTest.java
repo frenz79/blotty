@@ -2,6 +2,8 @@ package com.blotty.core.modifiers.sorters;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.concurrent.Executors;
+
 import org.junit.jupiter.api.Test;
 
 import com.blotty.core.DataModel;
@@ -30,7 +32,7 @@ class SorterExpressionBuilderTest {
 			.add(Column.newBuilder("COL_3").type(FieldType.INTEGER_TYPE)
 		).build();	
 		
-		DataModel dataModel = new DataModel( new InMemoryRowsModel(colModel), new QueryPlannerV2() );
+		DataModel dataModel = new DataModel( new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor() );
 
 		dataModel
 			.addRow(Row.newBuilder(colModel).set(colModel.getKey(), "K1").set(colModel.getColumn("COL_1"), "A").set(colModel.getColumn("COL_2"), "A").set(colModel.getColumn("COL_3"), IntegerField.of(1)).build())

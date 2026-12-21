@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ScheduledFuture;
 
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
@@ -54,6 +55,7 @@ public class FunctionHandler {
 	private boolean initialized;
 	private ColumnsModel columnsModel;
 	private Column targetColumn;
+	private ScheduledFuture<?> scheduledFuture;
 	
 	// Used to trace exec errors
 	private FunctionsRegistry registry;
@@ -72,6 +74,14 @@ public class FunctionHandler {
 		this.forceExecute = false;
 	}
 
+	public void close() {
+		if (initialized) {
+			if (scheduledFuture!=null && !scheduledFuture.isCancelled()) {
+				scheduledFuture.cancel(true);
+			}
+		}
+	}
+	
 	public FunctionHandler initialize( ColumnsModel colsModel ) throws ColumnsModelException {
 		if (initialized) {
 			throw new IllegalArgumentException("Function already initialized");
@@ -280,5 +290,9 @@ public class FunctionHandler {
 
 	public void setTargetColumn(Column targetColumn) {
 		this.targetColumn = targetColumn;
+	}
+
+	public void setScheduledFuture(ScheduledFuture<?> fut) {
+		this.scheduledFuture = fut;
 	}
 }

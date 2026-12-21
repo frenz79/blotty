@@ -9,6 +9,7 @@
 package com.blotty.core;
 
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 
@@ -19,20 +20,19 @@ import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.query.AbstractQueryPlanner;
 import com.blotty.core.query.QueryDefinition;
 import com.blotty.core.rows.AbstractRowEvent;
+import com.blotty.core.rows.AbstractRowEvent.RowAction;
 import com.blotty.core.rows.Row;
+import com.blotty.core.rows.Row.RowChange;
 import com.blotty.core.rows.RowEvent;
 import com.blotty.core.rows.RowEventBatch;
-import com.blotty.core.rows.AbstractRowEvent.RowAction;
-import com.blotty.core.rows.Row.RowChange;
 
 public class DataModel extends AbstractDataModel {
 	
 	private Map<String,IListener<AbstractRowEvent>> rowsEventListeners = new ConcurrentHashMap<>();
 	private final AbstractQueryPlanner defaultQueryPlanner;
 	
-	public DataModel( AbstractRowsModel rowsModel, AbstractQueryPlanner queryPlanner ) throws ColumnsModelException {
-		super(rowsModel);
-		this.defaultQueryPlanner = queryPlanner;
+	public DataModel( AbstractRowsModel rowsModel, AbstractQueryPlanner queryPlanner, ScheduledExecutorService scheduler ) throws ColumnsModelException {
+		this(UUID.randomUUID().toString(), rowsModel, queryPlanner, scheduler);
 	}
 	
 	public DataModel( String id, AbstractRowsModel rowsModel, AbstractQueryPlanner queryPlanner, ScheduledExecutorService scheduler ) throws ColumnsModelException {
@@ -89,5 +89,9 @@ public class DataModel extends AbstractDataModel {
 
 	public void delRowsListener( String id ) {
 		this.rowsEventListeners.remove(id);
+		// No more views listening
+		if (this.rowsEventListeners.isEmpty()) {
+			close();
+		}
 	}
 }

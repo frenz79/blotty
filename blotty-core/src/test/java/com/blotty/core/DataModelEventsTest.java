@@ -80,7 +80,7 @@ class DataModelEventsTest {
 
 	@Test
 	void testInsertUpdateDeleteEventsAndListenerLifecycle() throws Exception {
-		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		HashIndex categoryIndex = new HashIndex(categoryCol);
 		model.addIndex(categoryIndex);
 
@@ -146,7 +146,7 @@ class DataModelEventsTest {
 
 	@Test
 	void testFilteredViewAddEventAndBatchInsertEvent() throws Exception {
-		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		List<AbstractRowEvent> events = Collections.synchronizedList(new ArrayList<>());
 		model.addRowsListener("batchAudit", events::add);
 
@@ -174,7 +174,7 @@ class DataModelEventsTest {
 		int rowsPerThread = 500;
 		int totalRows = threads * rowsPerThread;
 
-		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		HashIndex categoryIndex = new HashIndex(categoryCol);
 		model.addIndex(categoryIndex);
 
@@ -237,7 +237,7 @@ class DataModelEventsTest {
 		int rowsPerThread = 200;
 		int totalRows = threads * rowsPerThread;
 
-		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		HashIndex categoryIndex = new HashIndex(categoryCol);
 		model.addIndex(categoryIndex);
 
@@ -301,7 +301,7 @@ class DataModelEventsTest {
 		int rowsPerThread = 200;
 		int totalRows = threads * rowsPerThread;
 
-		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		HashIndex categoryIndex = new HashIndex(categoryCol);
 		model.addIndex(categoryIndex);
 
@@ -362,7 +362,7 @@ class DataModelEventsTest {
 		int readerThreads = 2;
 		int opsPerWriter = 200; // inserts 200, updates 100, deletes 50 -> 150 remaining per thread
 
-		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		HashIndex categoryIndex = new HashIndex(categoryCol);
 		model.addIndex(categoryIndex);
 

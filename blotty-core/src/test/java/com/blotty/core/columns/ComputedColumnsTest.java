@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
@@ -98,7 +99,7 @@ class ComputedColumnsTest {
 				.build())
 			.build();
 		assertThrows(ColumnsModelException.class, () ->
-			new DataModel(new InMemoryRowsModel(unknownDepCols), new QueryPlannerV2())
+			new DataModel(null, new InMemoryRowsModel(unknownDepCols), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor() )
 		);
 
 		FunctionHandler derivedFunc = FunctionHandler.newBuilder("DERIVED_FUNC", (vals, cm) -> DoubleField.of(0.0))
@@ -119,7 +120,7 @@ class ComputedColumnsTest {
 				.build())
 			.build();
 		assertThrows(ColumnsModelException.class, () ->
-			new DataModel(new InMemoryRowsModel(chainedComputedCols), new QueryPlannerV2())
+			new DataModel(new InMemoryRowsModel(chainedComputedCols), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor())
 		);
 	}
 
@@ -141,7 +142,7 @@ class ComputedColumnsTest {
 		assertTrue(cols.hasComputedColumns());
 		assertEquals(1, cols.getComputedColumns().size());
 
-		DataModel model = new DataModel(new InMemoryRowsModel(cols), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(cols), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		Row initial = Row.newBuilder(cols)
 			.set("PK", "EURUSD")
 			.set(cols.getColumn("BID"), 1.10)
@@ -192,7 +193,7 @@ class ComputedColumnsTest {
 				.build())
 			.build();
 
-		DataModel model = new DataModel(new InMemoryRowsModel(cols), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(cols), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		model.addRow(Row.newBuilder(cols)
 			.set("PK", "GBPUSD")
 			.set(cols.getColumn("BID"), 1.20)
@@ -226,7 +227,7 @@ class ComputedColumnsTest {
 				.build())
 			.build();
 
-		DataModel model = new DataModel(new InMemoryRowsModel(cols), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(cols), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		model.addIndex(new HashIndex(cols.getColumn("BID")));
 		model.addRow(Row.newBuilder(cols)
 			.set("PK", "USDJPY")

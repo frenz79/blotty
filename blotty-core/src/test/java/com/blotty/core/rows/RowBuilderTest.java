@@ -3,6 +3,8 @@ package com.blotty.core.rows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.concurrent.Executors;
+
 import org.junit.jupiter.api.Test;
 
 import com.blotty.core.DataModel;
@@ -23,7 +25,7 @@ class RowBuilderTest {
 				.add(Column.newBuilder("LAST_NAME").type(FieldType.STRING_TYPE)
 			).build();
 	
-		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		model.addRow( Row.newBuilder(colModel).setValues("1", "John", "Doe") );
 		model.addRow( Row.newBuilder(colModel).set("ID", "2").set("FIRST_NAME", "Jane").set("LAST_NAME", "Smith") );
 

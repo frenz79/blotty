@@ -12,7 +12,6 @@ import java.util.BitSet;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 
 import com.blotty.core.columns.Column;
@@ -48,19 +47,15 @@ public abstract class AbstractDataModel {
 			.initialize(columnsModel);
 	}
 
-	public AbstractDataModel( AbstractRowsModel rowsModel ) throws ColumnsModelException {
-		this(UUID.randomUUID().toString(), rowsModel, Executors.newScheduledThreadPool(1));
+	public AbstractDataModel( AbstractRowsModel rowsModel, ScheduledExecutorService scheduler ) throws ColumnsModelException {
+		this(UUID.randomUUID().toString(), rowsModel, scheduler);
 	}
-
+	
 	public void close() {
-		if (columnsModel!=null)
-			columnsModel.close();
-		if (rowsModel!=null)
-			rowsModel.close();
-		if (indexes!=null)
-			indexes.clear();
-		if (functionsRegistry!=null)
-			functionsRegistry.close();
+		columnsModel.close();
+		rowsModel.close();
+		indexes.clear();
+		functionsRegistry.close();
 	}
 	
 	public Row getRow(int i) {

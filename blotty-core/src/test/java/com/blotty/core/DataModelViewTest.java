@@ -2,6 +2,8 @@ package com.blotty.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.concurrent.Executors;
+
 import org.junit.jupiter.api.Test;
 
 import com.blotty.core.columns.Column;
@@ -26,7 +28,7 @@ class DataModelViewTest {
 				.add(Column.newBuilder("VAL").type(FieldType.INTEGER_TYPE)
 			).build();
 	
-		DataModel dataModel = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2());
+		DataModel dataModel = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		dataModel.addRow( Row.newBuilder(colModel).setValues("K1", "30") );
 		dataModel.addRow( Row.newBuilder(colModel).setValues("K2", "10") );
 
@@ -57,7 +59,7 @@ class DataModelViewTest {
 				.add(Column.newBuilder("SCORE").type(FieldType.INTEGER_TYPE)
 			).build();
 
-		DataModel dataModel = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2());
+		DataModel dataModel = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		dataModel.addRow( Row.newBuilder(colModel).setValues("1", "Alice", "85") );
 		dataModel.addRow( Row.newBuilder(colModel).setValues("2", "Bob", "95") );
 		dataModel.addRow( Row.newBuilder(colModel).setValues("3", "Charlie", "60") );

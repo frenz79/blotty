@@ -3,6 +3,7 @@ package com.blotty.core;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
@@ -30,7 +31,7 @@ class DataModelTest {
 		).build();
 				
 		// Adding rows using addRow from model
-		DataModel dataModel = (DataModel) new DataModel( new InMemoryRowsModel(colModel), new QueryPlannerV2() )
+		DataModel dataModel = (DataModel) new DataModel( new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor() )
 			.addRow( Row.newBuilder(colModel)
 				.set(colModel.getKey(), "KEY_1")
 				.set(colModel.getColumn("COL_1"), "V1_1")
@@ -93,7 +94,7 @@ class DataModelTest {
 			.add(Column.newBuilder("COL_2").type(FieldType.STRING_TYPE)
 		).build();
 			
-		DataModel dataModel = (DataModel) new DataModel( new InMemoryRowsModel(colModel), new QueryPlannerV2() )
+		DataModel dataModel = (DataModel) new DataModel( new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor() )
 			.addRow(Row.newBuilder(colModel).set("PK", "K1").set("COL_1", "1"))
 			.addRow(Row.newBuilder(colModel).set("PK", "K2").set("COL_1", "2"))
 			.addRow(Row.newBuilder(colModel).set("PK", "K3").set("COL_1", "3"))
