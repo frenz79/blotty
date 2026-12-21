@@ -31,6 +31,11 @@ public abstract class AbstractRowEvent {
 	public long getEventTime() {
 		return eventTime;
 	}
+
+	@Override
+	public String toString() {
+		return "AbstractRowEvent [action=" + action + ", eventTime=" + eventTime + "]";
+	}
 	
 	
 }

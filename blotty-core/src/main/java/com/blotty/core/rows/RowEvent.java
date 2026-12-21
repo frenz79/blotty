@@ -32,4 +32,9 @@ public class RowEvent extends AbstractRowEvent {
 	public RowChange getRowChange() {
 		return rowChange;
 	}
+
+	@Override
+	public String toString() {
+		return "RowEvent [row=" + row + ", rowChange=" + rowChange + "]";
+	}
 }

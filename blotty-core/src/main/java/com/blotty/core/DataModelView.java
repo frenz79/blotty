@@ -111,6 +111,12 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 		}
 	}
 
+	private void handleEvent(RowEventBatch batch) throws FilterExpressionException, RowsModelException {
+		for (RowEvent e : batch.getRowEvents()) {
+			handleEvent(e);
+		}
+	}
+	
 	private void handleEvent(RowEvent event) throws FilterExpressionException, RowsModelException {
 		Row row = event.getRow();
 		FilterExpression filter = queryDef.getFilter();
@@ -151,10 +157,6 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 		if (sorter != null && applySort) {
 			rowsModel.sort(sorter);
 		}
-	}
-
-	private void handleEvent(RowEventBatch batch) {
-		// TODO Auto-generated method stub
 	}
 
 	public DataModel getParentDataModel() {

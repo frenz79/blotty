@@ -9,6 +9,7 @@
 package com.blotty.core;
 
 import java.util.BitSet;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -39,30 +40,30 @@ public abstract class AbstractDataModel {
 	private final List<AbstractIndex<?>> indexes;
 	private final FunctionsRegistry functionsRegistry;
 	private final ScheduledExecutorService scheduler;
-	
+
 	private final ReadLock rLock;
 	private final WriteLock wLock;
-	
+
 	public AbstractDataModel( String id, AbstractRowsModel rowsModel, ScheduledExecutorService scheduler ) throws ColumnsModelException {
 		this.id = id;
 		this.columnsModel = rowsModel.getColumnsModel();
 		this.rowsModel = rowsModel;
 		this.indexes = new CopyOnWriteArrayList<>();
 		this.scheduler = scheduler;
-		
+
 		ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
 		this.rLock = lock.readLock();
 		this.wLock = lock.writeLock();
 
 		// Build and initialize..
 		this.functionsRegistry = new FunctionsRegistry(scheduler, rowsModel)		
-			.initialize(columnsModel);
+				.initialize(columnsModel);
 	}
 
 	public AbstractDataModel( AbstractRowsModel rowsModel, ScheduledExecutorService scheduler ) throws ColumnsModelException {
 		this(UUID.randomUUID().toString(), rowsModel, scheduler);
 	}
-	
+
 	public void lock(boolean w) {
 		if (w)wLock.lock();
 		else  rLock.lock();
@@ -84,12 +85,12 @@ public abstract class AbstractDataModel {
 			wLock.unlock();
 		}
 	}
-	
+
 	@FunctionalInterface
 	public interface LockedOperation {
 		void execute() throws RowsModelException, FilterExpressionException;
 	}
-	
+
 	public void withReadLock(LockedOperation r) throws RowsModelException, FilterExpressionException {
 		rLock.lock();
 		try {
@@ -98,33 +99,28 @@ public abstract class AbstractDataModel {
 			rLock.unlock();
 		}
 	}
-	
+
 	public Row getRow(int i) {
 		return rowsModel.getRow(i);
 	}
 
 	private void updateIndexesAndStats(Row ...rows) throws RowsTypeException {
-		wLock.lock();
-		try {
-			int colsCount = getColumnsModel().getColumnsCount();
-			RowChange rw = RowChange.allChanged(colsCount);
-			
-			for ( Row r : rows ) {
-				for ( AbstractIndex<?> idx : indexes ) {
-					idx.insert(r);
+		int colsCount = columnsModel.getColumnsCount();
+		RowChange rw = RowChange.allChanged(colsCount);
+
+		for ( Row r : rows ) {
+			for ( AbstractIndex<?> idx : indexes ) {
+				idx.insert(r);
+			}
+			for ( int i=0; i<colsCount; i++) {
+				Column col = columnsModel.getColumn(i);
+				if (col.isEnabledStats()) {					
+					col.getStatistics().add(r.getField(col));
 				}
-				for ( int i=0; i<colsCount; i++) {
-					Column col = getColumnsModel().getColumn(i);
-					if (col.isEnabledStats()) {					
-						col.getStatistics().add(r.getField(col));
-					}
-					if (col.isComputable()) {
-						col.getComputeFunction().compute(r, rw);
-					}
+				if (col.isComputable()) {
+					col.getComputeFunction().compute(r, rw);
 				}
 			}
-		} finally {
-			wLock.unlock();
 		}
 	}
 
@@ -151,13 +147,13 @@ public abstract class AbstractDataModel {
 		}
 
 		RowChange changes = rowsModel.updRow(r, trackChanges);
-		boolean hasComputedCols = getColumnsModel().hasComputedColumns();
+		boolean hasComputedCols = columnsModel.hasComputedColumns();
 		Row storedRow = rowsModel.getRow(rowsModel.getKey(r));
 
 		// Updated Computed values if any dependent column changed	
 		if (hasComputedCols) {
 			// Computed columns don't have statistics nor indexes!
-			for ( Column computedCol : getColumnsModel().getComputedColumns() ) {
+			for ( Column computedCol : columnsModel.getComputedColumns() ) {
 				// Row has mutable fields that are changed directly from compute() func
 				// Errors are traced into registry
 				computedCol.getComputeFunction().compute(storedRow, changes);
@@ -171,13 +167,12 @@ public abstract class AbstractDataModel {
 			// Update stats for changed columns having stats enabled
 			BitSet modCols = changes.modifiedCols();			
 			for (int colId = modCols.nextSetBit(0); colId >= 0; colId = modCols.nextSetBit(colId+1)) {
-				Column col = getColumnsModel().getColumn(colId);
+				Column col = columnsModel.getColumn(colId);
 				if (col.isEnabledStats()) {
 					IGenericField<?> oldValue = changes.oldValues().get(changes.resolveId(colId));
 					col.getStatistics().upd(storedRow.getField(col), oldValue);
 				}				
 			}
-
 		}
 		return changes;
 	}
@@ -194,8 +189,8 @@ public abstract class AbstractDataModel {
 			for ( AbstractIndex<?> idx : indexes ) {
 				idx.delete(r);
 			}		
-			for ( int i=0; i<getColumnsModel().getColumnsCount(); i++) {
-				Column col = getColumnsModel().getColumn(i);
+			for ( int i=0; i<columnsModel.getColumnsCount(); i++) {
+				Column col = columnsModel.getColumn(i);
 				if (col.isEnabledStats()) {
 					IGenericField<?> oldValue = r.getField(col);
 					col.getStatistics().del(oldValue);
@@ -230,17 +225,18 @@ public abstract class AbstractDataModel {
 	public void addIndex(AbstractIndex<?> i) throws RowsModelException, FilterExpressionException {
 		wLock.lock();
 		try {
-			this.indexes.add(i);
 			i.build(rowsModel);
+			this.indexes.add(i);
 		} finally {
 			wLock.unlock();
 		}
 	}
 
+	// Internally used by the query planner
 	public List<AbstractIndex<?>> getIndexes() {
 		rLock.lock();
 		try {
-			return indexes;
+			return Collections.unmodifiableList(indexes);
 		} finally {
 			rLock.unlock();
 		}
@@ -256,11 +252,11 @@ public abstract class AbstractDataModel {
 	}
 
 	public String dumpToString() throws RowsModelException, FilterExpressionException {
-		return LoggingUtils.dumpToString(id, getColumnsModel(), rowsModel);
+		return LoggingUtils.dumpToString(id, columnsModel, rowsModel);
 	}
 
 	public boolean equivalent( AbstractDataModel o) {
-		return this.getColumnsModel().equivalent(o.getColumnsModel())
+		return this.columnsModel.equivalent(o.columnsModel)
 				&& this.rowsModel.equivalent( o.rowsModel );
 	}
 

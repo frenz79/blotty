@@ -110,9 +110,5 @@ public class DataModel extends AbstractDataModel {
 
 	public void delRowsListener( String id ) {
 		this.rowsEventListeners.remove(id);
-		// No more views listening
-		if (this.rowsEventListeners.isEmpty()) {
-			close();
-		}
 	}
 }
