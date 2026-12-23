@@ -242,7 +242,7 @@ public class MainView extends JFrame {
 
 						@Override
 						public boolean stream(Row row) throws RowsModelException {
-							model.addRow( row.internalFields() );
+							model.addRow( row.copyFields() );
 							return true;
 						}            			
 					});

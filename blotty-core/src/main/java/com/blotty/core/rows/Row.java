@@ -88,7 +88,7 @@ public class Row {
 		return c.isKey()?key:fields[c.getId()-1];
 	}
 	
-	public IGenericField<?>[] internalFields(){
+	public IGenericField<?>[] copyFields(){
 		int len = fields.length;
 		IGenericField<?>[] ret = new IGenericField<?>[len];
 		System.arraycopy(fields, 0, ret, 0, len);
