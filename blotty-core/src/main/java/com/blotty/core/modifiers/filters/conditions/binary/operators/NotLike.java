@@ -55,6 +55,8 @@ public class NotLike extends IBinaryOperator {
 	@Override
 	public PredicateEstimate binaryPreCheck(ColumnStatistics stats,IGenericField<?> v) {
 		if (stats==null) return PredicateEstimate.cannotEvaluate();
+		if (stats.getNotNullValues()==0) return PredicateEstimate.alwaysFalse();
+		
 		return PredicateEstimate.passed(1.0);
 	}
 	

@@ -22,6 +22,8 @@ public class In extends ICollectionOperator {
 		if (stats == null) {
 			return PredicateEstimate.cannotEvaluate();
 		}
+		if (stats.getNotNullValues()==0) return PredicateEstimate.alwaysFalse();
+		
 		boolean checkMin = !stats.isDirtyMin() && stats.getMinValue() != null;
 		boolean checkMax = !stats.isDirtyMax() && stats.getMaxValue() != null;
 		if (!checkMin && !checkMax) {

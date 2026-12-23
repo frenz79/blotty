@@ -53,6 +53,8 @@ public class Like extends IBinaryOperator {
 	@Override
 	public PredicateEstimate binaryPreCheck(ColumnStatistics stats,IGenericField<?> v) {
 		if (stats==null) return PredicateEstimate.cannotEvaluate();
+		if (stats.getNotNullValues()==0) return PredicateEstimate.alwaysFalse();
+		
 		// TODO: could be better evaluated, for example LIKE 'SOMEVALUE%' should count all keys
 		// having lenght>SOMEVALUE.len		
 		return PredicateEstimate.passed(stats.getNotNullRatio());

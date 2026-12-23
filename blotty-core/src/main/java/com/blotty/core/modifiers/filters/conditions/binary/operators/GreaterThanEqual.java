@@ -35,12 +35,17 @@ public class GreaterThanEqual extends IBinaryOperator {
 	@Override
 	public PredicateEstimate binaryPreCheck(ColumnStatistics stats,IGenericField<?> v) {
 		if (stats==null || v.isNull() || !v.isNumeric()) return PredicateEstimate.cannotEvaluate();
+		if (stats.getNotNullValues()==0) return PredicateEstimate.alwaysFalse();
+		
 		if (!stats.isDirtyMax() && v.compareGeneric(stats.getMaxValue())>0) {
 			return PredicateEstimate.alwaysFalse();
 		}
 		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<=0) {
-			return PredicateEstimate.alwaysTrue();
+			return stats.getNullValues()==0
+					?PredicateEstimate.alwaysTrue()
+					:PredicateEstimate.passed(stats.getNotNullRatio());
 		}
+		
 		double ratio = 1.0;
 		if (!stats.isDirtyMin() && !stats.isDirtyMax()) {
 			BigDecimal bdMaxStats = stats.getMaxValue().asBigDecimal();
@@ -49,7 +54,7 @@ public class GreaterThanEqual extends IBinaryOperator {
 			if (span.signum()>0) {
 				// Avoid NPE
 				ratio = bdMaxStats.subtract(v.asBigDecimal())
-					.divide(span, 6, RoundingMode.HALF_UP)
+					.divide(span, 8, RoundingMode.HALF_UP)
 					.doubleValue();
 			}
 		}
