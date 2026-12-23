@@ -15,6 +15,7 @@ import java.util.Objects;
 
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
+import com.blotty.core.commons.AsbtractBuilder;
 import com.blotty.core.commons.exceptions.RowsModelException;
 import com.blotty.core.commons.exceptions.RowsTypeException;
 import com.blotty.core.types.IGenericField;
@@ -149,7 +150,7 @@ public class Row {
 		return new Builder(colModel);
 	}
 	
-	public static class Builder {
+	public static class Builder extends AsbtractBuilder<Row> {
 		private final Row row;
 		private final ColumnsModel colModel;
 		

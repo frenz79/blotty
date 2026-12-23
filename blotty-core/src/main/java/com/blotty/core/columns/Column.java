@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.blotty.core.commons.AsbtractBuilder;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.functions.FunctionHandler;
 import com.blotty.core.types.FieldType;
@@ -172,7 +173,7 @@ public final class Column {
 		return new Builder(colName, false);
 	}
 	
-	public static class Builder {
+	public static class Builder extends AsbtractBuilder<Column> {
 		private final Column col;
 		
 		public Builder(String colName, boolean isKey ) throws ColumnsModelException {
@@ -212,6 +213,8 @@ public final class Column {
 			return this;
 		}
 		
+		// Used in very specific cases like model reloading
+		// from disk
 		public Builder id(int id) {
 			this.col.setId(id);
 			return this;

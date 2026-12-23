@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.blotty.core.commons.AsbtractBuilder;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
 
 public class ColumnsModel {
@@ -49,7 +50,7 @@ public class ColumnsModel {
 		return new Builder();
 	}
 	
-	public static class Builder {
+	public static class Builder extends AsbtractBuilder<ColumnsModel> {
 
 		private int colIdGen = 0;
 		
