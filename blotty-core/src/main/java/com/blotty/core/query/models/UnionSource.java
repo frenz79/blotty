@@ -21,7 +21,12 @@ public final class UnionSource extends BinarySource {
 
 	@Override
 	public void apply(IConsumer<Row> consumer) throws RowsModelException, FilterExpressionException {
-		if (getLeft() instanceof EmptySource && getRight() instanceof EmptySource ) {
+		if ( getLeft() instanceof EmptySource) {
+			getRight().apply(consumer);
+			return;
+		}
+		if ( getRight() instanceof EmptySource ) {
+			getLeft().apply(consumer);
 			return;
 		}
 		
