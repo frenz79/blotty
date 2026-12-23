@@ -85,12 +85,9 @@ public class FunctionHandler {
 		if (initialized) {
 			if (scheduledFuture!=null && !scheduledFuture.isCancelled()) {
 				scheduledFuture.cancel(true);
+				scheduledFuture = null;
 			}
 		}
-		this.computeStrategy = null;
-		this.memoizable = true;
-		this.initialized = false;
-		this.forceExecute = false;
 	}
 	
 	public FunctionHandler initialize( ColumnsModel colsModel ) throws ColumnsModelException {
@@ -141,42 +138,45 @@ public class FunctionHandler {
 
 	// Called by PERIODIC task
 	ComputeResult internalCompute( AbstractDataModel dataModel, Row row ) throws RowsTypeException {
-		ComputeResult cmpResult = doCompute(row);
-		if (!cmpResult.result()) {
-			if (registry!=null) {
-				registry.traceError(cmpResult);
-			} else {
-				// TODO: log error!
+		dataModel.lock(true);
+		try {
+			ComputeResult cmpResult = doCompute(row);
+			if (!cmpResult.result()) {
+				if (registry!=null) {
+					registry.traceError(cmpResult);
+				} else {
+					// TODO: log error!
+				}
+				return cmpResult;
 			}
-		} else {
 			try {
 				IGenericField<?> value = cmpResult.value();
-				
+
 				if ( value==null ) {
 					throw new IllegalArgumentException(
-						"Function:%s returned NULL value".formatted(funcId));
+							"Function:%s returned NULL value".formatted(funcId));
 				} 
 				if ( value.getType()!= targetColumn.getType() ) {
 					throw new IllegalArgumentException(
-						"Function:%s returned type:%s instead of the correct type:%s"
+							"Function:%s returned type:%s instead of the correct type:%s"
 							.formatted(funcId, 
 									String.valueOf(value.getType()), 
 									String.valueOf(targetColumn.getType())));
 				} else {
-					dataModel.lock(true);
-					try {
-						row.set(targetColumn, value);
-					} finally {
-						dataModel.unLock(true);
-					}
+					row.set(targetColumn, value);
 				}
 			} catch (Exception ex) {
+				ComputeResult err = ComputeResult.error(ex);
 				if (!cmpResult.result() && registry!=null) {
-					registry.traceError(ComputeResult.error(ex));
+					registry.traceError(err);
 				}
+				return err;
 			}
+
+			return cmpResult;
+		} finally {
+			dataModel.unLock(true);
 		}
-		return cmpResult;
 	}
 	
 	private final ComputeResult doCompute( Row row ) {
@@ -215,7 +215,7 @@ public class FunctionHandler {
 
 	// Used only in very specific occasion: CSVExporter
 	public BitSet getComputeDepSet() {
-		return computeDepSet;
+		return computeDepSet==null?null:(BitSet)computeDepSet.clone();
 	}
 
 	public static Builder newBuilder(String funcId, ComputeFunc<IGenericField<?>> f) {

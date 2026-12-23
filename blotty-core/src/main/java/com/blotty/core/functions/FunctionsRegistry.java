@@ -77,7 +77,8 @@ public class FunctionsRegistry {
 				} catch (Exception e) {
 					traceError(ComputeResult.error(e));
 				} 								
-			}, DEFAULT_INITIAL_DELAY_SEC, fa.getDuration().getNano(), TimeUnit.NANOSECONDS);
+			}, TimeUnit.SECONDS.toNanos(DEFAULT_INITIAL_DELAY_SEC), 
+			   fa.getDuration().getNano(), TimeUnit.NANOSECONDS);
 			fa.setScheduledFuture(fut);
 		}
 		return fa;
