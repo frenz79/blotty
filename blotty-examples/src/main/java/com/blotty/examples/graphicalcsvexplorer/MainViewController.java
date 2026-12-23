@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
 import java.io.Reader;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.csv.CSVFormat;
@@ -56,7 +57,7 @@ public class MainViewController {
 				}
 				
 				colModel = colModelBuilder.build();
-				dataModel = new DataModel( new InMemoryRowsModel(colModel), new QueryPlannerV2() );
+				dataModel = new DataModel( new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor() );
 				// 1Million benchmark
 				// dataModel.addIndex( new HashIndex(colModel.getColumn("city")));
 				view.setTableColumns( colModel );

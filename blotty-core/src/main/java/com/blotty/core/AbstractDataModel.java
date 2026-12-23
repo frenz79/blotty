@@ -31,7 +31,7 @@ import com.blotty.core.rows.Row;
 import com.blotty.core.rows.Row.RowChange;
 import com.blotty.core.types.IGenericField;
 
-public abstract class AbstractDataModel {
+public abstract class AbstractDataModel implements IRowsProvider {
 
 	private final String id;
 	private final ColumnsModel columnsModel;
@@ -205,6 +205,7 @@ public abstract class AbstractDataModel {
 		return rowsModel.getRowsCount();
 	}
 
+	@Override
 	public void stream( IConsumer<Row> c ) throws RowsModelException, FilterExpressionException {
 		rowsModel.stream(c);
 	}

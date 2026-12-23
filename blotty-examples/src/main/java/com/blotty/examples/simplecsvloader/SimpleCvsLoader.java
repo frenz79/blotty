@@ -2,6 +2,7 @@ package com.blotty.examples.simplecsvloader;
 
 import java.io.FileReader;
 import java.io.Reader;
+import java.util.concurrent.Executors;
 
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVRecord;
@@ -36,7 +37,7 @@ public class SimpleCvsLoader {
 				.add(Column.newBuilder("Number of employees").type(FieldType.INTEGER_TYPE))				
 				.build();
 		
-		DataModel dataModel = new DataModel( new InMemoryRowsModel(colModel), new QueryPlannerV2() );
+		DataModel dataModel = new DataModel( new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor() );
 		
 		Reader in = new FileReader("src/test/resources/organizations-10000.csv");
 		Iterable<CSVRecord> records = CSVFormat.DEFAULT.parse(in);

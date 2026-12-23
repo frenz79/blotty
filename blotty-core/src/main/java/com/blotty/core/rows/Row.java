@@ -9,6 +9,7 @@
 package com.blotty.core.rows;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
 
@@ -84,6 +85,13 @@ public class Row {
 	
 	public IGenericField<?> getField( Column c ) {
 		return c.isKey()?key:fields[c.getId()-1];
+	}
+	
+	public IGenericField<?>[] internalFields(){
+		int len = fields.length;
+		IGenericField<?>[] ret = new IGenericField<?>[len];
+		System.arraycopy(fields, 0, ret, 0, len);
+		return ret;
 	}
 	
 	public RowChange upd(Row row, boolean trackChanges ) throws RowsModelException {

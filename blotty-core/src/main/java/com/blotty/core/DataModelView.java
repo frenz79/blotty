@@ -36,7 +36,7 @@ import com.blotty.core.types.IGenericField;
  * - ordering
  * - visibility based on filtering 
  */
-public class DataModelView implements IListener<AbstractRowEvent> {
+public class DataModelView implements IRowsProvider, IListener<AbstractRowEvent> {
 
 	private final QueryDefinition queryDef;
 	private final DataModel parentDataModel;
@@ -77,6 +77,7 @@ public class DataModelView implements IListener<AbstractRowEvent> {
 	
 	// non atomic rows streaming:
 	// no locks here, parent can modify rows while the are consumed for best efficiency
+	@Override
 	public void stream( IConsumer<Row> c ) throws RowsModelException, FilterExpressionException {
 		if (!queryDef.hasLimit()) {
 			rowsModel.stream(c);

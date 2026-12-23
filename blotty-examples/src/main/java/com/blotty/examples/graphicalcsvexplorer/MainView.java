@@ -33,7 +33,7 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
 
-import com.blotty.core.AbstractDataModel;
+import com.blotty.core.IRowsProvider;
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.IConsumer;
@@ -230,7 +230,7 @@ public class MainView extends JFrame {
 		});
 	}
 
-	public void setTableData( final AbstractDataModel dataModel) {
+	public void setTableData( final IRowsProvider dataModel) {
 		SwingUtilities.invokeLater(new Runnable() {
 			@Override
 			public void run() {
@@ -242,7 +242,7 @@ public class MainView extends JFrame {
 
 						@Override
 						public boolean stream(Row row) throws RowsModelException {
-							model.addRow( row.getFields());
+							model.addRow( row.internalFields() );
 							return true;
 						}            			
 					});
@@ -253,4 +253,5 @@ public class MainView extends JFrame {
 			}
 		});		
 	}
+
 }
