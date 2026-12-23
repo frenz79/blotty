@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ScheduledFuture;
 
+import com.blotty.core.AbstractDataModel;
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
@@ -70,7 +71,7 @@ public class FunctionHandler {
 	private Duration duration;
 
 	public FunctionHandler(String funcId, ComputeFunc<IGenericField<?>> f) {
-		this.funcId = funcId;
+		this.funcId = Objects.requireNonNull(funcId);
 		this.computeFunc = f;
 		this.execMetrics = new FunctionExecMetrics();
 		// Default values
@@ -86,6 +87,10 @@ public class FunctionHandler {
 				scheduledFuture.cancel(true);
 			}
 		}
+		this.computeStrategy = null;
+		this.memoizable = true;
+		this.initialized = false;
+		this.forceExecute = false;
 	}
 	
 	public FunctionHandler initialize( ColumnsModel colsModel ) throws ColumnsModelException {
@@ -124,18 +129,18 @@ public class FunctionHandler {
 				|| (computeStrategy==ComputeStrategy.ON_DEP_CHANGE && dependencyChanged(changes));
 	}
 
-	public ComputeResult compute( Row row,	RowChange changes ) throws RowsTypeException {
+	public ComputeResult compute( AbstractDataModel dataModel, Row row,	RowChange changes ) throws RowsTypeException {
 		if (!initialized) {
 			throw new IllegalArgumentException("Function not initialized");
 		}
 		if (toBeComputed(changes)) {
-			return internalCompute(row);
+			return internalCompute(dataModel, row);
 		}
 		return COMPUTE_RESULT_NOOP;			
 	}
 
 	// Called by PERIODIC task
-	ComputeResult internalCompute( Row row ) throws RowsTypeException {
+	ComputeResult internalCompute( AbstractDataModel dataModel, Row row ) throws RowsTypeException {
 		ComputeResult cmpResult = doCompute(row);
 		if (!cmpResult.result()) {
 			if (registry!=null) {
@@ -144,18 +149,32 @@ public class FunctionHandler {
 				// TODO: log error!
 			}
 		} else {
-			if ( cmpResult.value()==null ) {
-				throw new IllegalArgumentException("Function:%s returned NULL value");
-			} 
-			if ( cmpResult.value().getType()!= targetColumn.getType() ) {
-				throw new IllegalArgumentException("Function:%s returned type:%s instead of the correct type:%s"
-					.formatted(funcId, String.valueOf(cmpResult.value().getType()), String.valueOf(targetColumn.getType())));
-			} else {
-				IGenericField<?> ret = cmpResult.value();
-				if (ret!=null) {
-					row.set(targetColumn, ret);
+			try {
+				IGenericField<?> value = cmpResult.value();
+				
+				if ( value==null ) {
+					throw new IllegalArgumentException(
+						"Function:%s returned NULL value".formatted(funcId));
+				} 
+				if ( value.getType()!= targetColumn.getType() ) {
+					throw new IllegalArgumentException(
+						"Function:%s returned type:%s instead of the correct type:%s"
+							.formatted(funcId, 
+									String.valueOf(value.getType()), 
+									String.valueOf(targetColumn.getType())));
+				} else {
+					dataModel.lock(true);
+					try {
+						row.set(targetColumn, value);
+					} finally {
+						dataModel.unLock(true);
+					}
 				}
-			}			
+			} catch (Exception ex) {
+				if (!cmpResult.result() && registry!=null) {
+					registry.traceError(ComputeResult.error(ex));
+				}
+			}
 		}
 		return cmpResult;
 	}
@@ -194,6 +213,7 @@ public class FunctionHandler {
 		return memoizable;
 	}
 
+	// Used only in very specific occasion: CSVExporter
 	public BitSet getComputeDepSet() {
 		return computeDepSet;
 	}
@@ -223,6 +243,9 @@ public class FunctionHandler {
 		}
 
 		public Builder periodic( Duration d ) {
+			if (d==null || d.isNegative() || d.isZero() )
+				throw new IllegalArgumentException("Invalid duration value");
+			
 			setRecompute( ComputeStrategy.PERIODIC );
 			this.fa.duration = d;
 			return this;				

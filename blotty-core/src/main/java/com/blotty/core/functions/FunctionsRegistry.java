@@ -12,7 +12,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
-import com.blotty.core.AbstractRowsModel;
+import com.blotty.core.AbstractDataModel;
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.CircularRingBuffer;
@@ -27,15 +27,14 @@ public class FunctionsRegistry {
 	
 	private final Map<String,FunctionHandler> functions = new HashMap<>();
 	private final ScheduledExecutorService scheduler;
-	private final AbstractRowsModel rowsModel;
+	private final AbstractDataModel dataModel;
 	private boolean initialized = false;
 	private final CircularRingBuffer<ComputeResult> computeErrorsQueue;
 	
-	public FunctionsRegistry(ScheduledExecutorService scheduler, AbstractRowsModel rowsModel) {
+	public FunctionsRegistry(ScheduledExecutorService scheduler, AbstractDataModel dataModel) {
 		super();
-		this.rowsModel = rowsModel;
+		this.dataModel = dataModel;
 		this.scheduler = scheduler;
-		// TODO: make it parametric
 		this.computeErrorsQueue = new CircularRingBuffer<>(1024);
 	}
 	
@@ -44,13 +43,14 @@ public class FunctionsRegistry {
 			throw new IllegalArgumentException("Function already initialized");
 		}
 		for (Column col: colsModel.getComputedColumns()) {
-			registerFunc(col.getComputeFunction().initialize(colsModel));
+			FunctionHandler fa = col.getComputeFunction().initialize(colsModel);
+			registerFuncAndStartPeriodic(fa);
 		}
 		this.initialized = true;
 		return this;
 	}
 	
-	private FunctionHandler registerFunc(FunctionHandler fa) {
+	private FunctionHandler registerFuncAndStartPeriodic(FunctionHandler fa) {
 		if (this.functions.containsKey(fa.getFuncId())) {
 			throw new IllegalArgumentException("Function named:%s has already been registered, names must be unique.".formatted(fa.getFuncId()));
 		}
@@ -59,15 +59,16 @@ public class FunctionsRegistry {
 		}
 		
 		this.functions.put(fa.getFuncId(), fa);
+		fa.setRegistry(this);
 		
 		if (fa.getComputeStrategy()==ComputeStrategy.PERIODIC) {
 			ScheduledFuture<?> fut = scheduler.scheduleAtFixedRate(() -> {	
 				try {
-					rowsModel.stream( row -> {
+					dataModel.stream( row -> {
 						// Row has mutable fields that are changed directly from compute() func
 						// Errors are traced into registry
 						try {
-							fa.internalCompute(row);
+							fa.internalCompute(dataModel, row);
 						} catch (RowsTypeException e) {
 							traceError(ComputeResult.error(e));
 						}
@@ -76,11 +77,9 @@ public class FunctionsRegistry {
 				} catch (Exception e) {
 					traceError(ComputeResult.error(e));
 				} 								
-			}, DEFAULT_INITIAL_DELAY_SEC, fa.getDuration().getSeconds(), TimeUnit.SECONDS);
+			}, DEFAULT_INITIAL_DELAY_SEC, fa.getDuration().getNano(), TimeUnit.NANOSECONDS);
 			fa.setScheduledFuture(fut);
 		}
-		
-		fa.setRegistry(this);
 		return fa;
 	}
 	
@@ -88,7 +87,7 @@ public class FunctionsRegistry {
 		return !functions.isEmpty();
 	}
 	
-	void traceError(ComputeResult ret) {
+	synchronized void traceError(ComputeResult ret) {
 		computeErrorsQueue.add(ret);
 	}
 
@@ -96,7 +95,7 @@ public class FunctionsRegistry {
 		return this.functions.get(name);
 	}
 	
-	public List<ComputeResult> getLastComputeErrors(){
+	public synchronized List<ComputeResult> getLastComputeErrors(){
 		return computeErrorsQueue.toList();
 	}
 
@@ -107,7 +106,6 @@ public class FunctionsRegistry {
 		functions.clear();
 		
 		computeErrorsQueue.close();
-		rowsModel.close();
 		this.initialized = false;
 	}
 }

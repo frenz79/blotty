@@ -51,7 +51,7 @@ public abstract class AbstractDataModel implements IRowsProvider {
 		this.wLock = lock.writeLock();
 
 		// Build and initialize..
-		this.functionsRegistry = new FunctionsRegistry(scheduler, rowsModel)		
+		this.functionsRegistry = new FunctionsRegistry(scheduler, this)		
 				.initialize(columnsModel);
 	}
 
@@ -113,7 +113,7 @@ public abstract class AbstractDataModel implements IRowsProvider {
 					col.getStatistics().add(r.getField(col));
 				}
 				if (col.isComputable()) {
-					col.getComputeFunction().compute(r, rw);
+					col.getComputeFunction().compute(this, r, rw);
 				}
 			}
 		}
@@ -151,7 +151,7 @@ public abstract class AbstractDataModel implements IRowsProvider {
 			for ( Column computedCol : columnsModel.getComputedColumns() ) {
 				// Row has mutable fields that are changed directly from compute() func
 				// Errors are traced into registry
-				computedCol.getComputeFunction().compute(storedRow, changes);
+				computedCol.getComputeFunction().compute(this, storedRow, changes);
 			}
 		}	
 
