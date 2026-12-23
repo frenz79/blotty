@@ -7,6 +7,7 @@ package com.blotty.core.query.models;
 import java.util.HashSet;
 import java.util.Set;
 
+import com.blotty.core.commons.BlottyMath;
 import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
@@ -20,14 +21,13 @@ public final class UnionSource extends BinarySource {
 
 	@Override
 	public void apply(IConsumer<Row> consumer) throws RowsModelException, FilterExpressionException {
+		if (getLeft() instanceof EmptySource && getRight() instanceof EmptySource ) {
+			return;
+		}
+		
 		int lCardinality = getLeft().estimatedCardinality();
 		int rCardinality = getRight().estimatedCardinality();
 		
-		// Edge cases
-		if (lCardinality==0 && rCardinality==0) {
-			// Nothing to do..all sides are empty!
-			return;
-		}
 		if (lCardinality==0 || rCardinality==0) {
 			IConsumer<Row> tmpConsumer = new IConsumer<Row>() {
 				@Override
@@ -52,13 +52,17 @@ public final class UnionSource extends BinarySource {
 		initSize += rCardinality;
 		if (initSize==Integer.MAX_VALUE || initSize<0) {
 			initSize = 0;
-		}			
-		Set<Row> unionSet = new HashSet<>(lCardinality+rCardinality);
+		}	
+		
+		// Row hashcode depends from key that is immutable
+		Set<Row> unionSet = new HashSet<>(BlottyMath.clamp(initSize, 1024, 8192));
 		
 		IConsumer<Row> tmpConsumer = new IConsumer<Row>() {
 			@Override
 			public boolean stream(Row item) throws RowsModelException, FilterExpressionException {
-				unionSet.add(item);
+				if (!unionSet.add(item)) {
+					return false;
+				}
 				return true;
 			}
 		};
@@ -66,7 +70,9 @@ public final class UnionSource extends BinarySource {
 		getRight().apply( tmpConsumer );
 		
 		for ( Row r : unionSet) {
-			consumer.stream(r);
+			if (!consumer.stream(r)) {
+				break;
+			}
 		}
 	}
 

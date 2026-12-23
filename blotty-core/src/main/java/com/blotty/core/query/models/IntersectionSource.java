@@ -26,13 +26,12 @@ public final class IntersectionSource extends BinarySource {
 	 **/
 	@Override
 	public void apply(IConsumer<Row> consumer) throws RowsModelException, FilterExpressionException {
-		int lCardinality = getLeft().estimatedCardinality();
-		int rCardinality = getRight().estimatedCardinality();
-		
-		if (lCardinality==0 || rCardinality==0) {
-			// Nothing to do..one side is empty!
+		if (getLeft() instanceof EmptySource || getRight() instanceof EmptySource ) {
 			return;
 		}
+		
+		int lCardinality = getLeft().estimatedCardinality();
+		int rCardinality = getRight().estimatedCardinality();
 		
 		// Choose as first the smaller one
 		QuerySource first = getLeft();
