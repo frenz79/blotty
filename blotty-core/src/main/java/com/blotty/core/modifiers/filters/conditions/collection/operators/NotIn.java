@@ -20,14 +20,27 @@ public class NotIn extends ICollectionOperator {
 		if (stats == null) return PredicateEstimate.cannotEvaluate();
 		if (stats.getNotNullValues()==0) return PredicateEstimate.alwaysFalse();
 		
+		//SQL-Like: a NULL param prevents any check
+		/*
+		for (IGenericField<?> item : v) {
+			if (item == null || item.isNull()) {
+				return PredicateEstimate.alwaysFalse();
+			}
+		}*/
+		
+		double notNullRatio = stats.getNotNullRatio();
 		PredicateEstimate estimated = In.build().collectionPreCheck(stats, v);
+		
 		switch (estimated.result()) {
 		case ALWAYS_FALSE:
-			return PredicateEstimate.alwaysTrue();
+			return stats.getNullValues()==0
+				? PredicateEstimate.alwaysTrue()
+				: PredicateEstimate.passed(notNullRatio);
 		case ALWAYS_TRUE:
 			return PredicateEstimate.alwaysFalse();
 		case PASSED:
-			return PredicateEstimate.passed(1.0 - estimated.selectivity());
+			return PredicateEstimate.passed(
+				Math.max(0.0, notNullRatio - estimated.selectivity()));
 		case CANNOT_EVALUATE:
 		default:
 			return PredicateEstimate.cannotEvaluate();

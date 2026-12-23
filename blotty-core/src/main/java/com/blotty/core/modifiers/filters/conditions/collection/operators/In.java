@@ -27,12 +27,9 @@ public class In extends ICollectionOperator {
 		}
 
 		for (IGenericField<?> item : v) {
-			if (item == null || item.isNull()) {
-				if (stats.getNullValues() > 0) {
-					return PredicateEstimate.cannotEvaluate();
-				}
-				continue;
-			}
+		//	if (item == null || item.isNull()) {
+		//		continue;
+		//	}
 			boolean aboveMin = !checkMin || item.compareGeneric(stats.getMinValue()) >= 0;
 			boolean belowMax = !checkMax || item.compareGeneric(stats.getMaxValue()) <= 0;
 			if (aboveMin && belowMax) {

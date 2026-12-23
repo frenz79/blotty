@@ -79,6 +79,9 @@ public class CollectionCondition implements IFilterCondition {
 	public boolean apply(Row row) throws FilterExpressionException {
 	    IGenericField<?> baseField = base.isConst() ? base.getConst() : row.getField(base.getColumn());
 	    // Fast check
+	    if (baseField.isNull()) {
+	    	return false;
+	    }
 	    if (paramsConst.contains(baseField)) {
 	    	return (operator instanceof In)?true:false;
 	    } else if (!hasParametricParams()) {
