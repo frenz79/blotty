@@ -15,7 +15,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.blotty.core.commons.AsbtractBuilder;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
 
 public class ColumnsModel {
@@ -50,8 +49,8 @@ public class ColumnsModel {
 		return new Builder();
 	}
 	
-	public static class Builder extends AsbtractBuilder<ColumnsModel> {
-
+	public static class Builder {
+		private boolean built = false;
 		private int colIdGen = 0;
 		
 		private int genColId() {
@@ -99,6 +98,9 @@ public class ColumnsModel {
 		}
 				
 		public ColumnsModel build() throws ColumnsModelException{
+			if (built)
+				throw new ColumnsModelException("Builder already consumed");
+			
 			if ( model.key==null ) {
 				throw new ColumnsModelException(String.format("No key defined"));
 			}
@@ -111,6 +113,7 @@ public class ColumnsModel {
 			model.columnsId = columns.toArray(new Column[0]);
 			// Make it immutable
 			model.computedColumns = Collections.unmodifiableList(model.computedColumns);
+			built = true;
 			return model;
 		}
 	}

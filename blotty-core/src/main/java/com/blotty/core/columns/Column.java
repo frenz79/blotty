@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
-import com.blotty.core.commons.AsbtractBuilder;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.functions.FunctionHandler;
 import com.blotty.core.types.FieldType;
@@ -173,8 +172,9 @@ public final class Column {
 		return new Builder(colName, false);
 	}
 	
-	public static class Builder extends AsbtractBuilder<Column> {
+	public static class Builder {
 		private final Column col;
+		private boolean built = false;
 		
 		public Builder(String colName, boolean isKey ) throws ColumnsModelException {
 			if (colName==null || colName.isEmpty()) {
@@ -239,6 +239,8 @@ public final class Column {
 		}
 		
 		public Column build() throws ColumnsModelException {
+			if (built)
+				throw new ColumnsModelException("Builder already consumed");
 			if (col.isComputable() && (col.isEnabledStats() || col.isCacheable())) {
 				throw new ColumnsModelException("Computable columns cannot be cacheable nor have stats");
 			}
@@ -252,6 +254,7 @@ public final class Column {
 			if (col.cacheable) {
 				this.col.valuesCache = new ConcurrentHashMap<>();
 			}
+			built  = true;
 			return col.setImmutable();
 		}
 	}
