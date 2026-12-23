@@ -35,6 +35,7 @@ public final class Column {
 	
 	// Only for computable columns
 	private FunctionHandler computeFunc;
+	private boolean immutable = false;
 	
 	public Column( String n, boolean isKey ){
 		this.name = n;
@@ -46,7 +47,34 @@ public final class Column {
 	}
 
 	public void setId(int id) {
+		if (immutable && this.id>=0 && id!=this.id)
+			throw new IllegalArgumentException("Colum id cannot be modified");
 		this.id = id;
+	}
+	
+	public void setType(FieldType type) {
+		if (immutable)
+			throw new IllegalArgumentException("Colum type cannot be modified");
+		this.type = type;
+	}
+
+	public void setCacheable(boolean cacheable) {
+		if (immutable)
+			throw new IllegalArgumentException("Colum cacheable cannot be modified");
+		this.cacheable = cacheable;
+	}
+	
+	public void setEnabledStats(boolean enabledStats) {
+		if (immutable)
+			throw new IllegalArgumentException("Colum stats flag cannot be modified");
+		this.enabledStats = enabledStats;
+	}
+	
+	public void setProperty( String k, Object v ) {
+		if (properties==null) {
+			properties=new HashMap<>();
+		}
+		properties.put(k, v);
 	}
 
 	public String getName() {
@@ -59,10 +87,6 @@ public final class Column {
 
 	public Object getProperty( String k ) {
 		return (properties==null)?null:properties.get(k);
-	}
-
-	public void setProperty( String k, Object v ) {
-		properties.put(k, v);
 	}
 
 	public FieldType getType() {
@@ -123,14 +147,6 @@ public final class Column {
 	public Map<String, Object> getProperties() {
 		return properties;
 	}
-
-	public void setType(FieldType type) {
-		this.type = type;
-	}
-
-	public void setCacheable(boolean cacheable) {
-		this.cacheable = cacheable;
-	}
 	
 	public ColumnStatistics getStatistics() {
 		return statistics;
@@ -147,23 +163,22 @@ public final class Column {
 	public FunctionHandler getComputeFunction() {
 		return computeFunc;
 	}	
-
-	public void setEnabledStats(boolean enabledStats) {
-		this.enabledStats = enabledStats;
-	}
 		
-	public static Builder newBuilder(String colName, boolean isKey) {
+	public static Builder newBuilder(String colName, boolean isKey) throws ColumnsModelException {
 		return new Builder(colName, isKey);
 	}
 	
-	public static Builder newBuilder(String colName) {
+	public static Builder newBuilder(String colName) throws ColumnsModelException {
 		return new Builder(colName, false);
 	}
 	
 	public static class Builder {
 		private final Column col;
 		
-		public Builder(String colName, boolean isKey ) {
+		public Builder(String colName, boolean isKey ) throws ColumnsModelException {
+			if (colName==null || colName.isEmpty()) {
+				throw new ColumnsModelException("Column name cannot be empty");
+			}
 			this.col = new Column(colName, isKey);
 		}
 		
@@ -224,13 +239,17 @@ public final class Column {
 			if (col.isComputable() && (col.isEnabledStats() || col.isCacheable())) {
 				throw new ColumnsModelException("Computable columns cannot be cacheable nor have stats");
 			}
+			if (col.type==null) {
+				throw new ColumnsModelException("Column type not set");
+			}
+			
 			if (col.enabledStats) {
 				this.col.statistics = new ColumnStatistics(col.type);
 			}
 			if (col.cacheable) {
 				this.col.valuesCache = new ConcurrentHashMap<>();
 			}
-			return col;
+			return col.setImmutable();
 		}
 	}
 
@@ -240,7 +259,12 @@ public final class Column {
 			&& this.isComputable()==o.isComputable()
 			&& this.getId()==o.getId()
 			&& this.getType()==o.getType()
-			&& Objects.equals( this.getName(), o.getName())
-			&& Objects.equals( this.getComputeFunction(), o.getComputeFunction());
+			&& Objects.equals(this.getName(), o.getName())
+			&& Objects.equals(this.getComputeFunction(), o.getComputeFunction());
+	}
+
+	public Column setImmutable() {
+		this.immutable  = true;
+		return this;
 	}
 }

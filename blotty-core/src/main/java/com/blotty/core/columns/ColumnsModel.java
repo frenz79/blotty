@@ -18,10 +18,13 @@ import com.blotty.core.commons.exceptions.ColumnsModelException;
 
 public class ColumnsModel {
 
+	public static final int RESERVED_PK_COLUMN_ID = 0;
+	
 	private final Map<String,Column> columns = new HashMap<>(64);
 	private Column[] columnsId;
 	private Column key;
 	private final List<Column> computedColumns = new ArrayList<>();
+	private boolean immutable = false;
 	
 	private ColumnsModel(){
 	}
@@ -47,6 +50,12 @@ public class ColumnsModel {
 	}
 	
 	public static class Builder {
+
+		private int colIdGen = 0;
+		
+		private synchronized int genColId() {
+			return ++colIdGen;
+		}
 		
 		private final ColumnsModel model;
 		private final List<Column> columns = new ArrayList<>();
@@ -63,7 +72,16 @@ public class ColumnsModel {
 			if ( model.columns.containsKey(col.getName())) {
 				throw new ColumnsModelException(String.format("Duplicated column name:%s", col.getName()));
 			}
-			col.setId(model.columns.size());
+			if (col.isKey()) {
+				col.setId(RESERVED_PK_COLUMN_ID);
+			} else {			
+				if (model.key==null) {
+					throw new ColumnsModelException(String.format("Cannot add columns if key is not defined"));
+				}
+				
+				col.setId(genColId());
+			}
+			
 			model.columns.put(col.getName(), col);
 			columns.add(col.getId(), col);
 			
@@ -75,8 +93,7 @@ public class ColumnsModel {
 			}
 			if ( col.isComputable() ) {
 				model.computedColumns.add(col);
-			}
-			
+			}		
 			return this;
 		}
 				
@@ -86,7 +103,7 @@ public class ColumnsModel {
 			}
 			
 			model.columnsId = columns.toArray(new Column[0]);					
-			return model;
+			return model.setImmutable();
 		}
 	}
 
@@ -121,5 +138,10 @@ public class ColumnsModel {
 		columnsId = null;
 		key = null;
 		computedColumns.clear();
+	}
+	
+	public ColumnsModel setImmutable() {
+		this.immutable  = true;
+		return this;
 	}
 }

@@ -9,9 +9,9 @@
 package com.blotty.core.rows;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
+import java.util.Objects;
 
 import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
@@ -42,8 +42,9 @@ public class Row {
 	}
 
 	Row( IGenericField<?> key, IGenericField<?>[] fields ) {
-		this.key = key;
-		this.fields = fields;
+		this.key = Objects.requireNonNull(key);
+		this.fields = Objects.requireNonNull(fields);
+		this.hashCode = key.hashCode();
 	}
 	
 	public static record RowChange(
@@ -80,7 +81,7 @@ public class Row {
 	}
 	
 	public IGenericField<?> getField( int id ) {
-		return (id==0)?key:fields[id-1];
+		return (id==ColumnsModel.RESERVED_PK_COLUMN_ID)?key:fields[id-1];
 	}
 	
 	public IGenericField<?> getField( Column c ) {

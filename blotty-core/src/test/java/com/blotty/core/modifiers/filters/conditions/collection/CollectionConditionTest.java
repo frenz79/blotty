@@ -78,7 +78,7 @@ class CollectionConditionTest {
 
 		assertFalse(notIn.apply(rMatch));
 		assertTrue(notIn.apply(rNoMatch));
-		assertTrue(notIn.apply(rNull));
+		assertFalse(notIn.apply(rNull));
 	}
 
 	@Test

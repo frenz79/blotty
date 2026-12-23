@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import com.blotty.core.functions.ComputeFunc;
 import com.blotty.core.functions.FunctionHandler;
 import com.blotty.core.rows.Row;
+import com.blotty.core.types.FieldType;
 import com.blotty.core.types.IGenericField;
 import com.blotty.core.types.impl.DoubleField;
 
@@ -33,6 +34,7 @@ public class ColumnTest {
 		.build();
 		
 		Column col  = Column.newBuilder("MID_PRICE")
+		.type(FieldType.DOUBLE_TYPE)
 		.computable(fa)
 		.build();
 		

@@ -56,8 +56,8 @@ public class CSVImporter implements Importer {
 		}
 
 		Column.Builder col = Column.newBuilder( 
-				pairsMap.get(COL_COMMENT_NAME), Boolean.valueOf(pairsMap.get(COL_COMMENT_KEY))
-				);
+			pairsMap.get(COL_COMMENT_NAME), Boolean.valueOf(pairsMap.get(COL_COMMENT_KEY))
+		);
 		col.id(Integer.valueOf(pairsMap.get(COL_COMMENT_ID)));
 		col.type(FieldType.valueOf(pairsMap.get(COL_COMMENT_TYPE)));
 		col.enableStats(Boolean.valueOf(pairsMap.get(COL_COMMENT_STATS)));
