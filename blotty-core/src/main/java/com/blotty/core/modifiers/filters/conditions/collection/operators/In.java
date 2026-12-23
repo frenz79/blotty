@@ -16,12 +16,8 @@ public class In extends ICollectionOperator {
 	
 	@Override
 	public PredicateEstimate collectionPreCheck(ColumnStatistics stats, IGenericField<?>... v) {
-		if (v == null || v.length == 0) {
-			return PredicateEstimate.alwaysFalse();
-		}
-		if (stats == null) {
-			return PredicateEstimate.cannotEvaluate();
-		}
+		if (v == null || v.length == 0)	return PredicateEstimate.alwaysFalse();
+		if (stats == null) return PredicateEstimate.cannotEvaluate();
 		if (stats.getNotNullValues()==0) return PredicateEstimate.alwaysFalse();
 		
 		boolean checkMin = !stats.isDirtyMin() && stats.getMinValue() != null;

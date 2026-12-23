@@ -57,7 +57,7 @@ public class NotLike extends IBinaryOperator {
 		if (stats==null) return PredicateEstimate.cannotEvaluate();
 		if (stats.getNotNullValues()==0) return PredicateEstimate.alwaysFalse();
 		
-		return PredicateEstimate.passed(1.0);
+		return PredicateEstimate.passed(stats.getNotNullRatio());
 	}
 	
 	@Override

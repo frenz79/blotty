@@ -12,7 +12,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 import com.blotty.core.columns.ColumnStatistics;
+import com.blotty.core.commons.BlottyMath;
 import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
+import com.blotty.core.modifiers.filters.conditions.IFilterOperator.PredicateEstimate;
 import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
 import com.blotty.core.types.IGenericField;
 
@@ -58,7 +60,8 @@ public class GreaterThanEqual extends IBinaryOperator {
 					.doubleValue();
 			}
 		}
-		return PredicateEstimate.passed(ratio);
+		return PredicateEstimate.passed(
+			BlottyMath.clamp(ratio, 0.0, 1.0)*stats.getNotNullRatio());
 	}
 	
 

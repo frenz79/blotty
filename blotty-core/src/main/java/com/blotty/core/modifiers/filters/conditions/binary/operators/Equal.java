@@ -10,6 +10,7 @@ package com.blotty.core.modifiers.filters.conditions.binary.operators;
 
 import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
+import com.blotty.core.modifiers.filters.conditions.IFilterOperator.PredicateEstimate;
 import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
 import com.blotty.core.types.IGenericField;
 
@@ -32,13 +33,20 @@ public class Equal extends IBinaryOperator {
 	@Override
 	public PredicateEstimate binaryPreCheck(ColumnStatistics stats,IGenericField<?> v) {
 		if (stats==null || v.isNull()) return PredicateEstimate.cannotEvaluate();
-		if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<0) {
-			return PredicateEstimate.alwaysFalse();
+		if (stats.getNotNullValues()==0) return PredicateEstimate.alwaysFalse();
+		
+		if (v.isNumeric()) {
+			if (!stats.isDirtyMin() && v.compareGeneric(stats.getMinValue())<0) {
+				return PredicateEstimate.alwaysFalse();
+			}
+			if (!stats.isDirtyMax() && v.compareGeneric(stats.getMaxValue())>0) {
+				return PredicateEstimate.alwaysFalse();
+			}
+			return PredicateEstimate.passed(1.0-stats.getUniformityScore());
 		}
-		if (!stats.isDirtyMax() && v.compareGeneric(stats.getMaxValue())>0) {
-			return PredicateEstimate.alwaysFalse();
-		}
-		return PredicateEstimate.passed(stats.getTotalValues(), 0);
+		
+		return PredicateEstimate.passed(
+			stats.getNotNullRatio()*stats.getBucketOccupancy());
 	}
 
 	@Override

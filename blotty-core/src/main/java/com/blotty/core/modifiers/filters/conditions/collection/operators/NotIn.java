@@ -16,6 +16,10 @@ public class NotIn extends ICollectionOperator {
 	
 	@Override
 	public PredicateEstimate collectionPreCheck(ColumnStatistics stats, IGenericField<?>... v) {
+		if (v == null || v.length == 0)	return PredicateEstimate.alwaysFalse();
+		if (stats == null) return PredicateEstimate.cannotEvaluate();
+		if (stats.getNotNullValues()==0) return PredicateEstimate.alwaysFalse();
+		
 		PredicateEstimate estimated = In.build().collectionPreCheck(stats, v);
 		switch (estimated.result()) {
 		case ALWAYS_FALSE:
