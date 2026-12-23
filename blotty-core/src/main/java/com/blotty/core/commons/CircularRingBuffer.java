@@ -2,8 +2,17 @@ package com.blotty.core.commons;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Arrays;
 
+/**
+ * Fixed-capacity circular buffer.
+ * When full, adding a new element overwrites the oldest.
+ * Not thread-safe.
+ * (Uses pow2 capacity so "% capacity" can be replaced by "& mask")
+ */
 public class CircularRingBuffer<E> {
+	
+	private final int mask;
 	private final int capacity;
 	private final Object[] array;
 
@@ -12,24 +21,29 @@ public class CircularRingBuffer<E> {
 	private int tail = -1;
 
 	public CircularRingBuffer(int capacity){
-		if (capacity <= 0){
-			throw new IllegalArgumentException("Invalid capacity");
-		}
-
-		this.capacity = capacity;
-		array = new Object[capacity];
+	    if (capacity <= 0 ||
+	        (capacity & (capacity - 1)) != 0) {
+	
+	        throw new IllegalArgumentException(
+	            "Capacity must be a power of 2"
+	        );
+	    }
+	
+	    this.capacity = capacity;
+	    this.mask = capacity - 1;
+	    this.array = new Object[capacity];
 	}
 
 	// Insert an element
-	public void add(E element){
-		if (isFull()){
-			head = (head + 1) % capacity;
-			size--;
-		}
-
-		tail = (tail + 1) % capacity;
-		array[tail] = element;
-		size++;
+	public void add(E element) {
+	    tail = (tail + 1) & mask;
+	    array[tail] = element;
+	
+	    if (size == capacity) {
+	        head = (head + 1) & mask;
+	    } else {
+	        size++;
+	    }
 	}
 
 	// Remove and return the first element
@@ -42,9 +56,8 @@ public class CircularRingBuffer<E> {
 		Object element = array[head];
 		array[head] = null;
 
-		head = (head + 1) % capacity;
+		head = (head + 1) & mask;
 		size--;
-
 		return (E)element;
 	}
 
@@ -61,9 +74,13 @@ public class CircularRingBuffer<E> {
 	public List<E> toList(){
 		List<E> out = new ArrayList<>(size);
 		for (int i=0; i<size; i++) {
-			out.add((E)array[(head + i) % capacity]);
+			out.add((E) array[(head + i) & mask]);
 		}
 		return out;
+	}
+
+	public int capacity() {
+	    return capacity;
 	}
 	
 	public boolean isEmpty(){
@@ -79,6 +96,13 @@ public class CircularRingBuffer<E> {
 	}
 
 	public void close() {
-		//
+		clear();
+	}
+
+	public void clear() {
+	    Arrays.fill(array, null);
+	    size = 0;
+	    head = 0;
+	    tail = -1;
 	}
 }
