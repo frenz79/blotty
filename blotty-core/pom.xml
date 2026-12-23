@@ -139,7 +139,7 @@
 </licenses>
 <scm>
     <connection>
-        scm:git:git://github.com/fbianchi/blotty.git
+        scm:git:https://github.com/fbianchi/blotty.git
     </connection>
     <developerConnection>
         scm:git:ssh://git@github.com/fbianchi/blotty.git
