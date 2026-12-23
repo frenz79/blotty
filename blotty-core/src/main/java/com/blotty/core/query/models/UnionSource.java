@@ -16,7 +16,7 @@ import com.blotty.core.rows.Row;
 public final class UnionSource extends BinarySource {
 
 	public UnionSource(QuerySource left, QuerySource right) {
-		super(left, right, left.estimatedCardinality() + right.estimatedCardinality());
+		super(left, right, BlottyMath.clamp(left.estimatedCardinality() + right.estimatedCardinality(), 0, Integer.MAX_VALUE));
 	}
 
 	@Override
@@ -32,32 +32,7 @@ public final class UnionSource extends BinarySource {
 		
 		int lCardinality = getLeft().estimatedCardinality();
 		int rCardinality = getRight().estimatedCardinality();
-		
-		if (lCardinality==0 || rCardinality==0) {
-			IConsumer<Row> tmpConsumer = new IConsumer<Row>() {
-				@Override
-				public boolean stream(Row item) throws RowsModelException, FilterExpressionException {
-					consumer.stream(item);
-					return true;
-				}
-			};
-			
-			if (lCardinality==0) {
-				getRight().apply( tmpConsumer );
-				return;
-			}
-			getLeft().apply( tmpConsumer );
-			return;
-		}
-		
-		int initSize = lCardinality;
-		if (initSize==Integer.MAX_VALUE || initSize<0) {
-			initSize = 0;
-		}
-		initSize += rCardinality;
-		if (initSize==Integer.MAX_VALUE || initSize<0) {
-			initSize = 0;
-		}	
+		int initSize = lCardinality + rCardinality;
 		
 		// Row hashcode depends from key that is immutable
 		Set<Row> unionSet = new HashSet<>(BlottyMath.clamp(initSize, 1024, 8192));
@@ -65,9 +40,7 @@ public final class UnionSource extends BinarySource {
 		IConsumer<Row> tmpConsumer = new IConsumer<Row>() {
 			@Override
 			public boolean stream(Row item) throws RowsModelException, FilterExpressionException {
-				if (!unionSet.add(item)) {
-					return false;
-				}
+				unionSet.add(item);
 				return true;
 			}
 		};
