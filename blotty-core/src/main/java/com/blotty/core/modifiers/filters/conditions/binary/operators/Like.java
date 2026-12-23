@@ -26,8 +26,10 @@ public class Like extends IBinaryOperator {
 	
 	@Override
 	public boolean apply(IGenericField<?> f1, IGenericField<?> f2) {
-	    if (f1.isNull() || f2.isNull()) return false;
-	    StringField str2 = (StringField)f2;
+		if (f1.isNull() || f2.isNull()) {
+			return false;
+		}
+		StringField str2 = (StringField)f2;
 	    StringField str1 = (StringField)f1;
 	    
 	    boolean wildCharEnd = str2.endsWith(WILDCHAR);
@@ -51,6 +53,8 @@ public class Like extends IBinaryOperator {
 	@Override
 	public PredicateEstimate binaryPreCheck(ColumnStatistics stats,IGenericField<?> v) {
 		if (stats==null) return PredicateEstimate.cannotEvaluate();
+		if (stats.getNotNullValues()==0) return PredicateEstimate.alwaysFalse();
+		
 		// TODO: could be better evaluated, for example LIKE 'SOMEVALUE%' should count all keys
 		// having lenght>SOMEVALUE.len		
 		return PredicateEstimate.passed(stats.getNotNullRatio());

@@ -19,7 +19,7 @@ public class DateField implements IGenericField<DateField> {
 	//  Y: 12bit -> 9..20 
 	//  M:  4bit -> 5..8
 	//  D:  5bit -> 0..4
-	private int value;
+	private final int value;
 
 	public static final DateField MAX_VALUE = new DateField( 4095, 12, 31 );
 	public static final DateField MIN_VALUE = new DateField( 1, 1, 1 );
@@ -32,6 +32,10 @@ public class DateField implements IGenericField<DateField> {
 		@Override
 		public String toString() {
 			return "";
+		}
+		@Override
+		public int hashCode() {
+			return 0;
 		}
 	};
 	
@@ -98,6 +102,7 @@ public class DateField implements IGenericField<DateField> {
 	}
 	
 	DateField() {
+		this(0);
 	}
 	
 	
@@ -122,11 +127,13 @@ public class DateField implements IGenericField<DateField> {
 	
 	@Override
 	public boolean equals( Object other ) {
-		return 
-			this==other
-			|| ( other instanceof DateField
-		    	&& value == ((DateField)other).value)
-		;
+	    if (!(other instanceof DateField f)) {
+	        return false;
+	    }
+		if (isNull() || f.isNull()) {
+	    	return isNull() && f.isNull();
+	    }
+		return value == f.value;
 	}
 
 	@Override

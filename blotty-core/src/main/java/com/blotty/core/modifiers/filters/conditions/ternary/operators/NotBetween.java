@@ -1,6 +1,7 @@
 package com.blotty.core.modifiers.filters.conditions.ternary.operators;
 
 import com.blotty.core.columns.ColumnStatistics;
+import com.blotty.core.commons.BlottyMath;
 import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
 import com.blotty.core.modifiers.filters.conditions.ternary.ITernaryOperator;
 import com.blotty.core.types.IGenericField;
@@ -15,17 +16,22 @@ public class NotBetween extends ITernaryOperator {
 	
 	@Override
 	public PredicateEstimate ternaryPreCheck(ColumnStatistics stats, IGenericField<?> low, IGenericField<?> high ) {		
+		if (stats==null || low.isNull() || !low.isNumeric() || high.isNull() || !high.isNumeric()) return PredicateEstimate.cannotEvaluate();
+		if (stats.getNotNullValues()==0) return PredicateEstimate.alwaysFalse();
+
 		PredicateEstimate estimated = Between.build().ternaryPreCheck(stats, low, high);
 		
 		switch ( estimated.result() ) {
 		case ALWAYS_FALSE:
-			return PredicateEstimate.alwaysTrue();
+			return stats.getNullValues()==0
+				?PredicateEstimate.alwaysTrue()
+				:PredicateEstimate.passed(stats.getNotNullRatio());
 		case ALWAYS_TRUE:
 			return PredicateEstimate.alwaysFalse();
-		case CANNOT_EVALUATE:
-			return PredicateEstimate.cannotEvaluate();
 		case PASSED:
-			return PredicateEstimate.passed(1.0-estimated.selectivity());
+			double selectivity = stats.getNotNullRatio() - estimated.selectivity();
+			return PredicateEstimate.passed(BlottyMath.clamp(selectivity, 0.0, 1.0));
+		case CANNOT_EVALUATE:
 		default:
 			return PredicateEstimate.cannotEvaluate();
 		}
@@ -33,6 +39,9 @@ public class NotBetween extends ITernaryOperator {
 
 	@Override
 	public boolean apply(IGenericField<?> base, IGenericField<?> low, IGenericField<?> high) {
+		if (base.isNull() || low.isNull() || high.isNull()) {
+			return false;
+		}
 		return base.compareGeneric(low)<0 || base.compareGeneric(high)>0;
 	}
 

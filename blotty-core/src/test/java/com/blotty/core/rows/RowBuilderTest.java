@@ -3,6 +3,8 @@ package com.blotty.core.rows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.concurrent.Executors;
+
 import org.junit.jupiter.api.Test;
 
 import com.blotty.core.DataModel;
@@ -23,7 +25,7 @@ class RowBuilderTest {
 				.add(Column.newBuilder("LAST_NAME").type(FieldType.STRING_TYPE)
 			).build();
 	
-		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(colModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		model.addRow( Row.newBuilder(colModel).setValues("1", "John", "Doe") );
 		model.addRow( Row.newBuilder(colModel).set("ID", "2").set("FIRST_NAME", "Jane").set("LAST_NAME", "Smith") );
 
@@ -38,12 +40,12 @@ class RowBuilderTest {
 		Row r1 = model.getRowsModel().getRow(0);
 		Row r2 = model.getRowsModel().getRow(1);
 
-		assertEquals("1", r1.getFields()[0].toString());
-		assertEquals("John", r1.getFields()[1].toString());
-		assertEquals("Doe", r1.getFields()[2].toString());
+		assertEquals("1", r1.getField(0).toString());
+		assertEquals("John", r1.getField(1).toString());
+		assertEquals("Doe", r1.getField(2).toString());
 
-		assertEquals("2", r2.getFields()[0].toString());
-		assertEquals("Jane", r2.getFields()[1].toString());
-		assertEquals("Smith", r2.getFields()[2].toString());
+		assertEquals("2", r2.getField(0).toString());
+		assertEquals("Jane", r2.getField(1).toString());
+		assertEquals("Smith", r2.getField(2).toString());
 	}
 }

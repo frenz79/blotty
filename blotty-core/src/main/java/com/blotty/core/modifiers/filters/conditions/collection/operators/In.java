@@ -3,6 +3,7 @@ package com.blotty.core.modifiers.filters.conditions.collection.operators;
 import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
 import com.blotty.core.modifiers.filters.conditions.collection.ICollectionOperator;
+import com.blotty.core.rows.Row;
 import com.blotty.core.types.IGenericField;
 
 public class In extends ICollectionOperator {
@@ -15,12 +16,10 @@ public class In extends ICollectionOperator {
 	
 	@Override
 	public PredicateEstimate collectionPreCheck(ColumnStatistics stats, IGenericField<?>... v) {
-		if (v == null || v.length == 0) {
-			return PredicateEstimate.alwaysFalse();
-		}
-		if (stats == null) {
-			return PredicateEstimate.cannotEvaluate();
-		}
+		if (v == null || v.length == 0)	return PredicateEstimate.alwaysFalse();
+		if (stats == null) return PredicateEstimate.cannotEvaluate();
+		if (stats.getNotNullValues()==0) return PredicateEstimate.alwaysFalse();
+		
 		boolean checkMin = !stats.isDirtyMin() && stats.getMinValue() != null;
 		boolean checkMax = !stats.isDirtyMax() && stats.getMaxValue() != null;
 		if (!checkMin && !checkMax) {
@@ -28,12 +27,9 @@ public class In extends ICollectionOperator {
 		}
 
 		for (IGenericField<?> item : v) {
-			if (item == null || item.isNull()) {
-				if (stats.getNullValues() > 0) {
-					return PredicateEstimate.cannotEvaluate();
-				}
-				continue;
-			}
+		//	if (item == null || item.isNull()) {
+		//		continue;
+		//	}
 			boolean aboveMin = !checkMin || item.compareGeneric(stats.getMinValue()) >= 0;
 			boolean belowMax = !checkMax || item.compareGeneric(stats.getMaxValue()) <= 0;
 			if (aboveMin && belowMax) {
@@ -44,9 +40,13 @@ public class In extends ICollectionOperator {
 	}
 
 	@Override
-	public boolean apply(IGenericField<?> base, IGenericField<?>[] fields, int[] colsIds) {
+	public boolean apply(IGenericField<?> base, Row row, int[] colsIds) {
+		if (base.isNull()) {
+			return false;
+		}
 		for ( int id : colsIds ) {
-			if ( fields[id].compareGeneric(base)==0 ) {
+			IGenericField<?> val = row.getField(id);
+			if (!val.isNull() && val.compareGeneric(base)==0 ) {
 				return true;
 			}
 		}

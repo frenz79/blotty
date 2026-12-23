@@ -3,8 +3,8 @@ package com.blotty.core.modifiers.filters.conditions.collection;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
@@ -26,25 +26,13 @@ public class CollectionCondition implements IFilterCondition {
 	public CollectionCondition(Operand base, ICollectionOperator operator, List<Operand> operands) {
 		this.base = base;	
 		this.operator = operator;
-		this.operands.addAll(operands);
-		IGenericField<?> baseConst = null;
+		this.operands.addAll(operands); 
 		List<Integer> paramsColsIdsList = new ArrayList<>();
 		List<IGenericField<?>> paramsConstList = new ArrayList<>();
-		if (base.isConst()) {
-			baseConst = base.getConst();
-		}
+ 
 		for (Operand p : operands) {
 			if (p.isConst()) {
-				if (baseConst!=null ) {
-					int compareRes = baseConst.compareGeneric(p.getConst());
-					if (operator instanceof In && compareRes==0) {
-						paramsConstList.add(p.getConst());
-					} else if (operator instanceof NotIn && compareRes!=0) {
-						paramsConstList.add(p.getConst());
-					}
-				} else {
-					paramsConstList.add(p.getConst());
-				}
+				paramsConstList.add(p.getConst());
 			} else {
 				//this.params.add(p.getColumn());
 				paramsColsIdsList.add(p.getColumn().getId());
@@ -64,7 +52,7 @@ public class CollectionCondition implements IFilterCondition {
 			if (paramsConstList.size()<PARAMS_CONST_THRESHOLD) {
 				this.paramsConst = paramsConstList;
 			} else {
-				this.paramsConst = Set.of(paramsConstList.toArray(new IGenericField<?>[0]));
+				this.paramsConst = Collections.unmodifiableSet(new HashSet<>(paramsConstList));
 			}
 		} else {
 			this.paramsConst = Collections.emptyList();			
@@ -89,15 +77,17 @@ public class CollectionCondition implements IFilterCondition {
 
 	@Override
 	public boolean apply(Row row) throws FilterExpressionException {
-	    IGenericField<?>[] fields = row.getFields();
-	    IGenericField<?> baseField = base.isConst() ? base.getConst() : fields[base.getColumn().getId()];
+	    IGenericField<?> baseField = base.isConst() ? base.getConst() : row.getField(base.getColumn());
 	    // Fast check
+	    if (baseField.isNull()) {
+	    	return false;
+	    }
 	    if (paramsConst.contains(baseField)) {
 	    	return (operator instanceof In)?true:false;
 	    } else if (!hasParametricParams()) {
 	    	return (operator instanceof In)?false:true;
 	    }
-	    return operator.apply( baseField, fields, paramsColsIds );
+	    return operator.apply( baseField, row, paramsColsIds );
 	}
 
 	@Override

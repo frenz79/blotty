@@ -120,8 +120,8 @@ class FilterExpressionTest {
         assertFalse(equal.apply(row3));
         assertFalse(equal.apply(row3));
 
-        assertTrue(notEqual.apply(row3));
-        assertTrue(notEqual.apply(row3));
+        assertFalse(notEqual.apply(row3));
+        assertFalse(notEqual.apply(row3));
     }
 
     @Test

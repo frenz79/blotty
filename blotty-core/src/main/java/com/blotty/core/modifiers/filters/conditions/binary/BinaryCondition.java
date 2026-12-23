@@ -8,7 +8,6 @@
  */
 package com.blotty.core.modifiers.filters.conditions.binary;
 
-import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.modifiers.filters.conditions.Operand;
 import com.blotty.core.modifiers.filters.conditions.binary.operators.Equal;
@@ -33,6 +32,10 @@ public class BinaryCondition implements IFilterCondition {
 		this.operator = operator;
 		this.left = resolveConst(rightOperand, leftOperand);
 		this.right = resolveConst(leftOperand, rightOperand);
+		
+	    if (left.isConst() && right.isConst()) {
+	    	throw new IllegalArgumentException("Both operand cannot be constants");
+	    }
 	}
 		
 	public Operand getRight() {
@@ -44,13 +47,9 @@ public class BinaryCondition implements IFilterCondition {
 	}
 	
 	@Override
-	public boolean apply( Row row ) throws FilterExpressionException {
-	    if (left.isConst() && right.isConst()) {
-	    	throw new FilterExpressionException("Both operand cannot be constants");
-	    }
-	    IGenericField<?>[] fields = row.getFields();
-	    IGenericField<?> leftField = left.isConst() ? left.getConst() : fields[left.getColumn().getId()];
-	    IGenericField<?> rightField = right.isConst() ? right.getConst() : fields[right.getColumn().getId()];
+	public boolean apply( Row row ) {
+	    IGenericField<?> leftField = left.isConst() ? left.getConst() : row.getField(left.getColumn());
+	    IGenericField<?> rightField = right.isConst() ? right.getConst() : row.getField(right.getColumn());
 	    return operator.apply( leftField, rightField );
 	}
 

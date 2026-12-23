@@ -11,6 +11,8 @@ package com.blotty.core.query;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.concurrent.Executors;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -68,8 +70,8 @@ class ExplainPlanTest {
 		v2 = new QueryPlannerV2();
 		v1 = new QueryPlannerV1();
 
-		indexedModel = new DataModel(new InMemoryRowsModel(statsCols), v2);
-		nonIndexedModel = new DataModel(new InMemoryRowsModel(nonIdxCols), v2);
+		indexedModel = new DataModel(new InMemoryRowsModel(statsCols), v2, Executors.newSingleThreadScheduledExecutor());
+		nonIndexedModel = new DataModel(new InMemoryRowsModel(nonIdxCols), v2, Executors.newSingleThreadScheduledExecutor());
 
 		Row[] sampleRows = new Row[] {
 			buildRow(statsCols, "1", "ENG", "DEV", 25, "ok"),

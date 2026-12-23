@@ -9,7 +9,6 @@
 package com.blotty.core.storage;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -77,7 +76,7 @@ public class InMemoryRowsModel extends AbstractRowsModel {
 			if (modelRow==null) {
 				throw new RowsModelException(String.format("Cannot find row with key:%s", key));
 			}
-			return modelRow.upd(row, getColumnsModel().getKey().getId(), trackChanges);
+			return modelRow.upd(row, trackChanges);
 		} finally {
 			wlock.unlock();
 		}
@@ -171,7 +170,7 @@ public class InMemoryRowsModel extends AbstractRowsModel {
 		try {
 			for (Row row : rows) {
 				Row oRow = o.getRow(o.getKey(row));			
-				if (!Arrays.equals(row.getFields(), oRow.getFields())) {
+				if (!row.equals(oRow)) {
 					return false;
 				}
 			}

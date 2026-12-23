@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executors;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -55,8 +56,8 @@ class OperatorBenchmarkTest {
 		colAge = columnsModel.getColumn("AGE");
 		colDept = columnsModel.getColumn("DEPARTMENT");
 
-		modelNoIndex = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2());
-		modelWithIndex = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2());
+		modelNoIndex = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
+		modelWithIndex = new DataModel(new InMemoryRowsModel(columnsModel), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		modelWithIndex.addIndex(new RangeIndex(colAge));
 		modelWithIndex.addIndex(new HashIndex(colDept));
 

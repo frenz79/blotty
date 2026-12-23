@@ -12,6 +12,7 @@ import java.util.concurrent.ScheduledExecutorService;
 
 import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.IListener;
+import com.blotty.core.commons.LoggingUtils;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
@@ -28,39 +29,86 @@ import com.blotty.core.rows.RowEventBatch;
 import com.blotty.core.storage.InMemoryRowsModel;
 import com.blotty.core.types.IGenericField;
 
-public class DataModelView extends AbstractDataModel implements IListener<AbstractRowEvent> {
+/**
+ * Rows are mutable and shared with parent.
+ * View must only track:
+ * - streaming limit
+ * - ordering
+ * - visibility based on filtering 
+ */
+public class DataModelView implements IListener<AbstractRowEvent> {
 
 	private final QueryDefinition queryDef;
 	private final DataModel parentDataModel;
 	private final AbstractQueryPlanner queryPlanner;
+	private final String id;
+	private final AbstractRowsModel rowsModel;
 	
 	public DataModelView(String id, QueryDefinition queryDef, DataModel parentDataModel, AbstractQueryPlanner queryPlanner, ScheduledExecutorService scheduler) throws RowsModelException, FilterExpressionException, ColumnsModelException {
-		super(id, new InMemoryRowsModel(parentDataModel.getColumnsModel()), scheduler);
+		this.id = id;
 		this.queryDef = queryDef;
 		this.parentDataModel = parentDataModel;
 		this.queryPlanner = queryPlanner;
-		populate();
-		this.parentDataModel.addRowsListener(id, this);
+		this.rowsModel = new InMemoryRowsModel(parentDataModel.getColumnsModel());
+		
+		// Additional defense.
+		// Query parser already blocks limits <=0
+		// Default limit is Integer.MAX_VALUE
+		if (queryDef.hasLimit() && queryDef.getLimit()<=0) {
+			throw new IllegalArgumentException("Invalid LIMIT value <=0. Must be between 1 and %d".formatted(Integer.MAX_VALUE));
+		}
+		
+		parentDataModel.withReadLock( () -> {
+			populate();
+			this.parentDataModel.addRowsListener(id, this);
+		});
 	}
 
+	public void close() {
+		parentDataModel.lock(true);
+		try {
+			// unregister the listener
+			parentDataModel.delRowsListener(id);
+			rowsModel.close();
+		} finally {
+			parentDataModel.unLock(true);
+		}
+	}
+	
+	// non atomic rows streaming:
+	// no locks here, parent can modify rows while the are consumed for best efficiency
+	public void stream( IConsumer<Row> c ) throws RowsModelException, FilterExpressionException {
+		if (!queryDef.hasLimit()) {
+			rowsModel.stream(c);
+		} else {
+			rowsModel.stream( new IConsumer<Row>() {
+				int limit = queryDef.getLimit();
+				
+				@Override
+				public boolean stream(Row item) throws RowsModelException, FilterExpressionException {
+					return c.stream(item) && --limit>0;
+				}				
+			});
+		}		
+	}
+	
 	private void populate() throws RowsModelException, FilterExpressionException {
 		QueryPlan queryPlan = queryPlanner.plan(queryDef, parentDataModel);
 		IFilterCondition residual = queryPlan.getResidualFilter();
 		
 		queryPlan.getSource().apply( new IConsumer<Row>() {
-			int rowsLimit = queryDef.getLimit();
-			
+					
 			@Override
 			public boolean stream(Row row) throws RowsModelException, FilterExpressionException {
 				if (residual == null || residual.apply(row)) {
-					addRow( row );
+					rowsModel.addRow( row );
 				}
-				return --rowsLimit>0;
+				return true;
 			}			
 		});
 				
 		if ( queryDef.hasSorter() ) {
-			getRowsModel().sort(queryDef.getSorter());
+			rowsModel.sort(queryDef.getSorter());
 		}
 	}
 
@@ -70,44 +118,67 @@ public class DataModelView extends AbstractDataModel implements IListener<Abstra
 			if (event instanceof RowEventBatch batch) {
 				handleEvent(batch);
 			} else if (event instanceof RowEvent evt) {
-				handleEvent(evt);
+				handleEvent(evt, false);
 			}
 		} catch ( Exception ex ) {
 			throw new RuntimeException(ex);
 		}
 	}
 
-	private void handleEvent(RowEvent event) throws FilterExpressionException, RowsModelException {
+	private void handleEvent(RowEventBatch batch) throws FilterExpressionException, RowsModelException {
+		boolean applySort = false;
+		for (RowEvent e : batch.getRowEvents()) {
+			applySort |= handleEvent(e, true);
+		}
+		
+		if (queryDef.getSorter() != null && applySort) {
+			rowsModel.sort(queryDef.getSorter());
+		}
+	}
+	
+	private boolean handleEvent(RowEvent event, boolean skipSort) throws FilterExpressionException, RowsModelException {
 		Row row = event.getRow();
 		FilterExpression filter = queryDef.getFilter();
 		SorterConditionChain sorter = queryDef.getSorter();
+		boolean applySort = false;
+		Row prevRow = getRow(row.getKeyField());
+		
 		switch( event.getAction() ) {
 		case ADD:
 			if (filter == null || filter.apply(row)) {
-				addRow(row);
-				if (sorter != null) {
-					getRowsModel().sort(sorter);
-				}
+				rowsModel.addRow(row);
+				applySort = true;
 			}
 			break;
-		case UPD:
-			if (filter == null || filter.apply(row)) {
-				updRow(row, false);
-				if (sorter != null) {
-					getRowsModel().sort(sorter);
-				}
+		case UPD:						
+			boolean filterPassed = filter==null || filter.apply(row);
+			
+			if (filterPassed) {					
+				if (prevRow==null){
+					rowsModel.addRow(row);
+				} else {
+					// Data already updated in parent
+					// rowsModel.updRow(row, false);
+				}				
+				// TODO:#OPTIMIZATION, check if updated columns are the sorted ones 
+				applySort = true;
+			} else if (prevRow!=null) {
+				rowsModel.delRow(prevRow);
 			}
 			break;
 		case DEL:
-			getRowsModel().delRow(row);
+			if (prevRow!=null) {
+				rowsModel.delRow(prevRow);
+			}
 			break;			
 		default:
 			break;
 		}
-	}
-
-	private void handleEvent(RowEventBatch batch) {
-		// TODO Auto-generated method stub
+		
+		if (sorter != null && applySort && !skipSort) {
+			rowsModel.sort(sorter);
+		}		
+		return applySort;
 	}
 
 	public DataModel getParentDataModel() {
@@ -115,24 +186,30 @@ public class DataModelView extends AbstractDataModel implements IListener<Abstra
 	}
 
 	public void sort(SorterConditionChain sorter) {
-		this.queryDef.setSorter( sorter );
+		parentDataModel.lock(false);
 		try {
-			getRowsModel().sort(sorter);
+			this.queryDef.setSorter( sorter );
+			this.rowsModel.sort(sorter);
 		} catch (RowsModelException e) {
 			throw new RuntimeException("Error during sorting", e);
+		} finally {
+			parentDataModel.unLock(false);
 		}
 	}
 
 	public Row getRow( int position ) {
-		return getRowsModel().getRow( position );
+		return rowsModel.getRow( position );
 	}
 
 	public Row getRow( IGenericField<?> key ) {
-		return getRowsModel().getRow( key );
+		return rowsModel.getRow( key );
 	}
 
-	public void close() {
-		super.close();
-		parentDataModel.close();
+	public String dumpToString() throws RowsModelException, FilterExpressionException {
+		return LoggingUtils.dumpToString(id, parentDataModel.getColumnsModel(), rowsModel);
+	}
+
+	public int getRowsCount() {
+		return rowsModel.getRowsCount();
 	}
 }

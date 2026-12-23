@@ -103,7 +103,7 @@ public class ColumnsModel {
 	}
 
 	public boolean equivalent(ColumnsModel o) {
-		if (!this.getKey().equivalent(o.getKey())) {
+		if (o==null || columnsId.length!=o.columnsId.length || !this.getKey().equivalent(o.getKey())) {
 			return false;
 		}
 		

@@ -15,7 +15,7 @@ import com.blotty.core.types.IGenericField;
 
 public class DoubleField implements IGenericField<DoubleField> {
 
-	private double value;
+	private final double value;
 	
 	public static final DoubleField ZERO = new DoubleField( 0.0d );
 	public static final DoubleField ONE = new DoubleField( 1.0d );
@@ -26,7 +26,10 @@ public class DoubleField implements IGenericField<DoubleField> {
 		public boolean isNull() {
 			return true;
 		}
-
+		@Override
+		public String toString() {
+			return "NaN";
+		}
 		@Override
 		public int hashCode() {
 			return 0;
@@ -74,10 +77,13 @@ public class DoubleField implements IGenericField<DoubleField> {
 	
 	@Override
 	public boolean equals(Object other) {
-	    if (!(other instanceof DoubleField d)) {
+	    if (!(other instanceof DoubleField f)) {
 	        return false;
-	    }	
-	    return Double.compare(value, d.value) == 0;
+	    }
+		if (isNull() || f.isNull()) {
+	    	return isNull() && f.isNull();
+	    }
+	    return Double.compare(value, f.value) == 0;
 	}
 
 	@Override

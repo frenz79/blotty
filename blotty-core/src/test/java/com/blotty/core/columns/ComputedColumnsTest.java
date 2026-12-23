@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
@@ -41,12 +42,12 @@ class ComputedColumnsTest {
 		FunctionHandler.Builder builder = FunctionHandler.newBuilder("MID_PRICE_FUNC", new ComputeFunc<IGenericField<?>>() {
 
 			@Override
-			public IGenericField<?> compute(IGenericField<?>[] rowValues, ColumnsModel colsModel) {
+			public IGenericField<?> compute(Row row, ColumnsModel colsModel) {
 				if (counter != null) {
 					counter.incrementAndGet();
 				}
-				IGenericField<?> bidPrice = rowValues[colsModel.getColumn("BID").getId()];
-				IGenericField<?> askPrice = rowValues[colsModel.getColumn("ASK").getId()];
+				IGenericField<?> bidPrice = row.getField(colsModel.getColumn("BID"));
+				IGenericField<?> askPrice = row.getField(colsModel.getColumn("ASK"));
 				return DoubleField.of(mean(bidPrice.asBigDecimal(), askPrice.asBigDecimal()));
 			}
 
@@ -98,7 +99,7 @@ class ComputedColumnsTest {
 				.build())
 			.build();
 		assertThrows(ColumnsModelException.class, () ->
-			new DataModel(new InMemoryRowsModel(unknownDepCols), new QueryPlannerV2())
+			new DataModel(null, new InMemoryRowsModel(unknownDepCols), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor() )
 		);
 
 		FunctionHandler derivedFunc = FunctionHandler.newBuilder("DERIVED_FUNC", (vals, cm) -> DoubleField.of(0.0))
@@ -119,7 +120,7 @@ class ComputedColumnsTest {
 				.build())
 			.build();
 		assertThrows(ColumnsModelException.class, () ->
-			new DataModel(new InMemoryRowsModel(chainedComputedCols), new QueryPlannerV2())
+			new DataModel(new InMemoryRowsModel(chainedComputedCols), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor())
 		);
 	}
 
@@ -141,7 +142,7 @@ class ComputedColumnsTest {
 		assertTrue(cols.hasComputedColumns());
 		assertEquals(1, cols.getComputedColumns().size());
 
-		DataModel model = new DataModel(new InMemoryRowsModel(cols), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(cols), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		Row initial = Row.newBuilder(cols)
 			.set("PK", "EURUSD")
 			.set(cols.getColumn("BID"), 1.10)
@@ -150,7 +151,7 @@ class ComputedColumnsTest {
 			.build();
 		model.addRow(initial);
 		assertEquals(1, computeCount.get());
-		assertEquals(DoubleField.of(1.15), model.getRow(0).getFields()[cols.getColumn("MID").getId()]);
+		assertEquals(DoubleField.of(1.15), model.getRow(0).getField(cols.getColumn("MID")));
 
 		// Unrelated column update should NOT trigger recomputation
 		Row unrelatedUpdate = Row.newBuilder(cols)
@@ -162,7 +163,7 @@ class ComputedColumnsTest {
 			.build();
 		model.updRow(unrelatedUpdate, true);
 		assertEquals(1, computeCount.get());
-		assertEquals(DoubleField.of(1.15), model.getRow(0).getFields()[cols.getColumn("MID").getId()]);
+		assertEquals(DoubleField.of(1.15), model.getRow(0).getField(cols.getColumn("MID")));
 
 		// Dependency column update SHOULD trigger recomputation
 		Row depUpdate = Row.newBuilder(cols)
@@ -174,7 +175,7 @@ class ComputedColumnsTest {
 		model.updRow(depUpdate, true);
 		assertEquals(2, computeCount.get());
 		assertEquals(2, cols.getColumn("MID").getComputeFunction().getExecMetrics().getExecCounter());
-		assertEquals(DoubleField.of(1.40), model.getRow(0).getFields()[cols.getColumn("MID").getId()]);
+		assertEquals(DoubleField.of(1.40), model.getRow(0).getField(cols.getColumn("MID")));
 	}
 
 	@Test
@@ -192,7 +193,7 @@ class ComputedColumnsTest {
 				.build())
 			.build();
 
-		DataModel model = new DataModel(new InMemoryRowsModel(cols), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(cols), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		model.addRow(Row.newBuilder(cols)
 			.set("PK", "GBPUSD")
 			.set(cols.getColumn("BID"), 1.20)
@@ -210,7 +211,7 @@ class ComputedColumnsTest {
 			.build(), false);
 
 		assertEquals(2, computeCount.get());
-		IGenericField<?> mid = model.getRowsModel().getRow(StringField.of("GBPUSD")).getFields()[cols.getColumn("MID").getId()];
+		IGenericField<?> mid = model.getRowsModel().getRow(StringField.of("GBPUSD")).getField(cols.getColumn("MID"));
 		assertEquals(DoubleField.of(1.30), mid);
 	}
 
@@ -226,7 +227,7 @@ class ComputedColumnsTest {
 				.build())
 			.build();
 
-		DataModel model = new DataModel(new InMemoryRowsModel(cols), new QueryPlannerV2());
+		DataModel model = new DataModel(new InMemoryRowsModel(cols), new QueryPlannerV2(), Executors.newSingleThreadScheduledExecutor());
 		model.addIndex(new HashIndex(cols.getColumn("BID")));
 		model.addRow(Row.newBuilder(cols)
 			.set("PK", "USDJPY")

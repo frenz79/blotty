@@ -9,7 +9,6 @@
 package com.blotty.core.rows;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
 
@@ -29,19 +28,20 @@ import com.blotty.core.types.IGenericField;
  * and cached after initialization.
  */
 public class Row {
-	private static final int KEY_NOT_INITIALIZED = Integer.MAX_VALUE;
 
-	private int hashCode = KEY_NOT_INITIALIZED;
+	private int hashCode = -1;
+	private IGenericField<?> key;
 	private final IGenericField<?>[] fields;
 	
 	Row( ColumnsModel colModel ) throws RowsTypeException {
-		this.fields = new IGenericField[ colModel.getColumnsCount() ];
-		for (int i=0; i<this.fields.length; i++) {
-			this.fields[i] = colModel.getColumn(i).nullField();
+		this.fields = new IGenericField[ colModel.getColumnsCount()-1 ];
+		for (int i=1; i<colModel.getColumnsCount(); i++) {
+			this.fields[i-1] = colModel.getColumn(i).nullField(); 
 		}
 	}
 
-	Row( IGenericField<?>[] fields ) {
+	Row( IGenericField<?> key, IGenericField<?>[] fields ) {
+		this.key = key;
 		this.fields = fields;
 	}
 	
@@ -74,13 +74,21 @@ public class Row {
 		}
 	}
 	
-	public IGenericField<?>[] getFields() {
-		return fields;
+	public IGenericField<?> getKeyField( ) {
+		return key;
 	}
 	
-	public RowChange upd(Row row, int keyIndex, boolean trackChanges ) throws RowsModelException {
+	public IGenericField<?> getField( int id ) {
+		return (id==0)?key:fields[id-1];
+	}
+	
+	public IGenericField<?> getField( Column c ) {
+		return c.isKey()?key:fields[c.getId()-1];
+	}
+	
+	public RowChange upd(Row row, boolean trackChanges ) throws RowsModelException {
 		// Additional safety control
-		if (!row.getFields()[keyIndex].equals(this.getFields()[keyIndex])) {
+		if (!row.getKeyField().equals(this.getKeyField())) {
 			throw new RowsModelException("Primary key cannot be modified");
 		}
 		if (!trackChanges) {
@@ -88,11 +96,11 @@ public class Row {
 			return null;
 		}
 		
-		BitSet modifiedCols = new BitSet(fields.length);
+		BitSet modifiedCols = new BitSet(fields.length + 1);
 		List<IGenericField<?>> oldValues = new ArrayList<>(fields.length);
 		for (int i=0; i<fields.length; i++) {
 			if (fields[i].compareGeneric(row.fields[i])!=0) {
-				modifiedCols.set(i, true);
+				modifiedCols.set(i + 1, true);
 				oldValues.add(fields[i]);
 				fields[i] = row.fields[i];
 			}
@@ -101,17 +109,22 @@ public class Row {
 		return new RowChange(modifiedCols, oldValues);
 	}
 	
-	public Row set( Column c, IGenericField<?> f) throws RowsTypeException {
+	public Row set( Column c, IGenericField<?> f ) throws RowsTypeException {
 		if ( !f.isNull() && !f.getType().equals(c.getType()) ) {
 			throw new RowsTypeException(String.format("Row with type:%s cannot set with type:%s",c.getType(),f.getType() ));
 		}
 		if (c.isKey()) {
-			if (this.hashCode!=KEY_NOT_INITIALIZED) {
-				throw new RowsTypeException("Key has already been set and cannot be modified!");
+			if (this.key!=null) {
+				throw new RowsTypeException("PK has already been set and cannot be modified!");
 			}
+			if (f.isNull()) {
+				throw new RowsTypeException("PK cannot be null!");
+			}
+			this.key = f;
 			this.hashCode = f.hashCode();
+		} else {
+			this.fields[c.getId()-1] = f;
 		}
-		this.fields[c.getId()] = f;
 		return this;
 	}
 	
@@ -119,7 +132,7 @@ public class Row {
 		if (c.isKey()) {
 			throw new RowsTypeException("Key cannot be cleared!");
 		}
-		this.fields[c.getId()] = c.nullField();
+		this.fields[c.getId()-1] = c.nullField();
 		return this;
 	}
 	
@@ -204,7 +217,7 @@ public class Row {
 		}
 		
 		public Row build() throws RowsModelException {
-			if (row.hashCode==KEY_NOT_INITIALIZED) {
+			if (row.key==null) {
 				throw new RowsModelException("Primary key has not been set");
 			}
 			return row;
@@ -225,6 +238,6 @@ public class Row {
 		if (getClass() != obj.getClass())
 			return false;
 		Row other = (Row) obj;
-		return Arrays.equals(fields, other.fields);
+		return key!=null && key.equals(other.key);
 	}
 }

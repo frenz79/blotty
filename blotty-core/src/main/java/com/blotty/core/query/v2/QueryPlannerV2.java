@@ -98,6 +98,11 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 		}
 		// BETWEEN
 		else if (condition instanceof TernaryCondition ter) {
+			// low and high are not consts
+			if (!ter.getLow().isConst() || !ter.getHigh().isConst()) {
+			    return new FullScanSource(condition, model);
+			}
+			
 			ColumnStatistics stats = ter.getBase().getColumn().getStatistics();
 			IGenericField<?> low = ter.getLow().getConst();
 			IGenericField<?> high = ter.getHigh().getConst();
@@ -121,7 +126,7 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 		else if (condition instanceof CollectionCondition coll) {
 			ColumnStatistics stats = coll.getBase().isColumn() ? coll.getBase().getColumn().getStatistics() : null;
 
-			if (stats!=null && coll.hasParametricParams()) {
+			if (stats!=null && !coll.hasParametricParams() && coll.getBase().isColumn()) {
 				PredicateEstimate est = coll.getOperator().preCheck(stats, coll.getConstParams().toArray(new IGenericField<?>[0]));
 				switch(est.result()) {
 				case ALWAYS_FALSE: return EmptySource.build();

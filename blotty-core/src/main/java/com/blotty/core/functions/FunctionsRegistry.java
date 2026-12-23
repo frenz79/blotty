@@ -3,7 +3,9 @@ package com.blotty.core.functions;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 import com.blotty.core.AbstractRowsModel;
@@ -11,6 +13,7 @@ import com.blotty.core.columns.Column;
 import com.blotty.core.columns.ColumnsModel;
 import com.blotty.core.commons.CircularRingBuffer;
 import com.blotty.core.commons.exceptions.ColumnsModelException;
+import com.blotty.core.commons.exceptions.RowsTypeException;
 import com.blotty.core.functions.FunctionHandler.ComputeResult;
 import com.blotty.core.functions.FunctionHandler.ComputeStrategy;
 
@@ -54,18 +57,23 @@ public class FunctionsRegistry {
 		this.functions.put(fa.getFuncId(), fa);
 		
 		if (fa.getComputeStrategy()==ComputeStrategy.PERIODIC) {
-			scheduler.scheduleAtFixedRate(() -> {	
+			ScheduledFuture<?> fut = scheduler.scheduleAtFixedRate(() -> {	
 				try {
 					rowsModel.stream( row -> {
 						// Row has mutable fields that are changed directly from compute() func
 						// Errors are traced into registry
-						fa.internalCompute(row.getFields());
+						try {
+							fa.internalCompute(row);
+						} catch (RowsTypeException e) {
+							traceError(ComputeResult.error(e));
+						}
 						return true;
 					});
 				} catch (Exception e) {
 					traceError(ComputeResult.error(e));
 				} 								
 			}, DEFAULT_INITIAL_DELAY_SEC, fa.getDuration().getSeconds(), TimeUnit.SECONDS);
+			fa.setScheduledFuture(fut);
 		}
 		
 		fa.setRegistry(this);
@@ -89,7 +97,11 @@ public class FunctionsRegistry {
 	}
 
 	public void close() {
+		for ( Entry<String, FunctionHandler> e: functions.entrySet() ) {
+			e.getValue().close();
+		}
 		functions.clear();
+		
 		computeErrorsQueue.close();
 		rowsModel.close();
 		this.initialized = false;

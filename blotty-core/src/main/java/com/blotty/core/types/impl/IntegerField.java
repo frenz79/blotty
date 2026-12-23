@@ -15,7 +15,7 @@ import com.blotty.core.types.IGenericField;
 
 public class IntegerField implements IGenericField<IntegerField> {
 
-	private int value;
+	private final int value;
 	
 	public static final IntegerField ZERO = new IntegerField( 0 );
 	public static final IntegerField ONE = new IntegerField( 1 );
@@ -29,6 +29,14 @@ public class IntegerField implements IGenericField<IntegerField> {
 		@Override
 		public boolean isNull() {
 			return true;
+		}
+		@Override
+		public String toString() {
+			return "";
+		}
+		@Override
+		public int hashCode() {
+			return 0;
 		}
 	};
 	
@@ -90,8 +98,8 @@ public class IntegerField implements IGenericField<IntegerField> {
 	        return false;
 	    }	
 	    if (isNull() || f.isNull()) {
-	        return isNull() && f.isNull();
-	    }	
+	    	return isNull() && f.isNull();
+	    }
 	    return value == f.value;
 	}
 

@@ -25,10 +25,18 @@ public class StringField implements IGenericField<StringField> {
 		public boolean isNull() {
 			return true;
 		}
+		@Override
+		public String toString() {
+			return "";
+		}
+		@Override
+		public int hashCode() {
+			return 0;
+		}
 	};
 	
-	private byte[] value;
-	private int hash;
+	private final byte[] value;
+	private final int hash;
 	
 	public static StringField of(int v) {
 		return of(String.valueOf(v));
@@ -65,15 +73,16 @@ public class StringField implements IGenericField<StringField> {
 	}
 
 	@Override
-	public boolean equals( Object other ) {
-		return 
-			this==other
-			|| ( other instanceof StringField
-		    	&& Arrays.equals(value, ((StringField)other).value)
-			)
-		;
+	public boolean equals(Object other) {
+	    if (!(other instanceof StringField f)) {
+	        return false;
+	    }
+	    if (isNull() || f.isNull()) {
+	    	return isNull() && f.isNull();
+	    }
+	    return Arrays.equals(value, ((StringField)other).value);
 	}
-
+	
 	@Override
 	public String toString() {
 		return new String(value, StandardCharsets.UTF_8);
@@ -81,7 +90,7 @@ public class StringField implements IGenericField<StringField> {
 
 	@Override
 	public int compareTo(StringField other) {
-		return hash==other.hash?0:Arrays.compare(value, other.value);
+		return Arrays.compareUnsigned(value, other.value);
 	}
 
 	public int length() {
@@ -123,20 +132,18 @@ public class StringField implements IGenericField<StringField> {
 		if (other == null) {
 	        return false;
 	    }
-	
+		if (start<0 || len<0 || start > other.value.length - len) {
+			throw new IndexOutOfBoundsException();
+		}
+		if (len==0) return true;
+		if (len>value.length) return false;
+		
 	    byte[] haystack = value;
 	    byte[] needle = other.value;
 	
 	    int n = len;//needle.length;
 	    int h = haystack.length;
-	
-	    if (n == 0) {
-	        return true;
-	    }
-	    if (n > h) {
-	        return false;
-	    }
-	
+		
 	    byte first = needle[start];
 	
 	    outer:

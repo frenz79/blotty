@@ -11,7 +11,6 @@ package com.blotty.core.modifiers.filters.conditions.unary;
 import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.modifiers.filters.conditions.Operand;
 import com.blotty.core.rows.Row;
-import com.blotty.core.types.IGenericField;
 
 public class UnaryCondition implements IFilterCondition {
 		
@@ -25,8 +24,7 @@ public class UnaryCondition implements IFilterCondition {
 
 	@Override
 	public boolean apply(Row row) {
-		IGenericField<?>[] fields = row.getFields();
-		return operator.apply(fields[left.getColumn().getId()]);
+		return operator.apply(row.getField(left.getColumn()));
 	}
 
 	public Operand getLeft() {

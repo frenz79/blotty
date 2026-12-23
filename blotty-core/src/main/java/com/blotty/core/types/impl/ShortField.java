@@ -15,7 +15,7 @@ import com.blotty.core.types.IGenericField;
 
 public class ShortField implements IGenericField<ShortField> {
 
-	private short value;
+	private final short value;
 	
 	public static final ShortField ZERO = new ShortField( (short)0 );
 	public static final ShortField ONE = new ShortField( (short)1 );
@@ -26,10 +26,13 @@ public class ShortField implements IGenericField<ShortField> {
 		public boolean isNull() {
 			return true;
 		}
-
+		@Override
+		public String toString() {
+			return "";
+		}
 		@Override
 		public int hashCode() {
-			return Integer.MIN_VALUE;
+			return 0;
 		}
 	};
 	
@@ -97,6 +100,9 @@ public class ShortField implements IGenericField<ShortField> {
 	public boolean equals(Object other) {
 	    if (!(other instanceof ShortField f)) {
 	        return false;
+	    }
+	    if (isNull() || f.isNull()) {
+	    	return isNull() && f.isNull();
 	    }
 	    return value == f.value;
 	}

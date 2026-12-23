@@ -56,6 +56,6 @@ class InMemoryRowsModelTest {
 
 		// Ensure map and list integrity
 		assertEquals(1, rowsModel.getRowsCount());
-		assertEquals("Alice", rowsModel.getRow(StringField.of("1")).getFields()[colModel.getColumn("NAME").getId()].toString());
+		assertEquals("Alice", rowsModel.getRow(StringField.of("1")).getField(colModel.getColumn("NAME")).toString());
 	}
 }

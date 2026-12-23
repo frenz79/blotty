@@ -24,7 +24,7 @@ public class DateTimeField implements IGenericField<DateTimeField> {
 	//  m:  6bit
 	//  s:  6bit
 	// ms: 10bit
-	private long value;
+	private final long value;
 		
 	public static final DateTimeField MAX_VALUE = new DateTimeField( 4095, 12, 31, 23, 59, 59, 999  );
 	public static final DateTimeField MIN_VALUE = new DateTimeField( 1, 1, 1, 0, 0, 0, 0 );
@@ -37,6 +37,10 @@ public class DateTimeField implements IGenericField<DateTimeField> {
 		@Override
 		public String toString() {
 			return "";
+		}
+		@Override
+		public int hashCode() {
+			return 0;
 		}
 	};
 	
@@ -152,6 +156,7 @@ public class DateTimeField implements IGenericField<DateTimeField> {
 	}
 	
 	DateTimeField() {
+		this(0L);
 	}
 
 	DateTimeField(long maxValue) {
@@ -175,11 +180,13 @@ public class DateTimeField implements IGenericField<DateTimeField> {
 	
 	@Override
 	public boolean equals( Object other ) {
-		return 
-			this==other
-			|| ( other instanceof DateTimeField
-		    	&& value == ((DateTimeField)other).value)
-		;
+	    if (!(other instanceof DateTimeField f)) {
+	        return false;
+	    }
+		if (isNull() || f.isNull()) {
+	    	return isNull() && f.isNull();
+	    }
+		return value == f.value;
 	}
 
 	@Override

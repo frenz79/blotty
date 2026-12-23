@@ -83,7 +83,7 @@ class TernaryConditionTest {
 		assertFalse(notBetween.apply(rMid));
 		assertFalse(notBetween.apply(rHigh));
 		assertTrue(notBetween.apply(rAbove));
-		assertTrue(notBetween.apply(rNull));
+		assertFalse(notBetween.apply(rNull));
 	}
 
 	@Test
@@ -127,13 +127,10 @@ class TernaryConditionTest {
 
 	@Test
 	void testConstantBaseThrowsException() throws RowsTypeException, RowsModelException {
-		TernaryCondition between = TernaryCondition.Between(
+		assertThrows(IllegalArgumentException.class, () -> TernaryCondition.Between(
 				Operand.of(IntegerField.of(15)),
 				Operand.of(IntegerField.of(10)),
-				Operand.of(IntegerField.of(20)));
-		Row r = Row.newBuilder(colModel).set(colModel.getKey(), "K1").set(colVal, 15).build();
-
-		assertThrows(FilterExpressionException.class, () -> between.apply(r));
+				Operand.of(IntegerField.of(20))));
 	}
 
 	@Test
