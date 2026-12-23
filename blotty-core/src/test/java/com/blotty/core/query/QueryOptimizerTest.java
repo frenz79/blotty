@@ -1,3 +1,7 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright (c) 2026 Francesco Bianchi
+ */
 package com.blotty.core.query;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
