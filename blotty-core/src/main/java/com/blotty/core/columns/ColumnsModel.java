@@ -24,7 +24,7 @@ public class ColumnsModel {
 	private final Map<String,Column> columns = new HashMap<>(64);
 	private Column[] columnsId;
 	private Column key;
-	private final List<Column> computedColumns = new ArrayList<>();
+	private List<Column> computedColumns = new ArrayList<>();
 	
 	private ColumnsModel(){
 	}
@@ -53,7 +53,7 @@ public class ColumnsModel {
 
 		private int colIdGen = 0;
 		
-		private synchronized int genColId() {
+		private int genColId() {
 			return ++colIdGen;
 		}
 		
@@ -107,7 +107,9 @@ public class ColumnsModel {
 					throw new ColumnsModelException(String.format("Corrupted column model, pos:%d does not match id:%d", i, columns.get(i).getId() ));
 				}
 			}
-			model.columnsId = columns.toArray(new Column[0]);					
+			model.columnsId = columns.toArray(new Column[0]);
+			// Make it immutable
+			model.computedColumns = Collections.unmodifiableList(model.computedColumns);
 			return model;
 		}
 	}
@@ -142,6 +144,7 @@ public class ColumnsModel {
 		columns.clear();
 		columnsId = null;
 		key = null;
-		computedColumns.clear();
+		// Cannot clear since it is immutable after build()
+		computedColumns = new ArrayList<>();
 	}
 }

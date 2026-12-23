@@ -263,7 +263,7 @@ public final class Column {
 			&& Objects.equals(this.getComputeFunction(), o.getComputeFunction());
 	}
 
-	public Column setImmutable() {
+	Column setImmutable() {
 		this.immutable  = true;
 		return this;
 	}
