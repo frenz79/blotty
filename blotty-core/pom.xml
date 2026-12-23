@@ -107,9 +107,14 @@
 		<plugin>
 		    <groupId>com.mycila</groupId>
 		    <artifactId>license-maven-plugin</artifactId>
-		    <version>4.5</version>
+		    <version>5.1.2</version>
 		    <configuration>
-		        <header>${project.basedir}/license-header.txt</header>		
+			     <properties>
+			    	<licenseName>apache_v2</licenseName>
+			    	<organizationName>Francesco Bianchi</organizationName>
+			    	<inceptionYear>2026</inceptionYear>
+			        <header>${project.basedir}/license-header.txt</header>	
+			    </properties>	
 		        <includes>
 		            <include>src/main/java/**/*.java</include>
 		            <include>src/test/java/**/*.java</include>

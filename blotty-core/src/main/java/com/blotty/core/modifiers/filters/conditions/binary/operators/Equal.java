@@ -10,7 +10,6 @@ package com.blotty.core.modifiers.filters.conditions.binary.operators;
 
 import com.blotty.core.columns.ColumnStatistics;
 import com.blotty.core.modifiers.filters.conditions.IFilterOperator;
-import com.blotty.core.modifiers.filters.conditions.IFilterOperator.PredicateEstimate;
 import com.blotty.core.modifiers.filters.conditions.binary.IBinaryOperator;
 import com.blotty.core.types.IGenericField;
 

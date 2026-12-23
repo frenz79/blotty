@@ -1,3 +1,11 @@
+/*
+ * Copyright 2026 Francesco Bianchi
+ *
+ * Licensed under the Apache License, Version 2.0.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ */
 package com.blotty.core.indexes;
 
 import java.util.ArrayList;
@@ -65,12 +73,11 @@ public class RangeIndex extends AbstractIndex<RangeIndexStatistics> {
 		return count;
 	}
 	
-	private int estimatedCardinality(BinaryCondition c) {
-		IGenericField<?> key = getKey((BinaryCondition)c);
+	private int estimatedCardinality(BinaryCondition bc) {
+		IGenericField<?> key = getKey(bc);
 		if (key.isNull()) {
 			return 0;
 		}
-		BinaryCondition bc = (BinaryCondition)c;
 		
 		if (bc.getOperator() instanceof Equal) {
 			List<Row> rows = index.get(key);
