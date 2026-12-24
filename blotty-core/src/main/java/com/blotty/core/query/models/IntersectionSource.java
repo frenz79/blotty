@@ -31,18 +31,27 @@ public final class IntersectionSource extends BinarySource {
 			return;
 		}
 		
-		double lCost = getLeft().estimatedCost();
-		double rCost = getRight().estimatedCost();
-		
 		// Choose as first the smaller one
 		QuerySource first = getLeft();
 		QuerySource second = getRight();
-		double firstCost = lCost;
 		
-		if (rCost<lCost) {
-			first = getRight();
-			second = getLeft();
-			firstCost = rCost;
+		double lCost = first.estimatedCost();
+		double rCost = second.estimatedCost();
+		
+		if (isPartialOrFullScan(first)
+		        && isPartialOrFullScan(second)) {
+		
+		    lCost += first.estimatedCardinality()
+		        * DEFAULT_PREDICATE_COST;
+		
+		    rCost += second.estimatedCardinality()
+		        * DEFAULT_PREDICATE_COST;
+		}
+		
+		if (rCost < lCost) {
+		    QuerySource tmp = first;
+		    first = second;
+		    second = tmp;
 		}
 		
 		// If the second one is a FullScan or PartialSource, just check the second condition
@@ -73,7 +82,11 @@ public final class IntersectionSource extends BinarySource {
 		}
 		
 		// Calculate real intersection
-		int initCap = BlottyMath.clamp(getLeft().estimatedCardinality()+getRight().estimatedCardinality(), 16, 8192);
+		int initCap = BlottyMath.clamp(
+		    first.estimatedCardinality(),
+		    16,
+		    8192
+		);
 		Set<Row> firstRows = new HashSet<>(initCap);
 		
 		first.apply(new IConsumer<>() {
@@ -87,7 +100,7 @@ public final class IntersectionSource extends BinarySource {
 		second.apply(new IConsumer<>() {
 			@Override
 			public boolean stream(Row item) throws RowsModelException, FilterExpressionException {
-				if (firstRows.contains(item)) {
+				if (firstRows.remove(item)) {
 					return consumer.stream(item);
 				}
 				return true;
@@ -101,22 +114,34 @@ public final class IntersectionSource extends BinarySource {
 	}
 
 	@Override
-	public double estimatedCost() {
-		int minCardinality = Math.min(getLeft().estimatedCardinality(), getRight().estimatedCardinality());
-		
-		if (getLeft() instanceof IndexSource && getRight() instanceof IndexSource) {
-			double materializationCost = minCardinality * DEFAULT_OUT_COST;
-			return getLeft().estimatedCost() + getRight().estimatedCost() + materializationCost;
-		}		
-		if (isPartialOrFullScan(getLeft())) {
-			return getRight().estimatedCost() + getRight().estimatedCardinality() * DEFAULT_PREDICATE_COST;
-		}		
-		if (isPartialOrFullScan(getRight())) {
-			return getLeft().estimatedCost() + getLeft().estimatedCardinality() * DEFAULT_PREDICATE_COST;
+	public double estimatedCost() {	
+	    QuerySource left = getLeft();
+	    QuerySource right = getRight();
+
+		if (left instanceof EmptySource || right instanceof EmptySource) {
+    		return 0.0;
 		}
-		// Default
-		return getRight().estimatedCost() + getLeft().estimatedCost()
-			 + minCardinality * DEFAULT_OUT_COST;
+		
+	    boolean leftFilterable = isPartialOrFullScan(left);
+	    boolean rightFilterable = isPartialOrFullScan(right);
+	
+	    if (leftFilterable && rightFilterable) {
+	        double leftCost = left.estimatedCost() + left.estimatedCardinality() * DEFAULT_PREDICATE_COST;
+	        double rightCost = right.estimatedCost() + right.estimatedCardinality() * DEFAULT_PREDICATE_COST;
+	        return Math.min(leftCost, rightCost);
+	    }	
+	    if (leftFilterable) {
+	        return right.estimatedCost() + right.estimatedCardinality() * DEFAULT_PREDICATE_COST;
+	    }	
+	    if (rightFilterable) {
+	        return left.estimatedCost() + left.estimatedCardinality() * DEFAULT_PREDICATE_COST;
+	    }
+	
+	    return left.estimatedCost() + right.estimatedCost()
+	        + Math.min(
+	            left.estimatedCardinality(),
+	            right.estimatedCardinality()
+	        ) * DEFAULT_OUT_COST;
 	}
 		
 	private boolean isPartialOrFullScan(QuerySource s) {
