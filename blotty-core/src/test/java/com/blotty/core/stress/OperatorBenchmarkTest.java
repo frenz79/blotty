@@ -187,7 +187,11 @@ class OperatorBenchmarkTest {
 		int size = 0;
 		for (int i = 0; i < iterations; i++) {
 			DataModelView view = model.createView("bench-" + System.nanoTime(), query);
+			try {
 			size = view.getRowsCount();
+			} finally {
+				view.close();
+			}
 		}
 		return size;
 	}
