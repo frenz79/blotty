@@ -61,6 +61,9 @@ public final class UnionSource extends BinarySource {
 
 	@Override
 	public double estimatedCost() {
-		return getLeft().estimatedCost() + getRight().estimatedCost();
+		return getLeft().estimatedCost() + getRight().estimatedCost()
+			+ getLeft().estimatedCardinality()
+			+ getRight().estimatedCardinality()
+			+ estimatedCardinality() * DEFAULT_OUT_COST;
 	}
 }

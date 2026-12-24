@@ -14,6 +14,7 @@ public abstract class QuerySource {
 	public static final double DEFAULT_SCAN_COST = 1.0;
 	public static final double DEFAULT_PREDICATE_COST = 1.0;
 	public static final double DEFAULT_OUT_COST = 1.0;
+	public static final double DEFAULT_INDEX_LOOKUP_COST = 2.0;
 	
 	private final int estimatedCardinality;
 	

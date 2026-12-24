@@ -89,6 +89,25 @@ public final class IntersectionSource extends BinarySource {
 
 	@Override
 	public double estimatedCost() {
-		return Math.min(getLeft().estimatedCost(), getRight().estimatedCost());
+		int minCardinality = Math.min(getLeft().estimatedCardinality(), getRight().estimatedCardinality());
+		
+		if (getLeft() instanceof IndexSource && getRight() instanceof IndexSource) {
+			double materializationCost = minCardinality * DEFAULT_OUT_COST;
+			return getLeft().estimatedCost() + getRight().estimatedCost() + materializationCost;
+		}		
+		if (isPartialOrFullScan(getLeft())) {
+			return getRight().estimatedCost() + getRight().estimatedCardinality() * DEFAULT_PREDICATE_COST;
+		}		
+		if (isPartialOrFullScan(getRight())) {
+			return getLeft().estimatedCost() + getLeft().estimatedCardinality() * DEFAULT_PREDICATE_COST;
+		}
+	
+		// Default
+		return getRight().estimatedCost() + getRight().estimatedCardinality() * DEFAULT_PREDICATE_COST
+			 + getLeft().estimatedCost() + getLeft().estimatedCardinality() * DEFAULT_PREDICATE_COST;
+	}
+		
+	private boolean isPartialOrFullScan(QuerySource s) {
+		return s instanceof PartialSource || s instanceof FullScanSource;
 	}
 }

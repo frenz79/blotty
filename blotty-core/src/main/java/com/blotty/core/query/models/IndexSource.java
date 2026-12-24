@@ -51,6 +51,7 @@ public class IndexSource extends QuerySource {
 	
 	@Override
 	public double estimatedCost() {
-		return estimatedCardinality() * DEFAULT_OUT_COST;
+		return DEFAULT_INDEX_LOOKUP_COST 
+			+ estimatedCardinality() * DEFAULT_OUT_COST;
 	}
 }
