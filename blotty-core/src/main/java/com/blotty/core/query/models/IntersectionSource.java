@@ -7,6 +7,7 @@ package com.blotty.core.query.models;
 import java.util.HashSet;
 import java.util.Set;
 
+import com.blotty.core.commons.BlottyMath;
 import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
@@ -30,23 +31,23 @@ public final class IntersectionSource extends BinarySource {
 			return;
 		}
 		
-		int lCardinality = getLeft().estimatedCardinality();
-		int rCardinality = getRight().estimatedCardinality();
+		double lCost = getLeft().estimatedCost();
+		double rCost = getRight().estimatedCost();
 		
 		// Choose as first the smaller one
 		QuerySource first = getLeft();
 		QuerySource second = getRight();
-		int firstCardinality = lCardinality;
+		double firstCost = lCost;
 		
-		if (rCardinality<lCardinality) {
+		if (rCost<lCost) {
 			first = getRight();
 			second = getLeft();
-			firstCardinality = rCardinality;
+			firstCost = rCost;
 		}
 		
 		// If the second one is a FullScan or PartialSource, just check the second condition
 		// over the first source
-		if (second instanceof FullScanSource || second instanceof PartialSource) {
+		if (isPartialOrFullScan(second)) {
 			IFilterCondition cond = (second instanceof FullScanSource fss)
 					? fss.getCondition()
 					: ((PartialSource) second).getCondition();
@@ -58,9 +59,21 @@ public final class IntersectionSource extends BinarySource {
 			});
 			return;
 		}
+		if (isPartialOrFullScan(first)) {
+			IFilterCondition cond = (first instanceof FullScanSource fss)
+					? fss.getCondition()
+					: ((PartialSource) first).getCondition();
+			second.apply(item -> {
+				if (cond == null || cond.apply(item)) {
+					return consumer.stream(item);
+				}
+				return true;
+			});
+			return;
+		}
 		
 		// Calculate real intersection
-		int initCap = Math.min(Math.max(16, firstCardinality), 8192);
+		int initCap = BlottyMath.clamp(getLeft().estimatedCardinality()+getRight().estimatedCardinality(), 16, 8192);
 		Set<Row> firstRows = new HashSet<>(initCap);
 		
 		first.apply(new IConsumer<>() {
@@ -101,10 +114,9 @@ public final class IntersectionSource extends BinarySource {
 		if (isPartialOrFullScan(getRight())) {
 			return getLeft().estimatedCost() + getLeft().estimatedCardinality() * DEFAULT_PREDICATE_COST;
 		}
-	
 		// Default
-		return getRight().estimatedCost() + getRight().estimatedCardinality() * DEFAULT_PREDICATE_COST
-			 + getLeft().estimatedCost() + getLeft().estimatedCardinality() * DEFAULT_PREDICATE_COST;
+		return getRight().estimatedCost() + getLeft().estimatedCost()
+			 + minCardinality * DEFAULT_OUT_COST;
 	}
 		
 	private boolean isPartialOrFullScan(QuerySource s) {
