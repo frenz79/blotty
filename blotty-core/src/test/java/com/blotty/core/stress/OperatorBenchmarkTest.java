@@ -78,9 +78,9 @@ class OperatorBenchmarkTest {
 			rows.add(rb.build());
 		}
 
-		for (Row r : rows) {
-			modelNoIndex.addRow(r);
-			modelWithIndex.addRow(r);
+		for (int i = 0; i < ROW_COUNT; i++) {
+		    modelNoIndex.addRow(createRow(i));
+		    modelWithIndex.addRow(createRow(i));
 		}
 	}
 
