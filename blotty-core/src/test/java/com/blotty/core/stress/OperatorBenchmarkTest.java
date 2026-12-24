@@ -179,6 +179,12 @@ class OperatorBenchmarkTest {
 		long withIndexMs = (System.nanoTime() - startWithIndex) / 1_000_000L;
 
 		assertEquals(noIndexSize, withIndexSize, "Result size mismatch for " + label);
+
+		Set<String> expectedKeys = extractKeys(noIndexView);
+		Set<String> actualKeys = extractKeys(withIndexView);
+		
+		assertEquals(expectedKeys, actualKeys);
+		
 		System.out.printf("%-24s | rows=%d | noIndex=%d ms | withIndex=%d ms%n",
 				label, noIndexSize, noIndexMs, withIndexMs);
 	}
