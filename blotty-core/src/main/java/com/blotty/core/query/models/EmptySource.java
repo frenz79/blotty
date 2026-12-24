@@ -37,4 +37,9 @@ public class EmptySource extends QuerySource  {
 	        List.of()
 	    );
 	}
+
+	@Override
+	public double estimatedCost() {
+		return 0.0;
+	}
 }

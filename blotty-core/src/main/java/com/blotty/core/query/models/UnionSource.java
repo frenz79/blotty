@@ -58,4 +58,9 @@ public final class UnionSource extends BinarySource {
 	protected String operationName() {
 	    return "UNION";
 	}
+
+	@Override
+	public double estimatedCost() {
+		return getLeft().estimatedCost() + getRight().estimatedCost();
+	}
 }

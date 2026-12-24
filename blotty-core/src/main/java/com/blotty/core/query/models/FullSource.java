@@ -43,4 +43,11 @@ public class FullSource extends QuerySource {
 	        List.of()
 	    );
 	}
+	
+	@Override
+	public double estimatedCost() {
+		int totalRows = dataModel.getRowsCount();
+		return totalRows * (DEFAULT_SCAN_COST)
+			+ estimatedCardinality() * DEFAULT_OUT_COST;
+	}
 }

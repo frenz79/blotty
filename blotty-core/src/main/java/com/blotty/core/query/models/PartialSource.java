@@ -53,4 +53,11 @@ public class PartialSource extends QuerySource {
 	        List.of()
 	    );
 	}
+	
+	@Override
+	public double estimatedCost() {
+		int totalRows = dataModel.getRowsCount();
+		return totalRows * (DEFAULT_SCAN_COST + DEFAULT_PREDICATE_COST)
+			+ estimatedCardinality() * DEFAULT_OUT_COST;
+	}
 }

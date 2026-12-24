@@ -86,4 +86,9 @@ public final class IntersectionSource extends BinarySource {
 	protected String operationName() {
 	    return "INTERSECTION";
 	}
+
+	@Override
+	public double estimatedCost() {
+		return Math.min(getLeft().estimatedCost(), getRight().estimatedCost());
+	}
 }

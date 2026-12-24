@@ -48,4 +48,9 @@ public class IndexSource extends QuerySource {
 	        List.of()
 	    );
 	}
+	
+	@Override
+	public double estimatedCost() {
+		return estimatedCardinality() * DEFAULT_OUT_COST;
+	}
 }

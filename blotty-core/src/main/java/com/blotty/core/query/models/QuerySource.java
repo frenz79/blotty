@@ -11,6 +11,10 @@ import com.blotty.core.rows.Row;
 
 public abstract class QuerySource {
 
+	public static final double DEFAULT_SCAN_COST = 1.0;
+	public static final double DEFAULT_PREDICATE_COST = 1.0;
+	public static final double DEFAULT_OUT_COST = 1.0;
+	
 	private final int estimatedCardinality;
 	
 	public QuerySource(int estimatedCardinality) {
@@ -24,6 +28,13 @@ public abstract class QuerySource {
 	public int estimatedCardinality() {
 		return estimatedCardinality;
 	}
+	
+	/**
+	 * Rough estimation based on estimated cardinality
+	 * summed with predicate application cost considering
+	 * the global model size 
+	 */
+	public abstract double estimatedCost();
 	
 	public abstract void apply( IConsumer<Row> consumer ) throws RowsModelException, FilterExpressionException;
 
