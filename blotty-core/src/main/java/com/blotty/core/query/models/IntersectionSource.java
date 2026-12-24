@@ -45,7 +45,7 @@ public final class IntersectionSource extends BinarySource {
 		}
 		
 		// If the second one is a FullScan or PartialSource, just check the second condition
-		// on the first source
+		// over the first source
 		if (second instanceof FullScanSource || second instanceof PartialSource) {
 			IFilterCondition cond = (second instanceof FullScanSource fss)
 					? fss.getCondition()
