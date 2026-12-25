@@ -16,7 +16,7 @@ import com.blotty.core.rows.Row;
 public final class UnionSource extends BinarySource {
 
 	public UnionSource(QuerySource left, QuerySource right) {
-		super(left, right, BlottyMath.clamp(left.estimatedCardinality() + right.estimatedCardinality(), 0, Integer.MAX_VALUE));
+		super(left, right, (int)BlottyMath.clamp((long)left.estimatedCardinality() + right.estimatedCardinality(), 0L, (long)Integer.MAX_VALUE));
 	}
 
 	@Override
