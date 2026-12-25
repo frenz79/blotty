@@ -4,9 +4,13 @@
  */
 package com.blotty.core.query.models;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import com.blotty.core.commons.IConsumer;
 import com.blotty.core.commons.exceptions.FilterExpressionException;
 import com.blotty.core.commons.exceptions.RowsModelException;
+import com.blotty.core.modifiers.filters.conditions.IFilterCondition;
 import com.blotty.core.rows.Row;
 
 public abstract class QuerySource {
@@ -40,4 +44,36 @@ public abstract class QuerySource {
 	public abstract void apply( IConsumer<Row> consumer ) throws RowsModelException, FilterExpressionException;
 
 	public abstract ExplainNode explain();
+	
+	// Duplicated removal helper
+	public void dedup(QuerySource source, IConsumer<Row> consumer) throws RowsModelException, FilterExpressionException {
+		Set<Row> dedup = new HashSet<>(source.estimatedCardinality());
+		source.apply(new IConsumer<Row>() {
+			@Override
+			public boolean stream(Row row) throws RowsModelException, FilterExpressionException {
+				if (!dedup.contains(row)) {
+					dedup.add(row);
+					return consumer.stream(row);
+				}
+				return true;
+			}			
+		});
+	}
+	
+	// Duplicated removal helper
+	public void dedup(QuerySource source, IFilterCondition cond, IConsumer<Row> consumer) throws RowsModelException, FilterExpressionException {
+		Set<Row> dedup = new HashSet<>(source.estimatedCardinality());
+		source.apply(new IConsumer<Row>() {
+			@Override
+			public boolean stream(Row row) throws RowsModelException, FilterExpressionException {
+				if (cond == null || cond.apply(row)) {
+					if (!dedup.contains(row)) {
+						dedup.add(row);
+						return consumer.stream(row);
+					}
+				}
+				return true;
+			}			
+		});
+	}
 }

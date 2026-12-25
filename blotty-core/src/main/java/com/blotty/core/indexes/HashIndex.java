@@ -4,8 +4,11 @@
  */
 package com.blotty.core.indexes;
 
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import com.blotty.core.columns.Column;
 import com.blotty.core.commons.IConsumer;
@@ -38,11 +41,18 @@ public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 		int cardinality = 0;
 		if (c instanceof BinaryCondition bc) {
 			IGenericField<?> key = getKey(bc);
+			if (key == null || key.isNull()) {
+				return 0;
+			}
 			Map<Object,Row> rows = index.get(key);
 			cardinality = rows==null?0:rows.size();
 		}
 		else if (c instanceof CollectionCondition cc) {
-			for ( IGenericField<?> key : cc.getConstParams()) {
+			Collection<IGenericField<?>> params = uniqueParams(cc.getConstParams());
+			for ( IGenericField<?> key : params) {
+				if (key == null || key.isNull()) {
+					continue;
+				}
 				Map<Object,Row> rows = index.get(key);
 				cardinality += rows==null?0:rows.size();
 			}
@@ -55,13 +65,21 @@ public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 		rLock.lock();
 		try {
 			if (c instanceof BinaryCondition bc) {
-				if (!dispatch( getKey(bc), iConsumer )) {
+				IGenericField<?> key = getKey(bc);
+				if (key == null || key.isNull()) {
+					return;
+				}
+				if (!dispatch( key, iConsumer )) {
 					return;
 				}
 			}
 			else if (c instanceof CollectionCondition cc) {
-				// Stream all constants
-				for ( IGenericField<?> key : cc.getConstParams()) {
+				Collection<IGenericField<?>> params = uniqueParams(cc.getConstParams());
+				// Stream all non-null unique constants
+				for ( IGenericField<?> key : params) {
+					if (key == null || key.isNull()) {
+						continue;
+					}
 					if (!dispatch( key, iConsumer )) {
 						return;
 					}
@@ -70,6 +88,13 @@ public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 		} finally {
 			rLock.unlock();
 		}
+	}
+
+	private static Collection<IGenericField<?>> uniqueParams(Collection<IGenericField<?>> params) {
+		if (params instanceof Set || params.size() <= 1) {
+			return params;
+		}
+		return new HashSet<>(params);
 	}
 	
 	private boolean dispatch(IGenericField<?> key, IConsumer<Row> iConsumer) throws RowsModelException, FilterExpressionException {
@@ -90,7 +115,7 @@ public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 		    return cc.getOperator() == In.build()
 		        && cc.getBase().isColumn()
 		        && cc.getBase().getColumn().equals(getColumn())
-		        && cc.hasParametricParams();
+		        && !cc.hasParametricParams();
 		}
 		if (!(c instanceof BinaryCondition bc)) {
 			return false;
@@ -114,6 +139,9 @@ public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 
 	@Override
 	protected void _insert(IGenericField<?> key, Row r) {
+		if (key == null || key.isNull()) {
+			return;
+		}
 		index.computeIfAbsent(
 		        key,
 		        k -> new HashMap<>())
@@ -124,6 +152,9 @@ public class HashIndex extends AbstractIndex<HashIndexStatistics> {
 
 	@Override
 	protected void _delete(IGenericField<?> key, Row r) {
+		if (key == null || key.isNull()) {
+			return;
+		}
 		Map<Object,Row> rows = index.get(key);
 		if (rows==null || rows.isEmpty()) {
 			index.remove(key);

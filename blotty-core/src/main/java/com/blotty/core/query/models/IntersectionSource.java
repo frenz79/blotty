@@ -60,24 +60,14 @@ public final class IntersectionSource extends BinarySource {
 			IFilterCondition cond = (second instanceof FullScanSource fss)
 					? fss.getCondition()
 					: ((PartialSource) second).getCondition();
-			first.apply(item -> {
-				if (cond == null || cond.apply(item)) {
-					return consumer.stream(item);
-				}
-				return true;
-			});
+			dedup(first, cond, consumer);
 			return;
 		}
 		if (isPartialOrFullScan(first)) {
 			IFilterCondition cond = (first instanceof FullScanSource fss)
 					? fss.getCondition()
 					: ((PartialSource) first).getCondition();
-			second.apply(item -> {
-				if (cond == null || cond.apply(item)) {
-					return consumer.stream(item);
-				}
-				return true;
-			});
+			dedup(second, cond, consumer);
 			return;
 		}
 		

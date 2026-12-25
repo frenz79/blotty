@@ -176,7 +176,7 @@ public class DataModelStressTest {
 
 	@Test
 	@Order(1)
-	@DisplayName("1. Benchmark Inserimento Sequenziale Singolo Thread")
+	@DisplayName("1. Single-Thread Sequential Insertion Benchmark")
 	void testSingleThreadInsertion() throws Exception {
 		int totalRecords = 50_000;
 		ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
@@ -192,7 +192,7 @@ public class DataModelStressTest {
 			assertEquals(totalRecords, model.getRowsCount());
 			assertNotNull(model.getRowsModel().getRow(StringField.of("ST_0")));
 			assertNotNull(model.getRowsModel().getRow(StringField.of("ST_" + (totalRecords - 1))));
-			printBenchmarkResult("Inserimento Sequenziale (1 thread)", totalRecords, 1, elapsedNs / 1_000_000.0, throughput(totalRecords, elapsedNs));
+			printBenchmarkResult("Sequential Insertion (1 thread)", totalRecords, 1, elapsedNs / 1_000_000.0, throughput(totalRecords, elapsedNs));
 		} finally {
 			shutdownQuietly(scheduler);
 		}
@@ -200,7 +200,7 @@ public class DataModelStressTest {
 
 	@Test
 	@Order(2)
-	@DisplayName("2. Stress Test Inserimento Concorrente Multi-Thread (Thread-Safety & Throughput)")
+	@DisplayName("2. Multi-Threaded Concurrent Insertion Stress Test (Thread-Safety & Throughput)")
 	void testMultiThreadedConcurrentInsertion() throws Exception {
 		int threadsCount = 8;
 		int recordsPerThread = 10_000;
@@ -239,16 +239,16 @@ public class DataModelStressTest {
 			executor.shutdown();
 			boolean terminated = executor.awaitTermination(5, TimeUnit.SECONDS);
 
-			assertTrue(finished, "L'inserimento concorrente non è terminato entro il timeout!");
-			assertTrue(terminated, "Il pool di inserimento non è terminato regolarmente!");
-			assertEquals(0, errorCount.get(), "Nessun errore doveva verificarsi durante l'inserimento concorrente");
-			assertEquals(totalRecords, model.getRowsCount(), "Il conteggio totale delle righe inserite deve corrispondere");
+			assertTrue(finished, "Concurrent insertion did not finish before timeout");
+			assertTrue(terminated, "Insertion thread pool did not terminate cleanly");
+			assertEquals(0, errorCount.get(), "No errors should occur during concurrent insertion");
+			assertEquals(totalRecords, model.getRowsCount(), "Total inserted row count must match");
 			for (int t = 0; t < threadsCount; t++) {
 				assertNotNull(model.getRowsModel().getRow(StringField.of("T" + t + "_R0")));
 				assertNotNull(model.getRowsModel().getRow(StringField.of("T" + t + "_R" + (recordsPerThread - 1))));
 			}
 
-			printBenchmarkResult("Inserimento Concorrente (8 threads)", totalRecords, threadsCount, elapsedNs / 1_000_000.0, throughput(totalRecords, elapsedNs));
+			printBenchmarkResult("Concurrent Insertion (8 threads)", totalRecords, threadsCount, elapsedNs / 1_000_000.0, throughput(totalRecords, elapsedNs));
 		} finally {
 			shutdownQuietly(executor);
 			shutdownQuietly(scheduler);
@@ -257,7 +257,7 @@ public class DataModelStressTest {
 
 	@Test
 	@Order(3)
-	@DisplayName("3. Stress Collisione Chiavi Concorrente (Atomicità wlock)")
+	@DisplayName("3. Concurrent Duplicate Key Collision Stress Test (wlock Atomicity)")
 	void testConcurrentDuplicateKeyCollisions() throws Exception {
 		int threadsCount = 20;
 		ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
@@ -298,12 +298,12 @@ public class DataModelStressTest {
 			executor.shutdown();
 			boolean terminated = executor.awaitTermination(5, TimeUnit.SECONDS);
 
-			assertTrue(finished, "Il test di collisione chiavi non è terminato entro il timeout");
-			assertTrue(terminated, "Il pool di collisione chiavi non è terminato regolarmente");
-			assertEquals(0, unexpectedErrorCount.get(), "Nessun errore inatteso doveva verificarsi");
-			assertEquals(1, successCount.get(), "Esattamente un solo thread deve riuscire ad inserire la chiave");
-			assertEquals(threadsCount - 1, duplicateCaughtCount.get(), "Tutti gli altri thread devono ricevere eccezione di chiave duplicata");
-			assertEquals(1, model.getRowsCount(), "Lo storage deve contenere esattamente 1 riga");
+			assertTrue(finished, "Duplicate key collision test did not finish before timeout");
+			assertTrue(terminated, "Duplicate key collision thread pool did not terminate cleanly");
+			assertEquals(0, unexpectedErrorCount.get(), "No unexpected errors should occur");
+			assertEquals(1, successCount.get(), "Exactly one thread must succeed in inserting the key");
+			assertEquals(threadsCount - 1, duplicateCaughtCount.get(), "All other threads must receive a duplicate key exception");
+			assertEquals(1, model.getRowsCount(), "Storage must contain exactly 1 row");
 		} finally {
 			shutdownQuietly(executor);
 			shutdownQuietly(scheduler);
@@ -312,7 +312,7 @@ public class DataModelStressTest {
 
 	@Test
 	@Order(4)
-	@DisplayName("4. Benchmark Filtering & SQL Query Parsing su Large Dataset")
+	@DisplayName("4. Filtering & SQL Query Parsing Benchmark on Large Dataset")
 	void testFilteringPerformance() throws Exception {
 		int totalRecords = 50_000;
 		ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
@@ -343,8 +343,8 @@ public class DataModelStressTest {
 
 			assertKeysEqual(view, sqlView, columnsModel.getKey(), "programmatic vs SQL filter");
 
-			printBenchmarkResult("Filtering Programmatico su 50k", view.getRowsCount(), 1, filterElapsedNs / 1_000_000.0, throughput(totalRecords, filterElapsedNs));
-			printBenchmarkResult("SQL Query Parsing & View su 50k", sqlView.getRowsCount(), 1, sqlElapsedNs / 1_000_000.0, throughput(totalRecords, sqlElapsedNs));
+			printBenchmarkResult("Programmatic Filtering on 50k", view.getRowsCount(), 1, filterElapsedNs / 1_000_000.0, throughput(totalRecords, filterElapsedNs));
+			printBenchmarkResult("SQL Query Parsing & View on 50k", sqlView.getRowsCount(), 1, sqlElapsedNs / 1_000_000.0, throughput(totalRecords, sqlElapsedNs));
 		} finally {
 			shutdownQuietly(scheduler);
 		}
@@ -352,7 +352,7 @@ public class DataModelStressTest {
 
 	@Test
 	@Order(5)
-	@DisplayName("5. Benchmark Sorting Multi-Colonna e Verifica Invariante di Ordinamento")
+	@DisplayName("5. Multi-Column Sorting Benchmark and Sort Invariant Verification")
 	void testSortingPerformanceAndCorrectness() throws Exception {
 		int totalRecords = 20_000;
 		ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
@@ -382,7 +382,7 @@ public class DataModelStressTest {
 
 	@Test
 	@Order(6)
-	@DisplayName("6. Stress Test Concorrenza Massiva Read/Write (Lettori e Scrittori Simultanei con Lock)")
+	@DisplayName("6. Heavy Read/Write Concurrency Stress Test (Simultaneous Readers and Writers with Locks)")
 	void testReadWriteConcurrencyStress() throws Exception {
 		int numWriters = 4;
 		int numReaders = 4;
@@ -451,12 +451,12 @@ public class DataModelStressTest {
 			executor.shutdown();
 			boolean terminated = executor.awaitTermination(5, TimeUnit.SECONDS);
 
-			assertTrue(terminated, "Tutti i thread reader/writer dovevano terminare regolarmente");
-			assertEquals(0, writeErrors.get(), "Nessun errore di scrittura durante concorrenza");
-			assertEquals(0, readErrors.get(), "Nessun errore di lettura concorrente (es. ConcurrentModification)");
-			assertEquals(5000L + writeOps.get(), model.getRowsCount(), "Il conteggio finale deve coincidere con pre-popolamento + scritture");
+			assertTrue(terminated, "All reader/writer threads must terminate cleanly");
+			assertEquals(0, writeErrors.get(), "No write errors during concurrency");
+			assertEquals(0, readErrors.get(), "No concurrent read errors (e.g. ConcurrentModification)");
+			assertEquals(5000L + writeOps.get(), model.getRowsCount(), "Final count must match pre-populated rows plus writes");
 
-			System.out.printf("[CONCURRENCY STRESS] Scritture completate: %d | Letture completate: %d | Righe totali nel modello: %d%n",
+			System.out.printf("[CONCURRENCY STRESS] Completed writes: %d | Completed reads: %d | Total rows in model: %d%n",
 					writeOps.get(), readOps.get(), model.getRowsCount());
 		} finally {
 			shutdownQuietly(executor);
@@ -466,7 +466,7 @@ public class DataModelStressTest {
 
 	@Test
 	@Order(7)
-	@DisplayName("7. Stress Aggiornamento Dinamico della View con Scrittori Paralleli")
+	@DisplayName("7. Dynamic View Update Stress Test with Parallel Writers")
 	void testDataModelViewDynamicUpdatesConcurrently() throws Exception {
 		int numWriters = 4;
 		int rowsPerWriter = 1000;
@@ -509,15 +509,15 @@ public class DataModelStressTest {
 			executor.shutdown();
 			boolean terminated = executor.awaitTermination(5, TimeUnit.SECONDS);
 
-			assertTrue(finished, "Gli scrittori dinamici non hanno terminato entro il timeout");
-			assertTrue(terminated, "Il pool degli scrittori dinamici non è terminato regolarmente");
-			assertEquals(0, errorCount.get(), "Nessun errore doveva verificarsi durante l'aggiornamento dinamico della view");
+			assertTrue(finished, "Dynamic writers did not finish before timeout");
+			assertTrue(terminated, "Dynamic writer thread pool did not terminate cleanly");
+			assertEquals(0, errorCount.get(), "No errors should occur during dynamic view updates");
 			assertEquals(numWriters * rowsPerWriter, model.getRowsCount());
-			assertEquals((numWriters * rowsPerWriter) / 2, view.getRowsCount(), "La vista deve contenere esattamente tutte le righe ACTIVE=true");
+			assertEquals((numWriters * rowsPerWriter) / 2, view.getRowsCount(), "View must contain exactly all ACTIVE=true rows");
 			assertAllMatch(view, filter, "DynamicView");
 			assertSorted(view, sorter, "DynamicView");
 
-			System.out.printf("[DYNAMIC VIEW STRESS] Righe nel genitore: %d | Righe filtrate e ordinate nella vista: %d%n",
+			System.out.printf("[DYNAMIC VIEW STRESS] Parent rows: %d | Filtered and sorted view rows: %d%n",
 					model.getRowsCount(), view.getRowsCount());
 		} finally {
 			shutdownQuietly(executor);
@@ -545,7 +545,7 @@ public class DataModelStressTest {
 			assertEquals(totalRecords, model.getRowsCount());
 			assertNotNull(model.getRowsModel().getRow(StringField.of("ST_0")));
 			assertNotNull(model.getRowsModel().getRow(StringField.of("ST_" + (totalRecords - 1))));
-			printBenchmarkResult("Inserimento Sequenziale Batch (1 thread)", totalRecords, 1, elapsedNs / 1_000_000.0, throughput(totalRecords, elapsedNs));
+			printBenchmarkResult("Sequential Batch Insertion (1 thread)", totalRecords, 1, elapsedNs / 1_000_000.0, throughput(totalRecords, elapsedNs));
 		} finally {
 			shutdownQuietly(scheduler);
 		}
@@ -553,7 +553,7 @@ public class DataModelStressTest {
 
 	@Test
 	@Order(9)
-	@DisplayName("9. Benchmark Filtering & SQL Query Parsing su Large Dataset using Index")
+	@DisplayName("9. Filtering & SQL Query Parsing Benchmark on Large Dataset Using Index")
 	void testFilteringPerformanceWithIndex() throws Exception {
 		int totalRecords = 50_000;
 		ScheduledExecutorService schedulerNoIdx = Executors.newSingleThreadScheduledExecutor();
@@ -591,8 +591,8 @@ public class DataModelStressTest {
 
 			assertKeysEqual(view, sqlView, columnsModel.getKey(), "indexed programmatic vs SQL filter");
 
-			printBenchmarkResult("Filtering Programmatico con indici su 50k", view.getRowsCount(), 1, filterElapsedNs / 1_000_000.0, throughput(totalRecords, filterElapsedNs));
-			printBenchmarkResult("SQL Query Parsing & View su 50k", sqlView.getRowsCount(), 1, sqlElapsedNs / 1_000_000.0, throughput(totalRecords, sqlElapsedNs));
+			printBenchmarkResult("Indexed Programmatic Filtering on 50k", view.getRowsCount(), 1, filterElapsedNs / 1_000_000.0, throughput(totalRecords, filterElapsedNs));
+			printBenchmarkResult("SQL Query Parsing & View on 50k", sqlView.getRowsCount(), 1, sqlElapsedNs / 1_000_000.0, throughput(totalRecords, sqlElapsedNs));
 		} finally {
 			shutdownQuietly(schedulerNoIdx);
 			shutdownQuietly(schedulerIdx);
@@ -601,7 +601,7 @@ public class DataModelStressTest {
 
 	@Test
 	@Order(10)
-	@DisplayName("10. Stress Update & Delete Sequenziali con Indici, Statistiche e NULL")
+	@DisplayName("10. Sequential Update & Delete Stress Test with Indexes, Statistics, and NULLs")
 	void testSequentialUpdateDeleteWithIndexesAndStats() throws Exception {
 		int initialCount = 20_000;
 		int updateCount = 10_000;
@@ -709,7 +709,7 @@ public class DataModelStressTest {
 			}
 
 			int totalOps = initialCount + updateCount + deleteCount;
-			printBenchmarkResult("Update/Delete con Indici & Stats", totalOps, 1, elapsedNs / 1_000_000.0, throughput(totalOps, elapsedNs));
+			printBenchmarkResult("Update/Delete with Indexes & Stats", totalOps, 1, elapsedNs / 1_000_000.0, throughput(totalOps, elapsedNs));
 			idxModel.close();
 			refModel.close();
 		} finally {
@@ -773,10 +773,10 @@ public class DataModelStressTest {
 				streamed.incrementAndGet();
 				return true;
 			});
-			assertEquals(50, streamed.get(), "LIMIT 50 deve limitare lo stream esattamente a 50 righe");
+			assertEquals(50, streamed.get(), "LIMIT 50 must cap the stream to exactly 50 rows");
 			assertSorted(limitView, limitDef.getSorter(), "SQL ORDER BY AGE DESC NULL LAST");
 
-			printBenchmarkResult("Multi-Index & NULL Queries (7 query x 30k)", totalRecords * queries.length, 1, elapsedNs / 1_000_000.0, throughput(totalRecords * queries.length, elapsedNs));
+			printBenchmarkResult("Multi-Index & NULL Queries (7 queries x 30k)", totalRecords * queries.length, 1, elapsedNs / 1_000_000.0, throughput(totalRecords * queries.length, elapsedNs));
 			idxModel.close();
 			refModel.close();
 		} finally {
@@ -787,7 +787,7 @@ public class DataModelStressTest {
 
 	@Test
 	@Order(12)
-	@DisplayName("12. Benchmark Sorting con NULL (AscNullFirst, AscNullLast, DescNullFirst, DescNullLast)")
+	@DisplayName("12. Sorting Benchmark with NULLs (AscNullFirst, AscNullLast, DescNullFirst, DescNullLast)")
 	void testSortingWithNullsPerformanceAndCorrectness() throws Exception {
 		int totalRecords = 20_000;
 		ColumnsModel cm = createColumnsModel(false);
@@ -815,11 +815,11 @@ public class DataModelStressTest {
 				boolean nullFirst = names[i].endsWith("NullFirst");
 				Row edgeRow = nullFirst ? view.getRow(0) : view.getRow(totalRecords - 1);
 				assertTrue(edgeRow.getField(cm.getColumn("DEPARTMENT")).isNull(),
-						names[i] + " deve posizionare i NULL su DEPARTMENT all'estremità attesa");
+						names[i] + " must place NULL DEPARTMENT values at the expected boundary");
 			}
 			long elapsedNs = System.nanoTime() - start;
 
-			printBenchmarkResult("Sorting con NULL (4 varianti x 20k)", totalRecords * sorters.length, 1, elapsedNs / 1_000_000.0, throughput(totalRecords * sorters.length, elapsedNs));
+			printBenchmarkResult("Sorting with NULLs (4 variants x 20k)", totalRecords * sorters.length, 1, elapsedNs / 1_000_000.0, throughput(totalRecords * sorters.length, elapsedNs));
 			model.close();
 		} finally {
 			shutdownQuietly(scheduler);
@@ -828,7 +828,7 @@ public class DataModelStressTest {
 
 	@Test
 	@Order(13)
-	@DisplayName("13. Stress View Dinamica con ADD, UPDATE e DELETE Concorrenti")
+	@DisplayName("13. Dynamic View Stress Test with Concurrent ADD, UPDATE, and DELETE")
 	void testDataModelViewDynamicAddUpdateDeleteConcurrently() throws Exception {
 		int prePopulate = 4_000;
 		int numThreads = 4;
@@ -894,9 +894,9 @@ public class DataModelStressTest {
 			executor.shutdown();
 			boolean terminated = executor.awaitTermination(5, TimeUnit.SECONDS);
 
-			assertTrue(finished, "Il test dinamico ADD/UPD/DEL non è terminato entro il timeout");
-			assertTrue(terminated, "Il pool dinamico ADD/UPD/DEL non è terminato regolarmente");
-			assertEquals(0, errorCount.get(), "Nessun errore doveva verificarsi durante ADD/UPD/DEL concorrenti");
+			assertTrue(finished, "Dynamic ADD/UPD/DEL test did not finish before timeout");
+			assertTrue(terminated, "Dynamic ADD/UPD/DEL thread pool did not terminate cleanly");
+			assertEquals(0, errorCount.get(), "No errors should occur during concurrent ADD/UPD/DEL");
 
 			int expectedTotal = prePopulate + (numThreads * addsPerThread) - (numThreads * deletesPerThread);
 			assertEquals(expectedTotal, model.getRowsCount());
@@ -907,7 +907,7 @@ public class DataModelStressTest {
 			assertAllMatch(liveView, filter, "liveAUDView");
 			assertSorted(liveView, sorter, "liveAUDView");
 
-			System.out.printf("[DYNAMIC ADD/UPD/DEL STRESS] Righe finali: %d | Righe liveView: %d%n",
+			System.out.printf("[DYNAMIC ADD/UPD/DEL STRESS] Final rows: %d | liveView rows: %d%n",
 					model.getRowsCount(), liveView.getRowsCount());
 			model.close();
 		} finally {
@@ -918,7 +918,7 @@ public class DataModelStressTest {
 
 	@Test
 	@Order(14)
-	@DisplayName("14. Stress Concorrenza Mista CRUD con Indici, Statistiche e View Live")
+	@DisplayName("14. Mixed CRUD Concurrency Stress Test with Indexes, Statistics, and Live View")
 	void testMixedCrudConcurrencyWithIndexAndView() throws Exception {
 		int numWriters = 4;
 		int numReaders = 4;
@@ -1005,16 +1005,16 @@ public class DataModelStressTest {
 			executor.shutdown();
 			boolean terminated = executor.awaitTermination(5, TimeUnit.SECONDS);
 
-			assertTrue(terminated, "I thread CRUD/read non hanno terminato entro il timeout");
-			assertEquals(0, writeErrors.get(), "Nessun errore CRUD durante concorrenza");
-			assertEquals(0, readErrors.get(), "Nessun errore di lettura/view durante concorrenza");
+			assertTrue(terminated, "CRUD/read threads did not terminate before timeout");
+			assertEquals(0, writeErrors.get(), "No CRUD errors during concurrency");
+			assertEquals(0, readErrors.get(), "No read/view errors during concurrency");
 			assertEquals(model.getRowsCount(), ageCol.getStatistics().getTotalValues());
 			assertEquals(model.getRowsCount(), deptCol.getStatistics().getTotalValues());
 
 			DataModelView verifyView = model.createView("verifyCrudView", new QueryDefinition(activeEngFilter, null));
 			assertKeysEqual(verifyView, liveView, cm.getKey(), "liveCrudView vs verifyCrudView");
 
-			System.out.printf("[MIXED CRUD STRESS] Cicli CRUD: %d | Letture: %d | Righe finali: %d | Match view: %d%n",
+			System.out.printf("[MIXED CRUD STRESS] CRUD cycles: %d | Reads: %d | Final rows: %d | View matches: %d%n",
 					crudOps.get(), readOps.get(), model.getRowsCount(), liveView.getRowsCount());
 			model.close();
 		} finally {
@@ -1025,7 +1025,7 @@ public class DataModelStressTest {
 
 	@Test
 	@Order(15)
-	@DisplayName("15. Stress Colonne Calcolate (Inserimento & Update Selettivo per Dipendenza)")
+	@DisplayName("15. Computed Columns Stress Test (Insertion & Selective Dependency-Based Updates)")
 	void testComputedColumnsStress() throws Exception {
 		int totalRecords = 20_000;
 		int updateBatch = 5_000;
@@ -1071,7 +1071,7 @@ public class DataModelStressTest {
 						.build();
 				model.addRow(r);
 			}
-			assertEquals(totalRecords, computeCount.get(), "Ogni inserimento deve calcolare MID una volta");
+			assertEquals(totalRecords, computeCount.get(), "Each insert must compute MID once");
 
 			// Unrelated column updates must NOT recompute MID
 			for (int i = 0; i < updateBatch; i++) {
@@ -1085,7 +1085,7 @@ public class DataModelStressTest {
 						.build();
 				model.updRow(unrelated, true);
 			}
-			assertEquals(totalRecords, computeCount.get(), "Aggiornare solo NOTE non deve ricalcolare MID");
+			assertEquals(totalRecords, computeCount.get(), "Updating only NOTE must not recompute MID");
 
 			// Dependency updates MUST recompute MID
 			for (int i = 0; i < updateBatch; i++) {
@@ -1101,7 +1101,7 @@ public class DataModelStressTest {
 			}
 			long elapsedNs = System.nanoTime() - start;
 
-			assertEquals(totalRecords + updateBatch, computeCount.get(), "Solo gli update su BID/ASK devono ricalcolare MID");
+			assertEquals(totalRecords + updateBatch, computeCount.get(), "Only BID/ASK updates must recompute MID");
 			for (int i = 0; i < 100; i++) {
 				double expectedMid = ((2.0 + (i % 50) * 0.02) + (2.4 + (i % 50) * 0.02)) / 2.0;
 				double actualMid = ((DoubleField) model.getRowsModel().getRow(StringField.of("SYM_" + i)).getField(midCol)).getValue();
@@ -1118,7 +1118,7 @@ public class DataModelStressTest {
 
 	@Test
 	@Order(16)
-	@DisplayName("16. Benchmark Key Lookup & Coerenza dopo Update/Delete")
+	@DisplayName("16. Key Lookup Benchmark & Post-Update/Delete Consistency")
 	void testKeyLookupPerformanceAndConsistency() throws Exception {
 		int totalRecords = 20_000;
 		ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
@@ -1158,7 +1158,7 @@ public class DataModelStressTest {
 
 	private static void printBenchmarkResult(String testName, int records, int threads, double elapsedMs, double throughput) {
 		System.out.println("-----------------------------------------------------------------------------------------");
-		System.out.printf("%-42s | Record: %-7d | Thread: %-2d | Tempo: %8.2f ms | %10.0f ops/s%n",
+		System.out.printf("%-42s | Records: %-7d | Threads: %-2d | Time: %8.2f ms | %10.0f ops/s%n",
 				testName, records, threads, elapsedMs, throughput);
 		System.out.println("-----------------------------------------------------------------------------------------");
 	}
@@ -1186,7 +1186,7 @@ public class DataModelStressTest {
 		suite.testComputedColumnsStress();
 		suite.testKeyLookupPerformanceAndConsistency();
 		System.out.println("=========================================================================================");
-		System.out.println("                         TUTTI GLI STRESS TEST COMPLETATI CON SUCCESSO!                  ");
+		System.out.println("                         ALL STRESS TESTS COMPLETED SUCCESSFULLY!                        ");
 		System.out.println("=========================================================================================");
 	}
 }

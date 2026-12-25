@@ -167,7 +167,7 @@ public class FunctionHandler {
 				}
 			} catch (Exception ex) {
 				ComputeResult err = ComputeResult.error(ex);
-				if (!cmpResult.result() && registry!=null) {
+				if (registry!=null) {
 					registry.traceError(err);
 				}
 				return err;
