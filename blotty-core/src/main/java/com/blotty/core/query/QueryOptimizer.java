@@ -56,8 +56,8 @@ public class QueryOptimizer {
 
 		return new QueryDefinition(
 				new FilterExpression(optimized),
-				queryDef.getSorter()
-				);
+				queryDef.getSorter(),
+				queryDef.getLimit());
 	}
 
 	private IFilterCondition optimize( IFilterCondition condition ) {
@@ -87,7 +87,6 @@ public class QueryOptimizer {
 					new OrCondition(new NotCondition(and.getLeft()), 
 							new NotCondition(and.getRight())));
 		}
-		// NOT (A OR B) -> NOT A OR NOT B
 		if (cond instanceof OrCondition or) {
 			return optimize(
 					new AndCondition(new NotCondition(or.getLeft()), 

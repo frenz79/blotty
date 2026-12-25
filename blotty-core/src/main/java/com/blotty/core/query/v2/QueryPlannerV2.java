@@ -18,6 +18,7 @@ import com.blotty.core.modifiers.filters.conditions.OrCondition;
 import com.blotty.core.modifiers.filters.conditions.binary.BinaryCondition;
 import com.blotty.core.modifiers.filters.conditions.collection.CollectionCondition;
 import com.blotty.core.modifiers.filters.conditions.ternary.TernaryCondition;
+import com.blotty.core.modifiers.filters.conditions.ternary.operators.Between;
 import com.blotty.core.modifiers.filters.conditions.unary.UnaryCondition;
 import com.blotty.core.query.AbstractQueryPlanner;
 import com.blotty.core.query.QueryDefinition;
@@ -84,6 +85,10 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 		// Precheck for other conditions
 		int estimatedRows = -1;
 		if (condition instanceof BinaryCondition bin) {
+			if(!bin.getLeft().isConst() && !bin.getRight().isConst()) {
+				return new FullScanSource(condition, model);
+			}
+				
 			ColumnStatistics stats = ((bin.getLeft().isColumn())
 					?bin.getLeft().getColumn()
 							:bin.getRight().getColumn()).getStatistics();
@@ -112,7 +117,7 @@ public class QueryPlannerV2 extends AbstractQueryPlanner {
 			IGenericField<?> high = ter.getHigh().getConst();
 
 			// Catches the case:  X BETWEEN 200 AND 100
-			if (high.compareGeneric(low)<0) {
+			if (ter.getOperator() instanceof Between && high.compareGeneric(low)<0) {
 				return EmptySource.build();
 			}
 

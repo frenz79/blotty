@@ -19,7 +19,7 @@ public class EmptySource extends QuerySource  {
 		return SINGLETON_INSTANCE;
 	}
 	
-	public EmptySource() {
+	EmptySource() {
 		super(0);
 	}
 	

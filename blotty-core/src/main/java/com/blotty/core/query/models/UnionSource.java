@@ -35,7 +35,7 @@ public final class UnionSource extends BinarySource {
 		int initSize = lCardinality + rCardinality;
 		
 		// Row hashcode depends from key that is immutable
-		Set<Row> unionSet = new HashSet<>(BlottyMath.clamp(initSize, 1024, 8192));
+		Set<Row> unionSet = new HashSet<>(BlottyMath.clamp(initSize, 1024, 32000));
 		
 		IConsumer<Row> tmpConsumer = new IConsumer<Row>() {
 			@Override

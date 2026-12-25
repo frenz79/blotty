@@ -48,7 +48,7 @@ public class PartialSource extends QuerySource {
 	public ExplainNode explain() {
 	    return new ExplainNode(
 	        "PARTIAL",
-	        "",
+	        String.valueOf(condition),
 	        estimatedCardinality(),
 	        List.of()
 	    );
