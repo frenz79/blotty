@@ -173,13 +173,12 @@ public abstract class AbstractDataModel implements IRowsProvider {
 	}
 
 	public AbstractDataModel delRow(Row delRow) throws RowsModelException {
-		Row r = rowsModel.getRow(rowsModel.getKey(delRow));
-		if (r == null) {
-			throw new RowsModelException(String.format("Cannot find row with key:%s", rowsModel.getKey(delRow)));
-		}
-
 		wLock.lock();
 		try {
+			Row r = rowsModel.getRow(rowsModel.getKey(delRow));
+			if (r == null) {
+				throw new RowsModelException(String.format("Cannot find row with key:%s", rowsModel.getKey(delRow)));
+			}
 			rowsModel.delRow(r);
 			for ( AbstractIndex<?> idx : indexes ) {
 				idx.delete(r);
